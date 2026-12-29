@@ -1,0 +1,115 @@
+rules_version = '2';
+// Griharambha 3D plan service. Paste into Firebase console > Firestore > Rules > Publish.
+// Limits enforced here (the website cannot bypass them):
+//  - only signed-in users with a verified email can do anything
+//  - 1 free demo per account (fixed id demo_<uid>) and 1 account per mobile number
+//  - demo and paid requests need a completed KYC profile
+//  - paid requests need an active subscription and at most 3 per calendar month (UTC)
+//  - only the admin email can activate plans, update requests or read everyone's data
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { return verified() && request.auth.token.email in ['griharambha@gmail.com']; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function nowMonth() { return request.time.year() * 100 + request.time.month(); }
+    function str(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
+    function path(c, id) { return /databases/$(db)/documents/$(c)/$(id); }
+    // own document, or a document that does not exist yet (lets the page check "not used yet")
+    function ownOrMissing() { return signedIn() && (resource == null || resource.data.uid == request.auth.uid); }
+
+    function validKyc(d, uid) {
+      return d.keys().hasOnly(['name','phone','whatsapp','email','city','pin','bhk','area','purpose','possession',
+                               'possessionBy','society','rooms','style','budget','vastu','source','consent',
+                               'updates','kycDone','created','updated'])
+        && str(d.name, 2, 80) && d.phone is string && d.phone.matches('^[6-9][0-9]{9}$')
+        && d.email == request.auth.token.email
+        && str(d.city, 2, 60) && d.pin is string && d.pin.matches('^[1-9][0-9]{5}$')
+        && str(d.bhk, 2, 40) && d.area is number && d.area >= 100 && d.area <= 20000
+        && d.consent == true && d.kycDone == true && d.updated == request.time;
+    }
+
+    match /users/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create: if isMe(uid) && verified() && validKyc(request.resource.data, uid)
+                    && request.resource.data.created == request.time
+                    && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
+      allow update: if isMe(uid) && verified() && validKyc(request.resource.data, uid)
+                    && request.resource.data.created == resource.data.created
+                    && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
+    }
+
+    // One account per mobile number: first account to claim a number keeps it.
+    match /phones/{phone} {
+      allow create: if verified() && phone.matches('^[6-9][0-9]{9}$')
+                    && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow update: if verified() && resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin();
+    }
+
+    function validReq(d) {
+      return d.keys().hasOnly(['uid','kind','m','title','notes','home','fileId','status','link','created'])
+        && d.uid == request.auth.uid && d.status == 'new' && d.link == '' && d.created == request.time
+        && d.m == nowMonth() && str(d.title, 1, 120) && str(d.notes, 0, 2000) && str(d.home, 0, 300)
+        && d.fileId is string
+        && exists(path('users', request.auth.uid)) && get(path('users', request.auth.uid)).data.kycDone == true;
+    }
+    function usageBefore(key) { return exists(path('usage', key)) ? get(path('usage', key)).data.n : 0; }
+    function planOk(d) {
+      let key = request.auth.uid + '_' + string(d.m);
+      return exists(path('subscriptions', request.auth.uid))
+        && get(path('subscriptions', request.auth.uid)).data.until > request.time
+        && getAfter(path('usage', key)).data.n == usageBefore(key) + 1
+        && usageBefore(key) + 1 <= 3;                       // keep equal to modelsPerMonth in js/config.js
+    }
+
+    match /requests/{rid} {
+      allow get: if ownOrMissing() || isAdmin();
+      allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if verified() && validReq(request.resource.data) && (
+                       (rid == 'demo_' + request.auth.uid && request.resource.data.kind == 'demo')
+                    || (request.resource.data.kind == 'plan' && planOk(request.resource.data)));
+      allow update: if isAdmin();
+    }
+
+    // Monthly counter of paid requests: can only go up by one, to a maximum of 3.
+    match /usage/{key} {
+      allow get: if ownOrMissing() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if verified() && key == request.auth.uid + '_' + string(request.resource.data.m)
+                    && request.resource.data.keys().hasOnly(['uid','m','n'])
+                    && request.resource.data.uid == request.auth.uid && request.resource.data.m == nowMonth()
+                    && request.resource.data.n == 1;
+      allow update: if verified() && resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid','m','n'])
+                    && request.resource.data.uid == resource.data.uid && request.resource.data.m == resource.data.m
+                    && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 3;
+    }
+
+    match /subscriptions/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // "I've paid" notes from customers; the admin checks Razorpay and activates the plan.
+    match /payments/{pid} {
+      allow get: if ownOrMissing() || isAdmin();
+      allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if verified() && request.resource.data.keys().hasOnly(['uid','email','plan','ref','status','created'])
+                    && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.plan in ['monthly','yearly'] && str(request.resource.data.ref, 3, 80)
+                    && request.resource.data.status == 'new' && request.resource.data.created == request.time;
+      allow update: if isAdmin();
+    }
+
+    // Floor-plan images (compressed in the browser, under 900 KB each).
+    match /files/{fid} {
+      allow get: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if verified() && request.resource.data.keys().hasOnly(['uid','img','created'])
+                    && request.resource.data.uid == request.auth.uid && str(request.resource.data.img, 20, 900000)
+                    && request.resource.data.created == request.time;
+    }
+  }
+}

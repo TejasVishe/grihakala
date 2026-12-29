@@ -1,0 +1,302 @@
+import { createStore, shrinkImage, cleanPhone } from "./store.js";
+
+const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
+const inr = n => "₹" + Number(n).toLocaleString("en-IN");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = d => d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+const wa = text => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}`;
+document.getElementById("yr").textContent = new Date().getFullYear();
+
+/* ---------- prices & offer ---------- */
+const offerOn = C.offer && new Date() <= new Date(C.offer.ends + "T23:59:59+05:30");
+const pct = (was, now) => Math.round((1 - now / was) * 100);
+$("#priceM").textContent = inr(C.prices.monthly);
+$("#priceY").textContent = inr(C.prices.yearly);
+if (offerOn) {
+  const w = C.offer.was, pm = pct(w.monthly, C.prices.monthly), py = pct(w.yearly, C.prices.yearly);
+  $("#wasM").textContent = inr(w.monthly); $("#wasY").textContent = inr(w.yearly);
+  $("#tagM").textContent = `${pm}% OFF`; $("#tagY").textContent = `${py}% OFF · Best value`;
+  $("#saveM").textContent = `You save ${inr(w.monthly - C.prices.monthly)} a month`;
+  $("#saveY").textContent = `You save ${inr(w.yearly - C.prices.yearly)} a year`;
+  $("#offerPill").textContent = `🎄 ${C.offer.label} · up to ${Math.max(pm, py)}% off`;
+  $("#offerLine").textContent = `${C.offer.label}: festive prices until ${fmtDate(C.offer.ends)}.`;
+} else {
+  document.querySelectorAll(".was,.offer-tag,.save,#offerPill").forEach(e => e.classList.add("hidden"));
+  $("#offerLine").textContent = "Pick the plan that suits you.";
+}
+
+let want = "";  // plan the visitor clicked on
+document.querySelectorAll("[data-go]").forEach(a => a.addEventListener("click", () => { want = a.dataset.go; if (S.user) render(); }));
+
+/* ---------- state ---------- */
+const S = { store: null, user: null, data: null, kycStep: 0, kyc: {}, authTab: "signup", msg: null, editKyc: false };
+const ERR = {
+  "auth/email-already-in-use": "An account with this email already exists. Please sign in instead.",
+  "auth/invalid-credential": "Email or password is not correct.", "auth/wrong-password": "Email or password is not correct.",
+  "auth/user-not-found": "Email or password is not correct.", "auth/weak-password": "Please use a password of at least 6 characters.",
+  "auth/invalid-email": "Please enter a valid email address.", "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
+  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+  "auth/network-request-failed": "No internet connection. Please check and try again."
+};
+const errText = e => ERR[e && e.code] || (e && e.code === "permission-denied" ? null : "Something went wrong. Please try again.");
+const say = (type, text) => { S.msg = { type, text }; };
+const msgHtml = () => S.msg ? `<div class="msg ${S.msg.type}" role="status">${esc(S.msg.text)}</div>` : "";
+
+async function busy(btn, fn) {
+  const t = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = "Please wait…"; }
+  try { S.msg = null; await fn(); } catch (e) { console.warn(e); if (!S.msg) say("err", errText(e) || "That was not allowed. Please refresh and try again."); render(); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = t; } }
+}
+
+/* ---------- views ---------- */
+function notReady() {
+  app.innerHTML = `<h2>Online sign-up opens very soon</h2>
+   <p>We are setting up accounts and payments. Meanwhile, you can still book your <b>free demo</b> on WhatsApp: send us your floor plan and a few details about your home.</p>
+   <div class="row"><a class="btn" target="_blank" rel="noopener" href="${wa("Hello Griharambha, I would like my free 3D plan demo.")}">Get my free demo on WhatsApp</a></div>`;
+}
+
+const G_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+
+function authView() {
+  const up = S.authTab === "signup";
+  app.innerHTML = `${previewNote()}<h2>${up ? "Create your free account" : "Sign in"}</h2>
+   <p class="sub">${up ? "Register to get your free 3D plan demo." : "Welcome back."}</p>
+   <div class="tabs2" role="group" aria-label="Account">
+    <button type="button" data-tab="signup" aria-pressed="${up}">Create account</button>
+    <button type="button" data-tab="signin" aria-pressed="${!up}">Sign in</button></div>
+   ${msgHtml()}
+   <button type="button" class="btn gbtn" id="gBtn">${G_ICON} Continue with Google</button>
+   <div class="or">or with email</div>
+   <form id="authForm" class="fgrid" novalidate>
+    ${up ? `<label class="full">Full name<input name="name" autocomplete="name" required maxlength="80"></label>` : ""}
+    <label class="full">Email<input name="email" type="email" autocomplete="email" required></label>
+    <label class="full">Password<input name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" minlength="6" required>
+     ${up ? `<span class="hint">At least 6 characters</span>` : ""}</label>
+    <div class="full row" style="margin-top:4px"><button class="btn" type="submit">${up ? "Create account" : "Sign in"}</button>
+     ${up ? "" : `<button class="btn ghost small" type="button" id="forgot">Forgot password?</button>`}</div>
+   </form>
+   <p class="sub" style="font-size:13.5px;margin-top:14px">By continuing you agree to our <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>`;
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.authTab = b.dataset.tab; S.msg = null; authView(); });
+  $("#gBtn").onclick = e => busy(e.currentTarget, () => S.store.google());
+  $("#authForm").onsubmit = e => {
+    e.preventDefault(); const f = new FormData(e.target), email = String(f.get("email")).trim(), pw = String(f.get("pw"));
+    if (up && String(f.get("name")).trim().length < 2) return say("err", "Please enter your full name."), authView();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return say("err", "Please enter a valid email address."), authView();
+    busy(e.submitter, () => up ? S.store.signUp(String(f.get("name")).trim(), email, pw) : S.store.signIn(email, pw));
+  };
+  const fg = $("#forgot");
+  if (fg) fg.onclick = e => {
+    const email = String(new FormData($("#authForm")).get("email")).trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return say("err", "Type your email above first, then press Forgot password."), authView();
+    busy(e.currentTarget, async () => { await S.store.reset(email); say("ok", "If an account exists for that email, a reset link is on its way."); authView(); });
+  };
+}
+
+function verifyView() {
+  app.innerHTML = `${previewNote()}<h2>Verify your email</h2>${msgHtml()}
+   <p>We sent a link to <b>${esc(S.user.email)}</b>. Open it to confirm your email, then come back and press the button below. Check your spam folder if you don't see it.</p>
+   <div class="row"><button class="btn" id="vDone">I've verified my email</button><button class="btn ghost small" id="vAgain">Send the link again</button><button class="btn ghost small" id="out">Sign out</button></div>`;
+  $("#vDone").onclick = e => busy(e.currentTarget, async () => {
+    const u = await S.store.refresh(); S.user = u;
+    if (!u.verified) say("warn", "Not verified yet. Please open the link in the email first.");
+    await load();
+  });
+  $("#vAgain").onclick = e => busy(e.currentTarget, async () => { await S.store.resendVerify(); say("ok", "Sent again. Please check your inbox."); verifyView(); });
+  $("#out").onclick = () => S.store.signOut();
+}
+
+/* ---------- KYC wizard ---------- */
+const CITIES = ["Kalyan", "Dombivli", "Thane", "Ulhasnagar", "Ambernath", "Badlapur", "Bhiwandi", "Mumbai", "Navi Mumbai", "Pune", "Other"];
+const chips = (name, opts, type = "radio") => `<div class="chips">${opts.map(o => `<label><input type="${type}" name="${name}" value="${esc(o)}"> ${esc(o)}</label>`).join("")}</div>`;
+const STEPS = [
+  { title: "About you", html: () => `
+    <label>Full name<input name="name" autocomplete="name" maxlength="80" required></label>
+    <label>Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile" required>
+     <span class="hint">One free demo per mobile number</span></label>
+    <label class="check full"><input type="checkbox" name="whatsapp" checked> This number is on WhatsApp (we share your 3D plan there)</label>
+    <label>Email<input name="email" type="email" readonly></label>
+    <label>City<select name="city" required><option value="">Choose your city</option>${CITIES.map(c => `<option>${c}</option>`).join("")}</select></label>
+    <label>PIN code<input name="pin" inputmode="numeric" maxlength="6" placeholder="421301" required></label>`,
+    check: d => !d.name || d.name.trim().length < 2 ? "Please enter your full name." :
+      !/^[6-9]\d{9}$/.test(d.phone) ? "Please enter a valid 10-digit Indian mobile number." :
+      !d.city ? "Please choose your city." : !/^[1-9]\d{5}$/.test(d.pin) ? "Please enter a valid 6-digit PIN code." : "" },
+  { title: "Your home", html: () => `
+    <fieldset class="full"><legend>Home type</legend>${chips("bhk", ["1 BHK", "2 BHK", "3 BHK", "4+ BHK / Duplex", "Villa / Bungalow", "Office / Shop"])}</fieldset>
+    <label>Carpet area (sq ft)<input name="area" type="number" inputmode="numeric" min="100" max="20000" placeholder="e.g. 750" required></label>
+    <label>Society or project name<input name="society" maxlength="80" placeholder="Optional"></label>
+    <fieldset class="full"><legend>Purpose</legend>${chips("purpose", ["Moving in", "Renovating", "Renting out", "Just exploring"])}</fieldset>
+    <fieldset class="full"><legend>Possession status</legend>${chips("possession", ["Ready to move", "Under construction", "Already living there"])}</fieldset>
+    <label class="full">Expected possession (if under construction)<input name="possessionBy" type="month"></label>`,
+    check: d => !d.bhk ? "Please choose your home type." : !(d.area >= 100 && d.area <= 20000) ? "Please enter the carpet area in sq ft (100 to 20,000)." :
+      !d.purpose ? "Please choose a purpose." : !d.possession ? "Please choose the possession status." : "" },
+  { title: "Your design", html: () => `
+    <fieldset class="full"><legend>Rooms to design <span class="hint">(choose all that apply)</span></legend>${chips("rooms", ["Full home", "Living room", "Kitchen", "Bedrooms", "Wardrobes", "Bathrooms", "Mandir", "Balcony", "Study / Office"], "checkbox")}</fieldset>
+    <fieldset class="full"><legend>Style you like</legend>${chips("style", ["Modern", "Contemporary Indian", "Minimal", "Classic / Luxury", "Japandi", "Not sure yet"])}</fieldset>
+    <fieldset class="full"><legend>Interior budget</legend>${chips("budget", ["Under ₹3 lakh", "₹3–6 lakh", "₹6–10 lakh", "₹10–15 lakh", "₹15 lakh+", "Not decided"])}</fieldset>
+    <fieldset class="full"><legend>Follow Vastu?</legend>${chips("vastu", ["Yes", "No", "Not sure"])}</fieldset>`,
+    check: d => !d.rooms.length ? "Please choose at least one room." : !d.style ? "Please choose a style." : !d.budget ? "Please choose a budget range." : "" },
+  { title: "Confirm", html: () => `
+    <label class="full">How did you hear about us?<select name="source"><option value="">Choose (optional)</option><option>Google search</option><option>Instagram</option><option>Facebook</option><option>WhatsApp</option><option>Friend or family</option><option>Builder or society</option><option>Other</option></select></label>
+    <label class="check full"><input type="checkbox" name="consent" required> I confirm these details are correct, and I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use them to prepare my 3D plan and contact me about it.</label>
+    <label class="check full"><input type="checkbox" name="updates"> Send me design tips and offers on WhatsApp (optional, stop anytime)</label>`,
+    check: d => !d.consent ? "Please tick the box to agree before continuing." : "" }
+];
+
+function readStep(form) {
+  const f = new FormData(form), d = { ...S.kyc };
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === "checkbox" && el.closest(".chips")) d[el.name] = f.getAll(el.name);
+    else if (el.type === "checkbox") d[el.name] = el.checked;
+    else if (el.type === "radio") d[el.name] = f.get(el.name) || "";
+    else d[el.name] = String(f.get(el.name) || "").trim();
+  }
+  if ("phone" in d) d.phone = cleanPhone(d.phone);
+  if ("area" in d) d.area = Number(d.area) || 0;
+  return d;
+}
+function fillStep(form) {
+  for (const el of form.elements) {
+    const v = S.kyc[el.name]; if (!el.name || v === undefined) continue;
+    if (el.type === "radio") el.checked = el.value === v;
+    else if (el.type === "checkbox" && el.closest(".chips")) el.checked = (v || []).includes(el.value);
+    else if (el.type === "checkbox") el.checked = !!v;
+    else el.value = v;
+  }
+}
+function kycView() {
+  const i = S.kycStep, st = STEPS[i];
+  S.kyc.email = S.user.email; if (!S.kyc.name) S.kyc.name = S.user.name;
+  app.innerHTML = `${previewNote()}<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div>
+   <p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p><h2>${st.title}</h2>${msgHtml()}
+   <form id="kyc" class="fgrid" novalidate>${st.html()}
+    <div class="full row">${i ? `<button class="btn ghost" type="button" id="back">Back</button>` : ""}
+     <button class="btn" type="submit">${i === STEPS.length - 1 ? (S.editKyc ? "Save changes" : "Submit KYC") : "Continue"}</button>
+     ${S.editKyc ? `<button class="btn ghost small" type="button" id="cancelKyc">Cancel</button>` : ""}</div></form>`;
+  const form = $("#kyc"); fillStep(form);
+  const back = $("#back"); if (back) back.onclick = () => { S.kyc = readStep(form); S.kycStep--; S.msg = null; kycView(); };
+  const cancel = $("#cancelKyc"); if (cancel) cancel.onclick = () => { S.editKyc = false; S.msg = null; render(); };
+  form.onsubmit = e => {
+    e.preventDefault(); const d = readStep(form), problem = st.check(d); S.kyc = d;
+    if (problem) { say("err", problem); kycView(); return; }
+    S.msg = null;
+    if (i < STEPS.length - 1) { S.kycStep++; kycView(); app.scrollIntoView({ block: "start" }); return; }
+    busy(e.submitter, async () => {
+      const keep = ["name", "phone", "whatsapp", "email", "city", "pin", "bhk", "area", "purpose", "possession", "possessionBy", "society", "rooms", "style", "budget", "vastu", "source", "consent", "updates"];
+      const data = Object.fromEntries(keep.map(k => [k, d[k] ?? (k === "rooms" ? [] : typeof d[k] === "boolean" ? false : "")]));
+      data.whatsapp = !!d.whatsapp; data.updates = !!d.updates; data.consent = !!d.consent;
+      try { await S.store.saveKyc(S.user.uid, data, !S.data.profile); }
+      catch (err) { if (err.code === "permission-denied") { say("err", "This mobile number is already registered with another account. Please sign in with that account, or WhatsApp us for help."); S.kycStep = 0; kycView(); return; } throw err; }
+      S.editKyc = false; say("ok", "KYC complete. Thank you!"); await load();
+    });
+  };
+}
+
+/* ---------- dashboard ---------- */
+function planState() {
+  const sub = S.data.sub, active = sub && sub.until && new Date(sub.until) > new Date();
+  return { active, sub, used: S.data.used, left: Math.max(0, C.modelsPerMonth - S.data.used), demoUsed: !!S.data.demo };
+}
+function requestForm(kind) {
+  const p = S.data.profile;
+  return `<form id="reqForm" class="fgrid" novalidate>
+   <label class="full">Name this plan<input name="title" maxlength="120" value="${esc(`${p.bhk} · ${p.society || p.city}`)}" required></label>
+   <label class="full">Floor plan photo or scan <span class="hint">JPG or PNG. Got a PDF? Send it on WhatsApp after you submit.</span>
+    <input name="plan" type="file" accept="image/*"></label>
+   <label class="full">Address or flat details <span class="hint">Optional</span><input name="home" maxlength="300" placeholder="e.g. Flat 2402, C wing"></label>
+   <label class="full">Anything we should know?<textarea name="notes" maxlength="2000" placeholder="Rooms to focus on, furniture you already have, colours you like…"></textarea></label>
+   <div class="full row"><button class="btn" type="submit">${kind === "demo" ? "Request my free demo" : "Request this 3D model"}</button></div></form>`;
+}
+function payBox(plan) {
+  const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
+  if (!link) return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
+    <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
+    <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
+  return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
+    <ol><li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>
+    <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code>).</li>
+    <li>We activate your plan within a few working hours and confirm on WhatsApp.</li></ol>
+    <div class="row"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price}</a></div>
+    <form class="paid row" data-plan="${plan}" novalidate><input name="ref" placeholder="Payment ID, e.g. pay_ABC123" maxlength="80" style="flex:1 1 220px">
+     <button class="btn ghost" type="submit">I've paid</button></form></div>`;
+}
+function dashView() {
+  const p = S.data.profile, ps = planState(), first = (p.name || "").split(" ")[0];
+  const planLabel = ps.active ? `${ps.sub.plan === "yearly" ? "Yearly" : "Monthly"} · until ${fmtDate(ps.sub.until)}` : "Free";
+  let action = "";
+  if (!ps.demoUsed && want !== "monthly" && want !== "yearly") action = `<h3>Your free demo</h3><p>Upload your floor plan and we'll build your first interactive 3D model free.</p>${requestForm("demo")}`;
+  else if (ps.active && ps.left > 0) action = `<h3>Request a 3D model</h3><p>You have <b>${ps.left} of ${C.modelsPerMonth}</b> models left this month.</p>${requestForm("plan")}`;
+  else if (ps.active) action = `<div class="msg warn">You've used all ${C.modelsPerMonth} models for this month. Your count resets on the 1st.</div>`;
+  else action = `<h3>${ps.demoUsed ? "Want more 3D plans?" : "Subscribe"}</h3><p>${ps.demoUsed ? "Your free demo is used. " : ""}Choose a plan for <b>${C.modelsPerMonth} models every month</b>.</p>
+    <div class="tabs2" role="group" aria-label="Plan"><button type="button" data-plan="monthly" aria-pressed="${want !== "yearly"}">Monthly ${inr(C.prices.monthly)}</button>
+    <button type="button" data-plan="yearly" aria-pressed="${want === "yearly"}">Yearly ${inr(C.prices.yearly)}</button></div>
+    ${payBox(want === "yearly" ? "yearly" : "monthly")}
+    ${!ps.demoUsed ? `<p class="sub" style="margin-top:14px">Not ready yet? <a href="#app" id="useDemo">Use your free demo first</a>.</p>` : ""}`;
+  const reqs = S.data.requests.map(r => `<tr><td>${esc(r.title)}<br><span class="sub" style="font-size:13px">${r.kind === "demo" ? "Free demo" : "Plan"} · ${fmtDate(r.created)}</span></td>
+    <td><span class="badge ${r.status === "delivered" ? "done" : r.status === "new" ? "new" : ""}">${r.status === "new" ? "Received" : r.status === "working" ? "In progress" : r.status === "delivered" ? "Delivered" : esc(r.status)}</span></td>
+    <td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open 3D plan</a>` : "—"}</td></tr>`).join("");
+  app.innerHTML = `${previewNote()}<h2>Namaste, ${esc(first)}</h2>${msgHtml()}
+   <div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
+    <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div>
+    <div><b>${ps.active ? `${ps.used} / ${C.modelsPerMonth}` : "—"}</b><span>Models this month</span></div></div>
+   ${action}
+   ${reqs ? `<h3 style="margin-top:30px">Your requests</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>` : ""}
+   <div class="row" style="margin-top:26px"><button class="btn ghost small" id="editKyc">Edit my details</button><button class="btn ghost small" id="out">Sign out</button></div>`;
+
+  app.querySelectorAll("button[data-plan]").forEach(b => b.onclick = () => { want = b.dataset.plan; S.msg = null; dashView(); });
+  const ud = $("#useDemo"); if (ud) ud.onclick = e => { e.preventDefault(); want = "demo"; dashView(); };
+  $("#out").onclick = () => S.store.signOut();
+  $("#editKyc").onclick = () => { S.kyc = { ...p }; S.kycStep = 0; S.editKyc = true; S.msg = null; kycView(); };
+  const pf = app.querySelector("form.paid");
+  if (pf) pf.onsubmit = e => {
+    e.preventDefault(); const ref = String(new FormData(pf).get("ref")).trim();
+    if (!/^pay_[A-Za-z0-9]{6,40}$/.test(ref)) { say("err", "Please paste the payment ID from your Razorpay receipt. It starts with pay_."); dashView(); return; }
+    busy(e.submitter, async () => { await S.store.payment(S.user.uid, S.user.email, pf.dataset.plan, ref);
+      say("ok", "Thank you! We'll check the payment and activate your plan within a few working hours."); dashView(); });
+  };
+  const rf = $("#reqForm");
+  if (rf) rf.onsubmit = e => {
+    e.preventDefault(); const f = new FormData(rf), file = f.get("plan"), kind = ps.demoUsed ? "plan" : "demo";
+    const title = String(f.get("title")).trim();
+    if (!title) { say("err", "Please give this plan a name."); dashView(); return; }
+    if (file && file.size && !file.type.startsWith("image/")) { say("err", "Please upload a JPG or PNG image. Send PDFs on WhatsApp."); dashView(); return; }
+    busy(e.submitter, async () => {
+      const img = file && file.size ? await shrinkImage(file) : "";
+      await S.store.request(S.user.uid, kind, { title, home: String(f.get("home")).trim(), notes: String(f.get("notes")).trim() }, img);
+      want = ""; say("ok", kind === "demo" ? "Your free demo request is in! We'll message you on WhatsApp to confirm the details." : "Request received. We'll update you on WhatsApp.");
+      await load();
+    });
+  };
+}
+
+function previewNote() {
+  return S.store && S.store.mode === "preview" ? `<div class="msg warn"><b>Preview mode:</b> Firebase is not connected yet, so accounts and requests are saved only in this browser for testing. Email verification is simulated.</div>` : "";
+}
+
+/* ---------- flow ---------- */
+async function load() {
+  if (!S.user) return render();
+  try { S.data = await S.store.state(S.user.uid); }
+  catch (e) { console.warn(e); S.data = { profile: null, sub: null, demo: null, used: 0, requests: [] }; if (S.user.verified) say("err", "Could not load your account. Please refresh the page."); }
+  if (S.data.profile && !S.editKyc) S.kyc = { ...S.data.profile };
+  render();
+}
+function render() {
+  if (!S.store) return notReady();
+  if (!S.user) return authView();
+  if (!S.user.verified) return verifyView();
+  if (!S.data) { app.innerHTML = "<p>Loading your account…</p>"; return; }
+  if (!S.data.profile || S.editKyc) return kycView();
+  dashView();
+}
+
+(async () => {
+  try { S.store = await createStore(C); } catch (e) { console.warn(e); S.store = null; }
+  if (!S.store) return notReady();
+  S.store.onUser(async u => {
+    const was = S.user && S.user.uid; S.user = u;
+    if (!u) { S.data = null; S.kyc = {}; S.kycStep = 0; S.editKyc = false; return render(); }
+    if (was !== u.uid) { S.data = null; S.kycStep = 0; render(); }
+    if (u.verified) await load(); else render();
+  });
+})();

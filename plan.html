@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get a 3D plan of your home · Griharambha Design Studio</title>
+<meta name="description" content="Get an interactive 3D model of your home from your floor plan. First 3D plan free for registered users. Plans from ₹399/month for 3 models a month.">
+<link rel="icon" href="brand/favicon.ico" sizes="48x48">
+<link rel="icon" href="brand/griharambha-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="theme-color" content="#2e211a">
+<meta property="og:title" content="Get a 3D plan of your home · free demo">
+<meta property="og:description" content="Interactive 3D model of your home from your floor plan. First one free. Plans from ₹399/month.">
+<meta property="og:image" content="https://griharambha.com/brand/og-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;700&family=Tiro+Devanagari+Marathi&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<nav>
+ <div class="wrap">
+  <a class="logo" href="index.html" aria-label="Griharambha Design Studio, home">
+   <svg width="38" height="44" viewBox="-8 -2 116 126" aria-hidden="true"><path d="M0.00 120.0 V50.27 A50.00 50.00 0 0 1 100.00 50.27 V120.0" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><path d="M19.10 120.0 V76.90 A30.90 30.90 0 0 1 80.90 76.90 V120.0" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round"/><path d="M30.90 120.0 V93.36 A19.10 19.10 0 0 1 69.10 93.36 V120.0" fill="none" stroke="var(--acc)" stroke-width="3.6" stroke-linejoin="round"/><path d="M38.20 120.0 V103.54 A11.80 11.80 0 0 1 61.80 103.54 V120.0 Z" fill="var(--acc)"/><path d="M-6 120 H106" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
+   <div><b>Griharambha</b><small>Design studio · <span class="dev">गृहारंभ</span></small></div>
+  </a>
+  <div class="navlinks"><a class="hide-sm" href="index.html">Home</a><a class="hide-sm" href="#pricing">Pricing</a><a class="btn small" href="#app" id="navAcc">My account</a></div>
+ </div>
+</nav>
+
+<header class="band hero2">
+ <div class="wrap">
+  <span class="pill" id="offerPill">🎄 Christmas &amp; New Year Offer · up to 69% off</span>
+  <div class="dev">गृहारंभ</div>
+  <h1>Get a 3D plan of your home</h1>
+  <p>Send us your floor plan and we build an interactive 3D model of your home that you can walk through on your phone or laptop. Your <b>first 3D plan is free</b>. Just register and complete a short KYC form.</p>
+  <div class="row"><a class="btn" href="#app" data-go="demo">Start my free demo</a><a class="btn ghost" href="#pricing" style="color:#fff">See plans</a></div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <h2>How it works</h2>
+  <div class="how">
+   <div><b>Register</b><span>Sign up with Google or your email. It takes a minute.</span></div>
+   <div><b>Complete KYC</b><span>Tell us about you and your home: BHK, carpet area, possession and style.</span></div>
+   <div><b>Free demo</b><span>Upload your floor plan and get your first interactive 3D model free.</span></div>
+   <div><b>Subscribe for more</b><span>Need more homes or options? Get 3 models every month on a plan.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="pricing" style="padding-top:0">
+ <div class="wrap">
+  <h2>Simple plans</h2>
+  <p class="sub" id="offerLine">Festive prices for a limited time.</p>
+  <div class="plans">
+   <div class="plan">
+    <span class="tag">For new users</span>
+    <h3>Free demo</h3>
+    <div class="price">₹0</div>
+    <ul><li>1 interactive 3D model of your home</li><li>Walk room to room in any browser</li><li>For registered users with completed KYC</li><li>One free demo per person</li></ul>
+    <a class="btn ghost" href="#app" data-go="demo">Get my free demo</a>
+   </div>
+   <div class="plan">
+    <span class="tag offer-tag" id="tagM">50% OFF</span>
+    <h3>Monthly</h3>
+    <div><s class="sub was" id="wasM">₹800</s></div>
+    <div class="price"><span id="priceM">₹399</span> <small>/ month</small></div>
+    <ul><li><b>3 models every month</b></li><li>Interactive 3D walkthrough for each</li><li>Floor plan with dimensions in feet and inches</li><li>Pay month by month, no auto-renewal</li></ul>
+    <div class="save" id="saveM">You save ₹401 a month</div>
+    <a class="btn" href="#app" data-go="monthly">Choose monthly</a>
+   </div>
+   <div class="plan best">
+    <span class="tag offer-tag" id="tagY">69% OFF · Best value</span>
+    <h3>Yearly</h3>
+    <div><s class="sub was" id="wasY">₹9,600</s></div>
+    <div class="price"><span id="priceY">₹2,999</span> <small>/ year</small></div>
+    <ul><li><b>3 models every month</b>, for 12 months</li><li>Works out to about ₹250 a month</li><li>Interactive 3D walkthrough for each</li><li>One payment, no auto-renewal</li></ul>
+    <div class="save" id="saveY">You save ₹6,601 a year</div>
+    <a class="btn" href="#app" data-go="yearly">Choose yearly</a>
+   </div>
+  </div>
+  <p class="sub" style="margin-top:18px;font-size:14px">Prices include all charges shown at checkout. Unused models don't carry over to the next month. See our <a href="refund.html">refund &amp; cancellation policy</a>.</p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap narrow">
+  <div class="panel" id="app" aria-live="polite"><p>Loading…</p></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap narrow">
+  <h2>Questions</h2>
+  <details><summary>Who can get the free demo?</summary><p>Anyone who registers, verifies their email and completes the KYC form. There is one free demo per person and per mobile number.</p></details>
+  <details><summary>What counts as one model?</summary><p>One interactive 3D model of one floor plan. A new home, or a second layout of the same home, is another model.</p></details>
+  <details><summary>What do I need to send?</summary><p>A photo or scan of your floor plan (the builder's brochure plan is fine), or a hand sketch with measurements. Photos of the rooms help too.</p></details>
+  <details><summary>Does my plan renew automatically?</summary><p>No. You pay once for a month or a year. We remind you before it ends and you choose whether to renew.</p></details>
+  <details><summary>Is my information safe?</summary><p>We use your details only to make your 3D plan and to contact you about it. We never sell them. Read our <a href="privacy.html">privacy policy</a>.</p></details>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap">
+  <span>© <span id="yr"></span> Griharambha Design Studio · <span class="dev">गृहारंभ</span> · Kalyan, Thane</span>
+  <span><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refunds</a> · <a href="index.html#contact">Contact</a></span>
+ </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script type="module" src="js/plan.js"></script>
+</body>
+</html>
