@@ -12,8 +12,11 @@ export function cleanPhone(p) { return String(p || "").replace(/\D/g, "").replac
 let shared = null;
 export function createStore(cfg) { return shared || (shared = makeStore(cfg)); }
 async function makeStore(cfg) {
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  // localhost only: ?preview=1 tests with the in-browser store and never touches the real database
+  if (local && new URLSearchParams(location.search).has("preview")) return previewStore(cfg);
   if (cfg.firebase && cfg.firebase.apiKey) return firebaseStore(cfg);
-  if (["localhost", "127.0.0.1"].includes(location.hostname)) return previewStore(cfg);
+  if (local) return previewStore(cfg);
   return null; // not set up yet
 }
 

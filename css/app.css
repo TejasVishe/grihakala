@@ -129,3 +129,10 @@ dialog img{max-height:76vh;width:auto;margin:0 auto 12px;border-radius:8px}
 .col b{font-size:13px;margin-bottom:4px}
 .col span{position:absolute;bottom:-22px;font-size:12px;color:var(--soft)}
 .card details{margin-top:30px}
+.flabel{font-weight:700}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
+.btn.go[disabled]{background:#cfc6bd;color:#fff;opacity:1}
+.btn.go.ready{box-shadow:0 0 0 4px rgba(196,85,58,.22);animation:goPulse 1.6s ease-in-out 3}
+@keyframes goPulse{50%{box-shadow:0 0 0 9px rgba(196,85,58,.12)}}
+@media (prefers-reduced-motion:reduce){.btn.go.ready{animation:none}}
+

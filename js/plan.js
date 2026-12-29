@@ -1,5 +1,6 @@
 import { createStore, shrinkImage, cleanPhone } from "./store.js";
 import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js";
+import { uploadField, wireUpload } from "./upload.js";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -194,7 +195,8 @@ function kycView() {
       data.whatsapp = !!d.whatsapp; data.updates = !!d.updates; data.consent = !!d.consent;
       try { await S.store.saveKyc(S.user.uid, data, !S.data.profile); }
       catch (err) { if (err.code === "permission-denied") { say("err", "This mobile number is already registered with another account. Please sign in with that account, or WhatsApp us for help."); S.kycStep = 0; kycView(); return; } throw err; }
-      S.editKyc = false; say("ok", "KYC complete. Thank you!"); await load();
+      const wasEdit = S.editKyc; S.editKyc = false; S.jump = !wasEdit;
+      say("ok", wasEdit ? "Your details are saved." : "KYC complete. Now upload your sketch or 2D plan."); await load();
     });
   };
 }
@@ -208,11 +210,12 @@ function requestForm(kind) {
   const p = S.data.profile;
   return `<form id="reqForm" class="fgrid" data-kind="${kind}" novalidate>
    <label class="full">Name this plan<input name="title" maxlength="120" value="${esc(`${p.bhk} · ${p.society || p.city}`)}" required></label>
-   <label class="full">Your sketch or 2D floor plan <span class="hint">Required. Any image works: a photo of a hand sketch, the builder's brochure plan, a scan or a screenshot (JPG, PNG, WEBP…). Write the room sizes on it if you can. Got a PDF? Take a screenshot of the plan page.</span>
-    <input name="plan" type="file" accept="image/*" required></label>
+   <div class="full"><span class="flabel">Your sketch or 2D floor plan</span> <span class="hint">Required. Any image works: a photo of a hand sketch, the builder's brochure plan, a scan or a screenshot (JPG, PNG, WEBP…). Write the room sizes on it if you can. Got a PDF? Take a screenshot of the plan page.</span>
+    ${uploadField()}</div>
    <label class="full">Address or flat details <span class="hint">Optional</span><input name="home" maxlength="300" placeholder="e.g. Flat 2402, C wing"></label>
    <label class="full">Anything we should know?<textarea name="notes" maxlength="2000" placeholder="Rooms to focus on, furniture you already have, colours you like…"></textarea></label>
-   <div class="full row"><button class="btn" type="submit">${kind === "demo" ? "Request my free demo" : "Request this 3D model"}</button></div></form>`;
+   <div class="full row"><button class="btn go" type="submit" id="goBtn" disabled aria-describedby="goHint">Create my 3D plan</button>
+    <span class="sub" id="goHint">Upload your sketch or 2D plan first.</span></div></form>`;
 }
 function payBox(plan) {
   const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
@@ -287,7 +290,15 @@ function dashView() {
   const reqs = S.data.requests.filter(r => r.status !== "deleted").map(r => `<tr><td>${esc(r.title)}<br><span class="sub" style="font-size:13px">${r.kind === "demo" ? "Free demo" : "Plan"} · ${fmtDate(r.created)}</span></td>
     <td><span class="badge ${r.status === "delivered" ? "done" : r.status === "new" ? "new" : ""}">${r.status === "new" ? "Received" : r.status === "working" ? "In progress" : r.status === "delivered" ? "Delivered" : esc(r.status)}</span></td>
     <td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open 3D plan</a>` : "—"}</td></tr>`).join("");
-  app.innerHTML = `${previewNote()}<h2>Namaste, ${esc(first)}</h2>${msgHtml()}
+  const step2 = action.startsWith(journey(1)) || action.includes(journey(1));
+  app.innerHTML = step2 ? `${previewNote()}${action.replace(journey(1), journey(1) + msgHtml())}<p class="sub" style="margin-top:18px">Signed in as ${esc(p.name)} · <button class="linkish" type="button" id="showAcct">My plan details</button></p><div id="acctMore" hidden>` +
+   `<div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
+    <div><b>${poolLabel}</b><span>Models in your pool${ps.cap ? ` (max ${ps.cap})` : ""}</span></div>
+    <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
+    <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div></div>${renewBox(ps)}</div>
+   ${reqs ? `<h3 style="margin-top:30px">Your 3D models</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>` : ""}
+   <div class="row" style="margin-top:26px"><button class="btn ghost small" id="editKyc">Edit my details</button><button class="btn ghost small" id="out">Sign out</button></div>`
+  : `${previewNote()}<h2>Namaste, ${esc(first)}</h2>${msgHtml()}
    <div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
     <div><b>${poolLabel}</b><span>Models in your pool${ps.cap ? ` (max ${ps.cap})` : ""}</span></div>
     <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
@@ -319,9 +330,17 @@ function dashView() {
     busy(e.submitter, async () => { await S.store.payment(S.user.uid, S.user.email, pf.dataset.plan, ref);
       say("ok", "Thank you! We'll check the payment and activate your plan within a few working hours."); dashView(); });
   };
+  const sa = $("#showAcct"); if (sa) sa.onclick = () => { const m = $("#acctMore"); m.hidden = !m.hidden; };
   const rf = $("#reqForm");
+  let up = null;
+  if (rf) {
+    const go = $("#goBtn"), hint = $("#goHint");
+    up = wireUpload(rf, C, t => { if (t) { say("err", t); const old = rf.querySelector(".msg.err.up-msg"); if (old) old.remove(); rf.insertAdjacentHTML("afterbegin", `<div class="msg err up-msg full" role="alert">${esc(t)}</div>`); } },
+      () => { go.disabled = false; go.classList.add("ready"); hint.textContent = "Ready! Press to send your plan."; const m = rf.querySelector(".up-msg"); if (m) m.remove(); S.msg = null; });
+    if (S.jump) { S.jump = false; requestAnimationFrame(() => app.scrollIntoView({ block: "start", behavior: "smooth" })); }
+  }
   if (rf) rf.onsubmit = e => {
-    e.preventDefault(); const f = new FormData(rf), file = f.get("plan"), kind = rf.dataset.kind;
+    e.preventDefault(); const f = new FormData(rf), file = up && up.file(), kind = rf.dataset.kind;
     const title = String(f.get("title")).trim();
     if (!title) { say("err", "Please give this plan a name."); dashView(); return; }
     if (!file || !file.size) { say("err", "Please upload your sketch or 2D floor plan image first."); dashView(); return; }
@@ -369,6 +388,7 @@ function render() {
     const was = S.user && S.user.uid; S.user = u;
     if (!u) { S.data = null; S.kyc = {}; S.kycStep = 0; S.editKyc = false; return render(); }
     if (was !== u.uid) { S.data = null; S.kycStep = 0; render(); }
+    if (was !== u.uid) S.jump = true;
     if (u.verified) await load(); else render();
   });
 })();

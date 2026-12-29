@@ -12,6 +12,9 @@ window.GR_CONFIG = {
     messagingSenderId: "788703394865",
     appId: "1:788703394865:web:e72604a08e1cb07f6d2910"
   },
+  // Google Drive upload (Google Picker). clientId = the OAuth web client Firebase created; apiKey = a key
+  // limited to the Picker API and griharambha.com; appId = the project number. Empty clientId/apiKey = "Coming soon".
+  drive: { clientId: "788703394865-d1qjlomu0jdmnbmiavg473o9t9scjbna.apps.googleusercontent.com", apiKey: "AIzaSyDhqe9PIRMSGi67ds0Zd8dukkcj3CfdlIE", appId: "788703394865" },
   // Accounts that may open admin.html (must match firestore.rules)
   adminEmails: ["griharambha@gmail.com"],
   // Razorpay > Payment Pages (or Payment Links): paste the two page URLs
