@@ -3,11 +3,14 @@
 // Access is protected by firestore.rules, not by hiding these values.
 window.GR_CONFIG = {
   // Firebase console > Project settings > Your apps > Web app > SDK config
+  // Firebase web config (public by design: security comes from firestore.rules). Project: griharambha-3a8f7, owner griharambha@gmail.com
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    appId: ""
+    apiKey: "AIzaSyB55Ohhy6rC_Daz9ZD53eOBjC1NV1-4z4E",
+    authDomain: "griharambha-3a8f7.firebaseapp.com",
+    projectId: "griharambha-3a8f7",
+    storageBucket: "griharambha-3a8f7.firebasestorage.app",
+    messagingSenderId: "788703394865",
+    appId: "1:788703394865:web:e72604a08e1cb07f6d2910"
   },
   // Accounts that may open admin.html (must match firestore.rules)
   adminEmails: ["griharambha@gmail.com"],

@@ -21,12 +21,13 @@ service cloud.firestore {
     // own document, or a document that does not exist yet (lets the page check "not used yet")
     function ownOrMissing() { return signedIn() && (resource == null || resource.data.uid == request.auth.uid); }
 
-    function validKyc(d, uid) {
+    function validKyc(d, uid) { return kycFields(d) && d.email == request.auth.token.email; }
+    function kycFields(d) {
       return d.keys().hasOnly(['name','phone','whatsapp','email','city','pin','bhk','area','purpose','possession',
                                'possessionBy','society','rooms','style','budget','vastu','source','consent',
-                               'updates','wantsStudio','kycDone','created','updated'])
+                               'updates','wantsStudio','addedBy','kycDone','created','updated'])
         && str(d.name, 2, 80) && d.phone is string && d.phone.matches('^[6-9][0-9]{9}$')
-        && d.email == request.auth.token.email
+        && str(d.email, 5, 120)
         && str(d.city, 2, 60) && d.pin is string && d.pin.matches('^[1-9][0-9]{5}$')
         && str(d.bhk, 2, 40) && d.area is number && d.area >= 100 && d.area <= 20000
         && d.consent == true && d.kycDone == true && d.updated == request.time;
@@ -40,6 +41,9 @@ service cloud.firestore {
       allow update: if isMe(uid) && verified() && validKyc(request.resource.data, uid)
                     && request.resource.data.created == resource.data.created
                     && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
+      // the studio admin can add a customer (Add customer on the admin page) and correct their details
+      allow create, update: if isAdmin() && kycFields(request.resource.data)
+                    && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
     }
 
     // One account per mobile number: first account to claim a number keeps it.
@@ -49,6 +53,7 @@ service cloud.firestore {
       allow update: if verified() && resource.data.uid == request.auth.uid
                     && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
       allow read: if isAdmin();
+      allow create, update: if isAdmin() && phone.matches('^[6-9][0-9]{9}$') && request.resource.data.keys().hasOnly(['uid']);
     }
 
     function validReq(d) {

@@ -23,7 +23,7 @@ function mapUser(u) {
 
 /* ---------------- Firebase ---------------- */
 async function firebaseStore(cfg) {
-  const [{ initializeApp }, A, F] = await Promise.all([
+  const [{ initializeApp, deleteApp }, A, F] = await Promise.all([
     import(CDN + "firebase-app.js"), import(CDN + "firebase-auth.js"), import(CDN + "firebase-firestore.js")]);
   const app = initializeApp(cfg.firebase), auth = A.getAuth(app), db = F.getFirestore(app);
   const d = (...p) => F.doc(db, ...p), now = F.serverTimestamp;
@@ -122,6 +122,27 @@ async function firebaseStore(cfg) {
       await b.commit();
     },
     updateRequest: (id, patch) => F.updateDoc(d("requests", id), patch),
+    // Admin creates a customer account. A second Firebase app makes the account, so the admin stays signed in.
+    // The customer gets emails to verify their address and set their own password; the admin never sees one.
+    async adminCreateUser(info) {
+      const phoneDoc = await get(d("phones", info.phone));
+      if (phoneDoc) { const e = new Error("phone-taken"); e.code = "phone-taken"; throw e; }
+      const sec = initializeApp(cfg.firebase, "add-" + Date.now()), sa = A.getAuth(sec);
+      const pw = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%"[b % 61]).join("");
+      try {
+        const c = await A.createUserWithEmailAndPassword(sa, info.email, pw);
+        await A.updateProfile(c.user, { displayName: info.name });
+        await A.sendEmailVerification(c.user);
+        const uid = c.user.uid;
+        await A.signOut(sa);
+        await A.sendPasswordResetEmail(auth, info.email);            // "set your password" email
+        const b = F.writeBatch(db);
+        b.set(d("phones", info.phone), { uid });
+        b.set(d("users", uid), { ...info, kycDone: true, addedBy: "admin", created: now(), updated: now() });
+        await b.commit();
+        return uid;
+      } finally { await deleteApp(sec); }
+    },
     renewalDone: uid => F.updateDoc(d("renewals", uid), { done: true }),     // admin turned the mandate off in Razorpay
     file: async id => (await get(d("files", id)) || {}).img || "",
     // 3D engine: drafts in models/<id>; the customer can open one only after approval
@@ -241,6 +262,17 @@ function previewStore(cfg) {
       save(db);
     },
     async purge(reqs) { const db = load(); reqs.forEach(r => { r.kind === "demo" ? Object.assign(db.requests[r.id], DELETED) : delete db.requests[r.id]; if (r.fileId) delete db.files[r.fileId]; }); save(db); },
+    async adminCreateUser(info) {
+      const u = verifiedUser(); if (!cfg.adminEmails.includes(u.email)) fail("permission-denied");
+      const db = load();
+      if (db.phones[info.phone]) fail("phone-taken");
+      if (Object.values(db.accounts).some(a => a.user.email === info.email)) fail("auth/email-already-in-use");
+      const uid = "p_" + id();
+      db.accounts[uid] = { pw: "", user: { uid, email: info.email, name: info.name, verified: true } };
+      db.phones[info.phone] = uid;
+      db.users[uid] = { ...info, kycDone: true, addedBy: "admin", created: Date.now(), updated: Date.now() };
+      save(db); return uid;
+    },
     async renewalDone(uid) { const db = load(); db.renewals[uid].done = true; save(db); },
     async updateRequest(rid, patch) { const db = load(); Object.assign(db.requests[rid], patch); save(db); },
     async file(fid) { return (load().files[fid] || {}).img || ""; },

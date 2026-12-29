@@ -1,10 +1,12 @@
 // Signed-in badge at the top right of every page: the customer's initial, with My account, Dashboard (admin only)
-// and Sign out. Shows nothing for visitors who are not signed in.
+// and Sign out. Visitors who are not signed in see a "Sign in" button (customers and the studio admin use the same one).
 import { createStore } from "./store.js";
 
 const C = window.GR_CONFIG || {};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const css = `
+.acct-in{font:700 14px Mulish,system-ui,sans-serif;text-decoration:none;padding:9px 16px;border-radius:999px;border:2px solid #2b211b;color:#2b211b;white-space:nowrap}
+.acct-in:hover{background:#2b211b;color:#fff}
 .acct{position:relative;display:flex;align-items:center;gap:10px;margin-left:4px}
 .acct-dash{font:700 13px Mulish,system-ui,sans-serif;text-decoration:none;padding:8px 12px;border-radius:999px;background:#2b211b;color:#fff;white-space:nowrap}
 .acct-btn{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid var(--acc,#c8553d);background:#fff;color:#2b211b;font:700 16px Mulish,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -30,7 +32,9 @@ const css = `
   store.onUser(u => {
     const navAcc = document.getElementById("navAcc");          // the plan page's own "My account" button: the badge replaces it
     if (navAcc) navAcc.style.display = u ? "none" : "";
-    if (!u) { box.hidden = true; box.innerHTML = ""; return; }
+    if (!u) {                                   // signed out: a Sign in button (the plan page already has its own)
+      box.innerHTML = navAcc ? "" : `<a class="acct-in" href="plan.html#app">Sign in</a>`; box.hidden = !!navAcc; return;
+    }
     const admin = u.verified && (C.adminEmails || []).includes(u.email);
     const name = u.name || u.email.split("@")[0], initial = (name.trim()[0] || "?").toUpperCase();
     box.innerHTML = `${admin ? `<a class="acct-dash" href="admin.html#dashboard">Dashboard</a>` : ""}

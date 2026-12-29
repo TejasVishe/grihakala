@@ -1,10 +1,33 @@
-import { createStore } from "./store.js";
+import { createStore, cleanPhone } from "./store.js";
 import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js";
 
 const C = window.GR_CONFIG, root = document.getElementById("admin"), $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = d => d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
-let store, D, tab = location.hash === "#requests" ? "requests" : "dashboard", note = "";
+let adding = false;
+const CITIES = ["Kalyan", "Dombivli", "Thane", "Ulhasnagar", "Ambernath", "Badlapur", "Bhiwandi", "Mumbai", "Navi Mumbai", "Pune", "Other"];
+const opts = (a, ph) => `<option value="">${ph}</option>` + a.map(x => `<option>${esc(x)}</option>`).join("");
+function addForm() {
+  return `<div class="card" style="margin-bottom:14px"><h3>Add a new customer</h3>
+   <p class="sub">We create their account and email them two links: one to verify their email address, one to set their own password. You never see or choose their password.</p>
+   <form id="addUser" class="fgrid" novalidate>
+    <label>Full name<input name="name" required maxlength="80"></label>
+    <label>Email<input name="email" type="email" required maxlength="120"></label>
+    <label>Mobile number<input name="phone" inputmode="numeric" required placeholder="10 digits"></label>
+    <label>City<select name="city" required>${opts(CITIES, "Choose city")}</select></label>
+    <label>PIN code<input name="pin" inputmode="numeric" required maxlength="6"></label>
+    <label>Home type<select name="bhk" required>${opts(["1 BHK", "2 BHK", "3 BHK", "4+ BHK / Duplex", "Villa / Bungalow", "Office / Shop"], "Choose")}</select></label>
+    <label>Carpet area (sq ft)<input name="area" type="number" min="100" max="20000" required></label>
+    <label>Purpose<select name="purpose">${opts(["Moving in", "Renovating", "Renting out", "Just exploring"], "Not asked")}</select></label>
+    <label>Interior budget<select name="budget">${opts(["Under ₹3 lakh", "₹3–6 lakh", "₹6–10 lakh", "₹10–15 lakh", "₹15 lakh+", "Not decided"], "Not asked")}</select></label>
+    <label>Full interior service?<select name="wantsStudio">${opts(["Yes, I'm interested", "Maybe later", "No, only the 3D plan"], "Not asked")}</select></label>
+    <label class="check full"><input type="checkbox" name="whatsapp" checked> They use WhatsApp on this number</label>
+    <label class="check full"><input type="checkbox" name="consent" required> <span>The customer agreed to our <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a> and asked us to create the account</span></label>
+    <div class="full row"><button class="btn" type="submit">Create account</button><button class="btn ghost" type="button" id="addCancel">Cancel</button></div>
+   </form></div>`;
+}
+
+let store, D, tab = ["requests", "payments", "customers", "saved"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard", note = "";
 
 const subOf = uid => D.subs.find(s => s.id === uid) || null;
 const poolOf = uid => D.pools.find(p => p.id === uid) || null;
@@ -175,12 +198,12 @@ function draw() {
     <tr><td>${who(x.u.id)}</td><td>${fmt(x.keep)}</td><td>${x.reqs.length} model${x.reqs.length === 1 ? "" : "s"}</td>
     <td><button class="btn small ghost" data-purge="${esc(x.u.id)}" type="button">Delete saved models</button></td></tr>`).join("")}</tbody></table></div>` : "<p>Nothing is due for deletion.</p>");
 
-  if (tab === "customers") body = D.users.length ? `<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Home</th><th>Preferences</th><th>Plan</th></tr></thead><tbody>${D.users.map(u => { const s = subOf(u.id); return `
+  if (tab === "customers") body = (adding ? addForm() : `<div class="row" style="margin-bottom:12px"><button class="btn small" type="button" id="addOpen">+ Add customer</button></div>`) + (D.users.length ? `<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Home</th><th>Preferences</th><th>Plan</th></tr></thead><tbody>${D.users.map(u => { const s = subOf(u.id); return `
     <tr><td>${who(u.id)}<br><span class="sub">${esc(u.city)} ${esc(u.pin)}</span><br>${waLink(u.id)}</td>
     <td>${esc(u.bhk)} · ${esc(u.area)} sq ft<br><span class="sub">${esc(u.possession)}${u.possessionBy ? " · " + esc(u.possessionBy) : ""}<br>${esc(u.purpose)}${u.society ? " · " + esc(u.society) : ""}</span></td>
     <td><span class="sub">${esc((u.rooms || []).join(", "))}<br>${esc(u.style)} · ${esc(u.budget)} · Vastu: ${esc(u.vastu || "-")}${u.wantsStudio ? "<br>Full interior: " + esc(u.wantsStudio) : ""}${u.source ? "<br>Heard via " + esc(u.source) : ""}${u.updates ? "<br>Wants WhatsApp updates" : ""}</span></td>
     <td>${planCell(u.id)}
-     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="monthly" type="button">+1 month</button><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="yearly" type="button">+1 year</button></div></td></tr>`; }).join("")}</tbody></table></div>` : "<p>No customers yet.</p>";
+     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="monthly" type="button">+1 month</button><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="yearly" type="button">+1 year</button></div></td></tr>`; }).join("")}</tbody></table></div>` : "<p>No customers yet.</p>");
 
   root.innerHTML = `${store.mode === "preview" ? `<div class="msg warn"><b>Preview mode:</b> showing test data saved in this browser only.</div>` : ""}
    <h1 style="font-size:36px">Studio admin</h1>${note ? `<div class="msg ok">${esc(note)}</div>` : ""}
@@ -190,6 +213,30 @@ function draw() {
 
   root.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); draw(); });
   if ($("#csv")) $("#csv").onclick = leadsCsv;
+  if ($("#addOpen")) $("#addOpen").onclick = () => { adding = true; draw(); $("#addUser [name=name]").focus(); };
+  if ($("#addCancel")) $("#addCancel").onclick = () => { adding = false; draw(); };
+  const af = $("#addUser");
+  if (af) af.onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(af), v = k => String(f.get(k) || "").trim();
+    const info = { name: v("name"), email: v("email").toLowerCase(), phone: cleanPhone(v("phone")), whatsapp: f.get("whatsapp") === "on",
+      city: v("city"), pin: v("pin"), bhk: v("bhk"), area: Number(v("area")), purpose: v("purpose"), budget: v("budget"),
+      wantsStudio: v("wantsStudio"), possession: "", possessionBy: "", society: "", rooms: [], style: "", vastu: "", source: "Added by studio",
+      consent: f.get("consent") === "on", updates: false };
+    const err = info.name.length < 2 ? "Please enter the customer's name." : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(info.email) ? "Please enter a valid email."
+      : !/^[6-9]\d{9}$/.test(info.phone) ? "Please enter a 10-digit Indian mobile number." : !info.city ? "Please choose a city."
+      : !/^[1-9]\d{5}$/.test(info.pin) ? "Please enter a 6-digit PIN code." : !info.bhk ? "Please choose the home type."
+      : !(info.area >= 100 && info.area <= 20000) ? "Carpet area should be between 100 and 20,000 sq ft." : !info.consent ? "Please confirm the customer agreed to the terms and privacy policy." : "";
+    if (err) return alert(err);
+    const btn = af.querySelector("[type=submit]"); btn.disabled = true; btn.textContent = "Creating…";
+    try {
+      await store.adminCreateUser(info);
+      adding = false; note = `Account created for ${info.name}. We emailed ${info.email} links to verify their email and set a password.`; refresh();
+    } catch (x) {
+      btn.disabled = false; btn.textContent = "Create account";
+      alert({ "phone-taken": "This mobile number already has an account.", "auth/email-already-in-use": "This email already has an account.",
+        "auth/invalid-email": "This email address is not valid." }[x.code] || "Couldn't create the account: " + (x.code || x.message));
+    }
+  };
   root.querySelectorAll("[data-rdone]").forEach(b => b.onclick = async () => { await store.renewalDone(b.dataset.rdone); note = "Marked as stopped in Razorpay."; refresh(); });
   $("#reload").onclick = refresh;
   root.querySelectorAll("[data-status]").forEach(s => s.onchange = async () => { await store.updateRequest(s.dataset.status, { status: s.value }); note = "Status saved."; refresh(); });
