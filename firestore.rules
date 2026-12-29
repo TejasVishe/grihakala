@@ -4,8 +4,10 @@ rules_version = '2';
 //  - only signed-in users with a verified email can do anything
 //  - 1 free demo per account (fixed id demo_<uid>) and 1 account per mobile number
 //  - demo and paid requests need a completed KYC profile
-//  - paid requests need an active subscription and at most 3 per calendar month (UTC)
+//  - paid requests need an active subscription and a model in the customer's pool
+//  - pools only grow by the monthly top-ups the admin scheduled, capped at 250 models
 //  - only the admin email can activate plans, update requests or read everyone's data
+// Business rules in plain words: readme.html
 service cloud.firestore {
   match /databases/{db}/documents {
 
@@ -22,7 +24,7 @@ service cloud.firestore {
     function validKyc(d, uid) {
       return d.keys().hasOnly(['name','phone','whatsapp','email','city','pin','bhk','area','purpose','possession',
                                'possessionBy','society','rooms','style','budget','vastu','source','consent',
-                               'updates','kycDone','created','updated'])
+                               'updates','wantsStudio','kycDone','created','updated'])
         && str(d.name, 2, 80) && d.phone is string && d.phone.matches('^[6-9][0-9]{9}$')
         && d.email == request.auth.token.email
         && str(d.city, 2, 60) && d.pin is string && d.pin.matches('^[1-9][0-9]{5}$')
@@ -56,13 +58,12 @@ service cloud.firestore {
         && d.fileId is string
         && exists(path('users', request.auth.uid)) && get(path('users', request.auth.uid)).data.kycDone == true;
     }
-    function usageBefore(key) { return exists(path('usage', key)) ? get(path('usage', key)).data.n : 0; }
-    function planOk(d) {
-      let key = request.auth.uid + '_' + string(d.m);
-      return exists(path('subscriptions', request.auth.uid))
-        && get(path('subscriptions', request.auth.uid)).data.until > request.time
-        && getAfter(path('usage', key)).data.n == usageBefore(key) + 1
-        && usageBefore(key) + 1 <= 3;                       // keep equal to modelsPerMonth in js/config.js
+    function sub(uid) { return get(path('subscriptions', uid)).data; }
+    function subActive(uid) { return exists(path('subscriptions', uid)) && sub(uid).until > request.time; }
+    function planOk() {
+      let p = path('pools', request.auth.uid);
+      return subActive(request.auth.uid) && exists(p) && get(p).data.credits >= 1
+        && getAfter(p).data.credits == get(p).data.credits - 1;
     }
 
     match /requests/{rid} {
@@ -70,22 +71,31 @@ service cloud.firestore {
       allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
       allow create: if verified() && validReq(request.resource.data) && (
                        (rid == 'demo_' + request.auth.uid && request.resource.data.kind == 'demo')
-                    || (request.resource.data.kind == 'plan' && planOk(request.resource.data)));
-      allow update: if isAdmin();
+                    || (request.resource.data.kind == 'plan' && planOk()));
+      allow update, delete: if isAdmin();
     }
 
-    // Monthly counter of paid requests: can only go up by one, to a maximum of 3.
-    match /usage/{key} {
-      allow get: if ownOrMissing() || isAdmin();
+    // Model pool: unused models that carry forward (cap 250, keep equal to poolCap in js/config.js).
+    // The customer's page adds each scheduled monthly top-up, and takes 1 model per request.
+    function claimOk(uid) {
+      let o = resource.data; let n = request.resource.data; let s = sub(uid);
+      let add = s.schedule[o.grants].n;
+      return o.grants < s.schedule.size() && s.schedule[o.grants].at <= request.time
+        && n.grants == o.grants + 1 && n.used == o.used
+        && n.credits == (o.credits + add > 250 ? 250 : o.credits + add);
+    }
+    function useOk() {
+      let o = resource.data; let n = request.resource.data;
+      return n.grants == o.grants && o.credits >= 1 && n.credits == o.credits - 1 && n.used == o.used + 1;
+    }
+    match /pools/{uid} {
+      allow get: if isMe(uid) || isAdmin();
       allow list: if isAdmin();
-      allow create: if verified() && key == request.auth.uid + '_' + string(request.resource.data.m)
-                    && request.resource.data.keys().hasOnly(['uid','m','n'])
-                    && request.resource.data.uid == request.auth.uid && request.resource.data.m == nowMonth()
-                    && request.resource.data.n == 1;
-      allow update: if verified() && resource.data.uid == request.auth.uid
-                    && request.resource.data.keys().hasOnly(['uid','m','n'])
-                    && request.resource.data.uid == resource.data.uid && request.resource.data.m == resource.data.m
-                    && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 3;
+      allow create: if isAdmin() || (isMe(uid) && verified() && request.resource.data == {'uid': uid, 'credits': 0, 'grants': 0, 'used': 0});
+      allow update: if isAdmin() || (isMe(uid) && verified() && subActive(uid)
+                    && request.resource.data.keys().hasOnly(['uid','credits','grants','used']) && request.resource.data.uid == uid
+                    && (claimOk(uid) || useOk()));
+      allow delete: if isAdmin();
     }
 
     match /subscriptions/{uid} {
@@ -105,8 +115,20 @@ service cloud.firestore {
     }
 
     // Floor-plan images (compressed in the browser, under 900 KB each).
+    // 3D engine (studio laptop, admin SDK): drafts the owner reviews; customers open them after approval
+    match /models/{mid} {
+      allow get: if resource.data.approved == true || isAdmin();
+      allow list: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved']);
+      allow create, delete: if isAdmin();
+    }
+    match /costs/{rid} {                                  // Claude spend per request (admin only)
+      allow read, write: if isAdmin();
+    }
+
     match /files/{fid} {
       allow get: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow delete: if isAdmin();                          // after the 3-year saving period
       allow create: if verified() && request.resource.data.keys().hasOnly(['uid','img','created'])
                     && request.resource.data.uid == request.auth.uid && str(request.resource.data.img, 20, 900000)
                     && request.resource.data.created == request.time;

@@ -1,0 +1,24 @@
+// Opens a 3D plan made by the studio engine: view.html?m=<model id>
+import { createStore } from "./store.js";
+
+const C = window.GR_CONFIG, box = document.getElementById("msg");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = h => { box.innerHTML = h; };
+const help = `<p><a class="btn" href="plan.html#app">Go to my account</a></p><p class="sub">Need help? <a href="https://wa.me/${C.whatsapp}">WhatsApp us</a>.</p>`;
+
+(async () => {
+  const id = new URLSearchParams(location.search).get("m") || "";
+  if (!/^[A-Za-z0-9_-]{3,40}$/.test(id)) return say(`<h1 style="font-size:30px">This link is not complete</h1><p>Please open the link from your Griharambha account.</p>${help}`);
+  const store = await createStore(C);
+  if (!store) return say(`<h1 style="font-size:30px">Not available yet</h1>${help}`);
+  await new Promise(res => { let done = false; store.onUser(() => { if (!done) { done = true; res(); } }); });   // let sign-in settle (admins can preview drafts)
+  let m;
+  try { m = await store.model(id); } catch { m = null; }
+  if (!m) return say(`<h1 style="font-size:30px">This 3D plan isn't ready yet</h1><p>We'll message you on WhatsApp as soon as it is.</p>${help}`);
+  const tpl = await (await fetch("3d/template.html", { cache: "no-cache" })).text();
+  const title = String(m.title || "Your home").replace(/[<>&'"\\`$]/g, "").slice(0, 60) || "Your home";
+  const plan = (typeof m.plan === "string" ? m.plan : JSON.stringify(m.plan)).replace(/</g, "\\u003c");
+  let html = tpl.split("__TITLE__").join(title).replace("__PLAN_DATA__", () => plan).replace("__LAYOUT__", "null").replace("__VIEWER__", "null");
+  if (!m.approved) html = html.replace("<body>", `<body><div style="position:fixed;z-index:99;top:8px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:6px 14px;border-radius:20px;font:600 13px system-ui">Draft: only you (admin) can see this until you approve it</div>`);
+  document.open(); document.write(html); document.close();
+})();

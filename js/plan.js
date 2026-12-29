@@ -1,4 +1,5 @@
 import { createStore, shrinkImage, cleanPhone } from "./store.js";
+import { poolStatus, dueGrants, keepUntil } from "./pool.js";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -49,6 +50,11 @@ async function busy(btn, fn) {
 }
 
 /* ---------- views ---------- */
+// Free 3D plan journey: 1 register + KYC, 2 upload sketch, 3 get the 3D plan
+function journey(n) {
+  const L = ["Register & KYC", "Upload your sketch or 2D plan", "Get your 3D plan"];
+  return `<ol class="journey" aria-label="Free 3D plan steps">${L.map((l, i) => `<li class="${i < n ? "done" : i === n ? "on" : ""}"${i === n ? ' aria-current="step"' : ""}><b>${i < n ? "✓" : i + 1}</b>${l}</li>`).join("")}</ol>`;
+}
 function notReady() {
   app.innerHTML = `<h2>Online sign-up opens very soon</h2>
    <p>We are setting up accounts and payments. Meanwhile, you can still book your <b>free demo</b> on WhatsApp: send us your floor plan and a few details about your home.</p>
@@ -59,7 +65,7 @@ const G_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107"
 
 function authView() {
   const up = S.authTab === "signup";
-  app.innerHTML = `${previewNote()}<h2>${up ? "Create your free account" : "Sign in"}</h2>
+  app.innerHTML = `${previewNote()}${journey(0)}<h2>${up ? "Create your free account" : "Sign in"}</h2>
    <p class="sub">${up ? "Register to get your free 3D plan demo." : "Welcome back."}</p>
    <div class="tabs2" role="group" aria-label="Account">
     <button type="button" data-tab="signup" aria-pressed="${up}">Create account</button>
@@ -93,7 +99,7 @@ function authView() {
 }
 
 function verifyView() {
-  app.innerHTML = `${previewNote()}<h2>Verify your email</h2>${msgHtml()}
+  app.innerHTML = `${previewNote()}${journey(0)}<h2>Verify your email</h2>${msgHtml()}
    <p>We sent a link to <b>${esc(S.user.email)}</b>. Open it to confirm your email, then come back and press the button below. Check your spam folder if you don't see it.</p>
    <div class="row"><button class="btn" id="vDone">I've verified my email</button><button class="btn ghost small" id="vAgain">Send the link again</button><button class="btn ghost small" id="out">Sign out</button></div>`;
   $("#vDone").onclick = e => busy(e.currentTarget, async () => {
@@ -136,10 +142,11 @@ const STEPS = [
     <fieldset class="full"><legend>Follow Vastu?</legend>${chips("vastu", ["Yes", "No", "Not sure"])}</fieldset>`,
     check: d => !d.rooms.length ? "Please choose at least one room." : !d.style ? "Please choose a style." : !d.budget ? "Please choose a budget range." : "" },
   { title: "Confirm", html: () => `
+    <fieldset class="full"><legend>Would you like Griharambha to design and do your full home interior?</legend>${chips("wantsStudio", ["Yes, I'm interested", "Maybe later", "No, only the 3D plan"])}</fieldset>
     <label class="full">How did you hear about us?<select name="source"><option value="">Choose (optional)</option><option>Google search</option><option>Instagram</option><option>Facebook</option><option>WhatsApp</option><option>Friend or family</option><option>Builder or society</option><option>Other</option></select></label>
     <label class="check full"><input type="checkbox" name="consent" required> I confirm these details are correct, and I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use them to prepare my 3D plan and contact me about it.</label>
     <label class="check full"><input type="checkbox" name="updates"> Send me design tips and offers on WhatsApp (optional, stop anytime)</label>`,
-    check: d => !d.consent ? "Please tick the box to agree before continuing." : "" }
+    check: d => !d.wantsStudio ? "Please tell us if you'd like our full interior service." : !d.consent ? "Please tick the box to agree before continuing." : "" }
 ];
 
 function readStep(form) {
@@ -167,7 +174,7 @@ function fillStep(form) {
 function kycView() {
   const i = S.kycStep, st = STEPS[i];
   S.kyc.email = S.user.email; if (!S.kyc.name) S.kyc.name = S.user.name;
-  app.innerHTML = `${previewNote()}<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div>
+  app.innerHTML = `${previewNote()}${S.editKyc ? "" : journey(0)}<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div>
    <p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p><h2>${st.title}</h2>${msgHtml()}
    <form id="kyc" class="fgrid" novalidate>${st.html()}
     <div class="full row">${i ? `<button class="btn ghost" type="button" id="back">Back</button>` : ""}
@@ -182,7 +189,7 @@ function kycView() {
     S.msg = null;
     if (i < STEPS.length - 1) { S.kycStep++; kycView(); app.scrollIntoView({ block: "start" }); return; }
     busy(e.submitter, async () => {
-      const keep = ["name", "phone", "whatsapp", "email", "city", "pin", "bhk", "area", "purpose", "possession", "possessionBy", "society", "rooms", "style", "budget", "vastu", "source", "consent", "updates"];
+      const keep = ["name", "phone", "whatsapp", "email", "city", "pin", "bhk", "area", "purpose", "possession", "possessionBy", "society", "rooms", "style", "budget", "vastu", "source", "consent", "updates", "wantsStudio"];
       const data = Object.fromEntries(keep.map(k => [k, d[k] ?? (k === "rooms" ? [] : typeof d[k] === "boolean" ? false : "")]));
       data.whatsapp = !!d.whatsapp; data.updates = !!d.updates; data.consent = !!d.consent;
       try { await S.store.saveKyc(S.user.uid, data, !S.data.profile); }
@@ -194,25 +201,28 @@ function kycView() {
 
 /* ---------- dashboard ---------- */
 function planState() {
-  const sub = S.data.sub, active = sub && sub.until && new Date(sub.until) > new Date();
-  return { active, sub, used: S.data.used, left: Math.max(0, C.modelsPerMonth - S.data.used), demoUsed: !!S.data.demo };
+  const st = poolStatus(S.data.sub, S.data.pool, C);
+  return { ...st, demoUsed: !!S.data.demo, keep: keepUntil(S.data.sub, S.data.requests, C) };
 }
 function requestForm(kind) {
   const p = S.data.profile;
-  return `<form id="reqForm" class="fgrid" novalidate>
+  return `<form id="reqForm" class="fgrid" data-kind="${kind}" novalidate>
    <label class="full">Name this plan<input name="title" maxlength="120" value="${esc(`${p.bhk} · ${p.society || p.city}`)}" required></label>
-   <label class="full">Floor plan photo or scan <span class="hint">JPG or PNG. Got a PDF? Send it on WhatsApp after you submit.</span>
-    <input name="plan" type="file" accept="image/*"></label>
+   <label class="full">Your sketch or 2D floor plan <span class="hint">Required. Any image works: a photo of a hand sketch, the builder's brochure plan, a scan or a screenshot (JPG, PNG, WEBP…). Write the room sizes on it if you can. Got a PDF? Take a screenshot of the plan page.</span>
+    <input name="plan" type="file" accept="image/*" required></label>
    <label class="full">Address or flat details <span class="hint">Optional</span><input name="home" maxlength="300" placeholder="e.g. Flat 2402, C wing"></label>
    <label class="full">Anything we should know?<textarea name="notes" maxlength="2000" placeholder="Rooms to focus on, furniture you already have, colours you like…"></textarea></label>
    <div class="full row"><button class="btn" type="submit">${kind === "demo" ? "Request my free demo" : "Request this 3D model"}</button></div></form>`;
 }
 function payBox(plan) {
   const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
+  const what = plan === "monthly" ? `${C.plans.monthly.perMonth} models for 1 month` : `${C.plans.yearly.perMonth} models every month for 12 months`;
   if (!link) return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.poolCap}.</p>
     <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
   return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.poolCap}.</p>
     <ol><li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>
     <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code>).</li>
     <li>We activate your plan within a few working hours and confirm on WhatsApp.</li></ol>
@@ -220,27 +230,53 @@ function payBox(plan) {
     <form class="paid row" data-plan="${plan}" novalidate><input name="ref" placeholder="Payment ID, e.g. pay_ABC123" maxlength="80" style="flex:1 1 220px">
      <button class="btn ghost" type="submit">I've paid</button></form></div>`;
 }
-function dashView() {
-  const p = S.data.profile, ps = planState(), first = (p.name || "").split(" ")[0];
-  const planLabel = ps.active ? `${ps.sub.plan === "yearly" ? "Yearly" : "Monthly"} · until ${fmtDate(ps.sub.until)}` : "Free";
-  let action = "";
-  if (!ps.demoUsed && want !== "monthly" && want !== "yearly") action = `<h3>Your free demo</h3><p>Upload your floor plan and we'll build your first interactive 3D model free.</p>${requestForm("demo")}`;
-  else if (ps.active && ps.left > 0) action = `<h3>Request a 3D model</h3><p>You have <b>${ps.left} of ${C.modelsPerMonth}</b> models left this month.</p>${requestForm("plan")}`;
-  else if (ps.active) action = `<div class="msg warn">You've used all ${C.modelsPerMonth} models for this month. Your count resets on the 1st.</div>`;
-  else action = `<h3>${ps.demoUsed ? "Want more 3D plans?" : "Subscribe"}</h3><p>${ps.demoUsed ? "Your free demo is used. " : ""}Choose a plan for <b>${C.modelsPerMonth} models every month</b>.</p>
+function choosePlan(title, text) {
+  return `<h3>${title}</h3><p>${text}</p>
     <div class="tabs2" role="group" aria-label="Plan"><button type="button" data-plan="monthly" aria-pressed="${want !== "yearly"}">Monthly ${inr(C.prices.monthly)}</button>
     <button type="button" data-plan="yearly" aria-pressed="${want === "yearly"}">Yearly ${inr(C.prices.yearly)}</button></div>
-    ${payBox(want === "yearly" ? "yearly" : "monthly")}
-    ${!ps.demoUsed ? `<p class="sub" style="margin-top:14px">Not ready yet? <a href="#app" id="useDemo">Use your free demo first</a>.</p>` : ""}`;
-  const reqs = S.data.requests.map(r => `<tr><td>${esc(r.title)}<br><span class="sub" style="font-size:13px">${r.kind === "demo" ? "Free demo" : "Plan"} · ${fmtDate(r.created)}</span></td>
+    ${payBox(want === "yearly" ? "yearly" : "monthly")}`;
+}
+function dashView() {
+  const p = S.data.profile, ps = planState(), first = (p.name || "").split(" ")[0];
+  const planName = ps.plan === "yearly" ? "Yearly" : "Monthly";
+  const planLabel = ps.state === "active" ? `${planName} · until ${fmtDate(ps.until)}` : ps.state === "none" ? "Free" : `${planName} · ended ${fmtDate(ps.until)}`;
+  const poolLabel = ps.state === "none" ? "—" : ps.state === "lapsed" ? "0 (expired)" : ps.state === "grace" ? `${ps.credits} (frozen)` : String(ps.credits);
+  const nextLabel = ps.state === "active" && ps.next ? `+${ps.next.n} on ${fmtDate(ps.next.at)}` : "—";
+  let action = "";
+  if (!ps.demoUsed && want !== "monthly" && want !== "yearly")
+    action = `${journey(1)}<h3>Upload your sketch or 2D plan</h3><p>Upload your home's sketch or floor plan and we'll build your first interactive 3D plan free.</p>${requestForm("demo")}
+      ${ps.state === "active" && ps.usable ? `<p class="sub" style="margin-top:14px">Your plan's ${ps.usable} models stay safe in your pool for later.</p>` : ""}`;
+  else if (ps.state === "active" && ps.usable > 0)
+    action = `<h3>Request a 3D model</h3><p>You have <b>${ps.usable}</b> model${ps.usable === 1 ? "" : "s"} in your pool. Each request uses one.</p>${requestForm("plan")}
+      <details style="margin-top:22px"><summary>Renew or extend your plan</summary>${choosePlan("Renew early", `Renewing before ${fmtDate(ps.until)} keeps every unused model. The new period starts when the current one ends.`)}</details>`;
+  else if (ps.state === "active")
+    action = `<div class="msg warn">Your pool is empty.${ps.next ? ` ${ps.next.n} new models arrive on ${fmtDate(ps.next.at)}.` : ""}</div>
+      ${choosePlan("Need more now?", "Renew or extend your plan to add more models.")}`;
+  else if (ps.state === "grace")
+    action = `<div class="msg warn">Your ${planName.toLowerCase()} plan ended on <b>${fmtDate(ps.until)}</b>. Your <b>${ps.credits}</b> unused models are frozen. <b>Renew by ${fmtDate(ps.graceEnd)}</b> to keep them, or they will be lost.</div>
+      ${choosePlan("Renew your plan", "Pick a plan to unfreeze your pool and add new models.")}`;
+  else if (ps.state === "lapsed")
+    action = `<div class="msg warn">Your plan ended on ${fmtDate(ps.until)} and the renewal window closed on ${fmtDate(ps.graceEnd)}, so the unused models expired.</div>
+      ${choosePlan("Start a new plan", "Subscribe again to get a fresh pool of models.")}`;
+  else
+    action = choosePlan(ps.demoUsed ? "Want more 3D plans?" : "Subscribe", `${ps.demoUsed ? "Your free demo is used. " : ""}Monthly: <b>${C.plans.monthly.perMonth} models</b>. Yearly: <b>${C.plans.yearly.perMonth} models every month</b>. Unused models carry forward, up to ${C.poolCap}.`)
+      + (!ps.demoUsed ? `<p class="sub" style="margin-top:14px">Not ready yet? <a href="#app" id="useDemo">Use your free demo first</a>.</p>` : "");
+  const demoReq = S.data.requests.find(r => r.kind === "demo" && r.status !== "deleted");
+  const demoBanner = !demoReq ? "" : demoReq.status === "delivered"
+    ? `${journey(3)}<div class="msg ok">Your free 3D plan is ready! ${demoReq.link ? `<a href="${esc(demoReq.link)}" target="_blank" rel="noopener"><b>Open your 3D plan</b></a>` : "See it below."}</div>`
+    : `${journey(2)}<div class="msg ok">We've received your sketch. Your free 3D plan is being prepared, and we'll message you on WhatsApp when it's ready.</div>`;
+  if (ps.state === "none" || !ps.usable) action = demoBanner + action;
+  const reqs = S.data.requests.filter(r => r.status !== "deleted").map(r => `<tr><td>${esc(r.title)}<br><span class="sub" style="font-size:13px">${r.kind === "demo" ? "Free demo" : "Plan"} · ${fmtDate(r.created)}</span></td>
     <td><span class="badge ${r.status === "delivered" ? "done" : r.status === "new" ? "new" : ""}">${r.status === "new" ? "Received" : r.status === "working" ? "In progress" : r.status === "delivered" ? "Delivered" : esc(r.status)}</span></td>
     <td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open 3D plan</a>` : "—"}</td></tr>`).join("");
   app.innerHTML = `${previewNote()}<h2>Namaste, ${esc(first)}</h2>${msgHtml()}
    <div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
-    <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div>
-    <div><b>${ps.active ? `${ps.used} / ${C.modelsPerMonth}` : "—"}</b><span>Models this month</span></div></div>
+    <div><b>${poolLabel}</b><span>Models in your pool (max ${C.poolCap})</span></div>
+    <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
+    <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div></div>
    ${action}
-   ${reqs ? `<h3 style="margin-top:30px">Your requests</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>` : ""}
+   ${reqs ? `<h3 style="margin-top:30px">Your 3D models</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>
+     ${ps.keep ? `<p class="sub" style="font-size:14px;margin-top:10px">Your models are saved until <b>${fmtDate(ps.keep)}</b>${ps.state === "none" ? "" : ` (${C.keepYears} years after your plan ends; renewing resets this)`}. <a href="readme.html">Plan rules</a></p>` : ""}` : ""}
    <div class="row" style="margin-top:26px"><button class="btn ghost small" id="editKyc">Edit my details</button><button class="btn ghost small" id="out">Sign out</button></div>`;
 
   app.querySelectorAll("button[data-plan]").forEach(b => b.onclick = () => { want = b.dataset.plan; S.msg = null; dashView(); });
@@ -256,14 +292,17 @@ function dashView() {
   };
   const rf = $("#reqForm");
   if (rf) rf.onsubmit = e => {
-    e.preventDefault(); const f = new FormData(rf), file = f.get("plan"), kind = ps.demoUsed ? "plan" : "demo";
+    e.preventDefault(); const f = new FormData(rf), file = f.get("plan"), kind = rf.dataset.kind;
     const title = String(f.get("title")).trim();
     if (!title) { say("err", "Please give this plan a name."); dashView(); return; }
-    if (file && file.size && !file.type.startsWith("image/")) { say("err", "Please upload a JPG or PNG image. Send PDFs on WhatsApp."); dashView(); return; }
+    if (!file || !file.size) { say("err", "Please upload your sketch or 2D floor plan image first."); dashView(); return; }
+    if (file.type && !file.type.startsWith("image/")) { say("err", "Please upload an image (JPG, PNG, WEBP…). For a PDF, take a screenshot of the plan page."); dashView(); return; }
     busy(e.submitter, async () => {
-      const img = file && file.size ? await shrinkImage(file) : "";
+      let img;
+      try { img = await shrinkImage(file); }
+      catch { say("err", "We couldn't read this image. iPhone HEIC photos aren't supported yet: please upload a JPG or PNG, or a screenshot of the plan."); dashView(); return; }
       await S.store.request(S.user.uid, kind, { title, home: String(f.get("home")).trim(), notes: String(f.get("notes")).trim() }, img);
-      want = ""; say("ok", kind === "demo" ? "Your free demo request is in! We'll message you on WhatsApp to confirm the details." : "Request received. We'll update you on WhatsApp.");
+      want = ""; if (kind === "demo") S.msg = null; else say("ok", "Request received. We'll update you on WhatsApp.");
       await load();
     });
   };
@@ -276,8 +315,12 @@ function previewNote() {
 /* ---------- flow ---------- */
 async function load() {
   if (!S.user) return render();
-  try { S.data = await S.store.state(S.user.uid); }
-  catch (e) { console.warn(e); S.data = { profile: null, sub: null, demo: null, used: 0, requests: [] }; if (S.user.verified) say("err", "Could not load your account. Please refresh the page."); }
+  try {
+    S.data = await S.store.state(S.user.uid);
+    const due = dueGrants(S.data.sub, S.data.pool, C);       // add this month's top-ups to the pool
+    if (due.length) { await S.store.claim(S.user.uid, due); S.data = await S.store.state(S.user.uid); }
+  }
+  catch (e) { console.warn(e); S.data = { profile: null, sub: null, demo: null, pool: null, requests: [] }; if (S.user.verified) say("err", "Could not load your account. Please refresh the page."); }
   if (S.data.profile && !S.editKyc) S.kyc = { ...S.data.profile };
   render();
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Get a 3D plan of your home · Griharambha Design Studio</title>
-<meta name="description" content="Get an interactive 3D model of your home from your floor plan. First 3D plan free for registered users. Plans from ₹399/month for 3 models a month.">
+<meta name="description" content="Get an interactive 3D model of your home from your floor plan. First 3D plan free for registered users. Plans from ₹399/month for 20 models.">
 <link rel="icon" href="brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="brand/griharambha-favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -45,7 +45,7 @@
    <div><b>Register</b><span>Sign up with Google or your email. It takes a minute.</span></div>
    <div><b>Complete KYC</b><span>Tell us about you and your home: BHK, carpet area, possession and style.</span></div>
    <div><b>Free demo</b><span>Upload your floor plan and get your first interactive 3D model free.</span></div>
-   <div><b>Subscribe for more</b><span>Need more homes or options? Get 3 models every month on a plan.</span></div>
+   <div><b>Subscribe for more</b><span>Need more homes or options? Get up to 35 models every month on a plan.</span></div>
   </div>
  </div>
 </section>
@@ -67,7 +67,7 @@
     <h3>Monthly</h3>
     <div><s class="sub was" id="wasM">₹800</s></div>
     <div class="price"><span id="priceM">₹399</span> <small>/ month</small></div>
-    <ul><li><b>3 models every month</b></li><li>Interactive 3D walkthrough for each</li><li>Floor plan with dimensions in feet and inches</li><li>Pay month by month, no auto-renewal</li></ul>
+    <ul><li><b>20 models</b> for the month</li><li>Unused models carry forward when you renew (pool up to 250)</li><li>Interactive 3D walkthrough for each</li><li>Pay month by month, no auto-renewal</li></ul>
     <div class="save" id="saveM">You save ₹401 a month</div>
     <a class="btn" href="#app" data-go="monthly">Choose monthly</a>
    </div>
@@ -76,12 +76,12 @@
     <h3>Yearly</h3>
     <div><s class="sub was" id="wasY">₹9,600</s></div>
     <div class="price"><span id="priceY">₹2,999</span> <small>/ year</small></div>
-    <ul><li><b>3 models every month</b>, for 12 months</li><li>Works out to about ₹250 a month</li><li>Interactive 3D walkthrough for each</li><li>One payment, no auto-renewal</li></ul>
+    <ul><li><b>35 new models every month</b>, for 12 months</li><li>Unused models carry forward (pool up to 250)</li><li>Works out to about ₹250 a month</li><li>One payment, no auto-renewal</li></ul>
     <div class="save" id="saveY">You save ₹6,601 a year</div>
     <a class="btn" href="#app" data-go="yearly">Choose yearly</a>
    </div>
   </div>
-  <p class="sub" style="margin-top:18px;font-size:14px">Prices include all charges shown at checkout. Unused models don't carry over to the next month. See our <a href="refund.html">refund &amp; cancellation policy</a>.</p>
+  <p class="sub" style="margin-top:18px;font-size:14px">Prices include all charges shown at checkout. Unused models stay in your pool while your plan is active. If your plan ends, renew within 1 month to keep them. Delivered models are saved for 3 years after your plan ends. Read the full <a href="readme.html">plan rules</a> and our <a href="refund.html">refund &amp; cancellation policy</a>.</p>
  </div>
 </section>
 
@@ -97,6 +97,8 @@
   <details><summary>Who can get the free demo?</summary><p>Anyone who registers, verifies their email and completes the KYC form. There is one free demo per person and per mobile number.</p></details>
   <details><summary>What counts as one model?</summary><p>One interactive 3D model of one floor plan. A new home, or a second layout of the same home, is another model.</p></details>
   <details><summary>What do I need to send?</summary><p>A photo or scan of your floor plan (the builder's brochure plan is fine), or a hand sketch with measurements. Photos of the rooms help too.</p></details>
+  <details><summary>What happens to models I don't use?</summary><p>They stay in your pool and carry forward to the next month, up to 250 models. If your plan ends, the pool is frozen. Renew within 1 month to keep it; after that the unused models expire.</p></details>
+  <details><summary>How long do you keep my 3D models?</summary><p>Every model we deliver stays saved in your account for 3 years after your plan ends. If you renew within those 3 years, the clock starts again when the new plan ends.</p></details>
   <details><summary>Does my plan renew automatically?</summary><p>No. You pay once for a month or a year. We remind you before it ends and you choose whether to renew.</p></details>
   <details><summary>Is my information safe?</summary><p>We use your details only to make your 3D plan and to contact you about it. We never sell them. Read our <a href="privacy.html">privacy policy</a>.</p></details>
  </div>
@@ -105,11 +107,12 @@
 <footer>
  <div class="wrap">
   <span>© <span id="yr"></span> Griharambha Design Studio · <span class="dev">गृहारंभ</span> · Kalyan, Thane</span>
-  <span><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refunds</a> · <a href="index.html#contact">Contact</a></span>
+  <span><a href="readme.html">Plan rules</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refunds</a> · <a href="index.html#contact">Contact</a></span>
  </div>
 </footer>
 
 <script src="js/config.js"></script>
 <script type="module" src="js/plan.js"></script>
+<script type="module" src="js/account.js"></script>
 </body>
 </html>

@@ -3,10 +3,14 @@
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
 const V = "10.12.2", CDN = `https://www.gstatic.com/firebasejs/${V}/`;
 
+const DELETED = { status: "deleted", title: "Deleted after saving period", notes: "", home: "", link: "", fileId: "" };
 export function monthKey(d = new Date()) { return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; }
 export function cleanPhone(p) { return String(p || "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, ""); }
 
-export async function createStore(cfg) {
+// One store per page, shared by the page script and the account badge (Firebase can only start once).
+let shared = null;
+export function createStore(cfg) { return shared || (shared = makeStore(cfg)); }
+async function makeStore(cfg) {
   if (cfg.firebase && cfg.firebase.apiKey) return firebaseStore(cfg);
   if (["localhost", "127.0.0.1"].includes(location.hostname)) return previewStore(cfg);
   return null; // not set up yet
@@ -25,6 +29,8 @@ async function firebaseStore(cfg) {
   const get = async ref => { const s = await F.getDoc(ref); return s.exists() ? { id: s.id, ...s.data() } : null; };
   const all = async q => (await F.getDocs(q)).docs.map(s => ({ id: s.id, ...s.data() }));
   const toDate = t => t && (t.toDate ? t.toDate() : new Date(t));
+  const costsFix = cs => cs.map(c => ({ ...c, at: toDate(c.at) }));
+  const fixSub = s => { if (s) { s.until = toDate(s.until); s.schedule = (s.schedule || []).map(g => ({ at: toDate(g.at), n: g.n })); } return s; };
 
   return {
     mode: "live",
@@ -42,15 +48,20 @@ async function firebaseStore(cfg) {
     signOut: () => A.signOut(auth),
 
     async state(uid) {
-      const m = monthKey();
-      const [profile, sub, demo, usage, requests] = await Promise.all([
+      const [profile, sub, demo, pool, requests] = await Promise.all([
         get(d("users", uid)), get(d("subscriptions", uid)), get(d("requests", "demo_" + uid)),
-        get(d("usage", uid + "_" + m)),
+        get(d("pools", uid)),
         all(F.query(F.collection(db, "requests"), F.where("uid", "==", uid)))]);
-      if (sub) sub.until = toDate(sub.until);
+      fixSub(sub);
       requests.forEach(r => r.created = toDate(r.created));
       requests.sort((a, b) => (b.created || 0) - (a.created || 0));
-      return { profile, sub, demo, used: usage ? usage.n : 0, requests };
+      return { profile, sub, demo, pool, requests };
+    },
+    // add monthly top-ups that are due (each step is checked by the rules)
+    async claim(uid, steps) {
+      if (!steps.length) return;
+      if (!(await get(d("pools", uid)))) await F.setDoc(d("pools", uid), { uid, credits: 0, grants: 0, used: 0 });
+      for (const st of steps) await F.updateDoc(d("pools", uid), { credits: st.credits, grants: st.grants });
     },
     async saveKyc(uid, data, isNew) {
       const b = F.writeBatch(db);
@@ -64,9 +75,9 @@ async function firebaseStore(cfg) {
       if (img) fileId = (await F.addDoc(F.collection(db, "files"), { uid, img, created: now() })).id;
       const body = { uid, kind, m, title: data.title, notes: data.notes || "", home: data.home || "", fileId, status: "new", link: "", created: now() };
       if (kind === "demo") return F.setDoc(d("requests", "demo_" + uid), body);
-      const usage = await get(d("usage", uid + "_" + m));
+      const pool = await get(d("pools", uid));
       const b = F.writeBatch(db);
-      b.set(d("usage", uid + "_" + m), { uid, m, n: (usage ? usage.n : 0) + 1 });
+      b.update(d("pools", uid), { credits: pool.credits - 1, used: pool.used + 1 });
       b.set(F.doc(F.collection(db, "requests")), body);
       await b.commit();
     },
@@ -74,28 +85,54 @@ async function firebaseStore(cfg) {
 
     /* admin */
     async adminLoad() {
-      const [users, requests, subs, payments] = await Promise.all(
-        ["users", "requests", "subscriptions", "payments"].map(c => all(F.collection(db, c))));
+      const [users, requests, subs, payments, pools] = await Promise.all(
+        ["users", "requests", "subscriptions", "payments", "pools", "costs"].map(c => all(F.collection(db, c))));
       requests.forEach(r => r.created = toDate(r.created));
       payments.forEach(p => p.created = toDate(p.created));
-      subs.forEach(s => s.until = toDate(s.until));
-      return { users, requests, subs, payments };
+      users.forEach(u => u.created = toDate(u.created));
+      subs.forEach(fixSub);
+      return { users, requests, subs, payments, pools, costs: costsFix(costs) };
     },
-    async activate(uid, plan, until, paymentId) {
-      const b = F.writeBatch(db);
-      b.set(d("subscriptions", uid), { plan, until: F.Timestamp.fromDate(until), updated: now() });
+    // r comes from renewal() in pool.js
+    async activate(uid, r, paymentId) {
+      const T = x => F.Timestamp.fromDate(new Date(x)), b = F.writeBatch(db);
+      b.set(d("subscriptions", uid), { plan: r.sub.plan, until: T(r.sub.until), perMonth: r.sub.perMonth,
+        schedule: r.sub.schedule.map(g => ({ at: T(g.at), n: g.n })), updated: now() });
+      if (r.pool) b.set(d("pools", uid), { uid, ...r.pool });
       if (paymentId) b.update(d("payments", paymentId), { status: "done" });
       await b.commit();
     },
+    // 3-year saving period over: delete a customer's saved requests and floor plans
+    async purge(reqs) {
+      const b = F.writeBatch(db);
+      // the free-demo record stays (emptied) so the demo can never be claimed twice
+      reqs.forEach(r => { r.kind === "demo" ? b.update(d("requests", r.id), DELETED) : b.delete(d("requests", r.id)); if (r.fileId) b.delete(d("files", r.fileId)); });
+      await b.commit();
+    },
     updateRequest: (id, patch) => F.updateDoc(d("requests", id), patch),
-    file: async id => (await get(d("files", id)) || {}).img || ""
+    file: async id => (await get(d("files", id)) || {}).img || "",
+    // 3D engine: drafts in models/<id>; the customer can open one only after approval
+    model: id => get(d("models", id)),
+    async approve(rid, mid, link) {
+      const b = F.writeBatch(db);
+      b.update(d("models", mid), { approved: true });
+      b.update(d("requests", rid), { status: "delivered", link });
+      await b.commit();
+    },
+    retryEngine: rid => F.updateDoc(d("requests", rid), { status: "new", engine: F.deleteField() }),
+    async refundModel(rid, uid) {            // a plan we could not deliver gives its model back to the pool
+      const pool = await get(d("pools", uid)), b = F.writeBatch(db);
+      if (pool) b.update(d("pools", uid), { credits: Math.min(cfg.poolCap, pool.credits + 1), used: Math.max(0, pool.used - 1) });
+      b.update(d("requests", rid), { refunded: true, status: "delivered", title: "Not delivered: model returned" });
+      await b.commit();
+    }
   };
 }
 
 /* ---------------- Preview (localhost only, data stays in this browser) ---------------- */
 function previewStore(cfg) {
   const KEY = "grPreview";
-  const load = () => JSON.parse(localStorage.getItem(KEY) || '{"accounts":{},"users":{},"phones":{},"requests":{},"usage":{},"subs":{},"payments":{},"files":{},"me":null}');
+  const load = () => JSON.parse(localStorage.getItem(KEY) || '{"accounts":{},"users":{},"phones":{},"requests":{},"usage":{},"subs":{},"pools":{},"payments":{},"files":{},"me":null}');
   const save = db => localStorage.setItem(KEY, JSON.stringify(db));
   const id = () => Math.random().toString(36).slice(2, 12);
   const listeners = new Set();
@@ -108,7 +145,7 @@ function previewStore(cfg) {
     if (!acc) { const uid = "p_" + id(); acc = db.accounts[uid] = { pw: "", user: { uid, email, name, verified } }; }
     db.me = acc.user.uid; save(db); emit();
   };
-  const revive = o => o && JSON.parse(JSON.stringify(o), (k, v) => (k === "until" || k === "created") && v ? new Date(v) : v);
+  const revive = o => o && JSON.parse(JSON.stringify(o), (k, v) => (k === "until" || k === "created" || k === "at") && v ? new Date(v) : v);
 
   return {
     mode: "preview",
@@ -130,11 +167,22 @@ function previewStore(cfg) {
     async signOut() { const db = load(); db.me = null; save(db); emit(); },
 
     async state(uid) {
-      const db = load(), m = monthKey();
+      const db = load();
       const requests = Object.entries(db.requests).filter(([, r]) => r.uid === uid).map(([k, r]) => ({ id: k, ...revive(r) }))
         .sort((a, b) => b.created - a.created);
       return { profile: db.users[uid] || null, sub: revive(db.subs[uid]) || null, demo: db.requests["demo_" + uid] || null,
-        used: (db.usage[uid + "_" + m] || { n: 0 }).n, requests };
+        pool: db.pools[uid] || null, requests };
+    },
+    async claim(uid, steps) {
+      if (!steps.length) return;
+      verifiedUser(); const db = load(), s = revive(db.subs[uid]);
+      const p = db.pools[uid] || (db.pools[uid] = { uid, credits: 0, grants: 0, used: 0 });
+      for (const st of steps) {                     // same checks as firestore.rules
+        const g = s && s.schedule[p.grants];
+        if (!g || g.at > new Date() || s.until <= new Date() || st.grants !== p.grants + 1 || st.credits !== Math.min(cfg.poolCap, p.credits + g.n)) fail("permission-denied");
+        p.grants = st.grants; p.credits = st.credits;
+      }
+      save(db);
     },
     async saveKyc(uid, data, isNew) {
       verifiedUser(); const db = load();
@@ -150,9 +198,9 @@ function previewStore(cfg) {
       const body = { uid, kind, m, title: data.title, notes: data.notes || "", home: data.home || "", fileId, status: "new", link: "", created: Date.now() };
       if (kind === "demo") { if (db.requests["demo_" + uid]) fail("permission-denied"); db.requests["demo_" + uid] = body; }
       else {
-        const s = db.subs[uid], u = db.usage[uid + "_" + m] || { uid, m, n: 0 };
-        if (!s || new Date(s.until) < new Date() || u.n >= cfg.modelsPerMonth) fail("permission-denied");
-        u.n++; db.usage[uid + "_" + m] = u; db.requests[id()] = body;
+        const s = db.subs[uid], p = db.pools[uid];
+        if (!s || new Date(s.until) <= new Date() || !p || p.credits < 1) fail("permission-denied");
+        p.credits--; p.used++; db.requests[id()] = body;
       }
       save(db);
     },
@@ -161,14 +209,26 @@ function previewStore(cfg) {
     async adminLoad() {
       const u = verifiedUser(); if (!cfg.adminEmails.includes(u.email)) fail("permission-denied");
       const db = load(), list = (o, f) => Object.entries(o).map(([k, v]) => ({ id: k, ...revive(v) })).filter(f || (() => true));
-      return { users: list(db.users), requests: list(db.requests), subs: list(db.subs), payments: list(db.payments) };
+      return { users: list(db.users), requests: list(db.requests), subs: list(db.subs), payments: list(db.payments), pools: list(db.pools), costs: list(db.costs || {}) };
     },
-    async activate(uid, plan, until, paymentId) {
-      const db = load(); db.subs[uid] = { plan, until: until.getTime(), updated: Date.now() };
+    async activate(uid, r, paymentId) {
+      const db = load();
+      db.subs[uid] = { plan: r.sub.plan, until: +new Date(r.sub.until), perMonth: r.sub.perMonth, schedule: r.sub.schedule.map(g => ({ at: +new Date(g.at), n: g.n })), updated: Date.now() };
+      if (r.pool) db.pools[uid] = { uid, ...r.pool };
       if (paymentId && db.payments[paymentId]) db.payments[paymentId].status = "done"; save(db);
     },
+    async purge(reqs) { const db = load(); reqs.forEach(r => { r.kind === "demo" ? Object.assign(db.requests[r.id], DELETED) : delete db.requests[r.id]; if (r.fileId) delete db.files[r.fileId]; }); save(db); },
     async updateRequest(rid, patch) { const db = load(); Object.assign(db.requests[rid], patch); save(db); },
-    async file(fid) { return (load().files[fid] || {}).img || ""; }
+    async file(fid) { return (load().files[fid] || {}).img || ""; },
+    async model(mid) {
+      const m = (load().models || {})[mid], u = cur();
+      if (!m || (!m.approved && !(u && u.verified && cfg.adminEmails.includes(u.email)))) fail("permission-denied");
+      return { id: mid, ...m };
+    },
+    async approve(rid, mid, link) { const db = load(); db.models[mid].approved = true; Object.assign(db.requests[rid], { status: "delivered", link }); save(db); },
+    async retryEngine(rid) { const db = load(); db.requests[rid].status = "new"; delete db.requests[rid].engine; save(db); },
+    async refundModel(rid, uid) { const db = load(), p = db.pools[uid]; if (p) { p.credits = Math.min(cfg.poolCap, p.credits + 1); p.used = Math.max(0, p.used - 1); }
+      Object.assign(db.requests[rid], { refunded: true, status: "delivered", title: "Not delivered: model returned" }); save(db); }
   };
 }
 

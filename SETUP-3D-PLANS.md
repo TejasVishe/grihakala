@@ -40,11 +40,20 @@ Floor plans are compressed in the browser and saved in the database, so Firebase
   - **Payments**: check the ID in your Razorpay dashboard, then press **Activate**. The plan runs 1 month or 12 months.
   - **Requests**: view the floor plan, set the status, and paste the link to the finished 3D model. The customer sees it in their account.
   - **Customers**: all KYC details. Use **+1 month** or **+1 year** for plans paid offline (cash or UPI).
-- Limits enforced by the database rules: 1 free demo per account and per mobile number, KYC required first, and 3 paid models per calendar month while a plan is active.
+- Limits enforced by the database rules: 1 free demo per account and per mobile number, KYC required first, and paid models come from the customer's pool (20 a month on the monthly plan, 35 a month on the yearly plan, carry forward up to 250).
 
 ## Changing prices or the offer
 
 Everything is in `js/config.js`:
 - `prices`: what customers pay. Keep it equal to the Razorpay pages.
 - `offer.ends`: the last day of the Christmas & New Year offer. After it, the strike-through prices and badges hide automatically.
-- `modelsPerMonth`: if you change it, also change the `3` in `firestore.rules` (two places) and publish the rules again.
+- `plans` (20 monthly, 35 a month yearly), `poolCap` (250), `graceMonths` (1) and `keepYears` (3). If you change `poolCap`, also change the `250` in `firestore.rules` and publish the rules again.
+- Every rule is explained for customers on `readme.html`. Update it whenever a rule changes.
+
+
+## Automatic 3D engine (studio laptop)
+
+Customer sketches are turned into draft 3D plans by the engine in `../griharambha-engine/`.
+Set it up with `griharambha-engine/SETUP-ENGINE.md`. After setting up Firebase, publish `firestore.rules` again:
+it includes the `models` and `costs` collections the engine uses. Review drafts in admin.html (Requests tab)
+and press **Approve & deliver**. The Dashboard tab shows customers, plans, payments, engine cost and leads.
