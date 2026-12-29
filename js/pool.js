@@ -11,6 +11,12 @@ export function addMonths(d, n) {
 }
 export const addYears = (d, n) => addMonths(d, 12 * n);
 
+// Most unused models this subscription's pool can hold (saved on the subscription; older ones: poolCap).
+export const capOf = (sub, cfg) => (sub && sub.cap) || (sub && cfg.plans[sub.plan] && cfg.plans[sub.plan].cap) || cfg.poolCap;
+// A monthly top-up: fills the pool up to the cap. Models already above the cap (for example after moving from
+// yearly to monthly) are kept, but nothing is added until the pool is below the cap again.
+export const topUp = (credits, n, cap) => credits >= cap ? credits : Math.min(cap, credits + n);
+
 // Where a customer stands right now.
 export function poolStatus(sub, pool, cfg, now = new Date()) {
   const credits = pool ? pool.credits : 0;
@@ -18,7 +24,7 @@ export function poolStatus(sub, pool, cfg, now = new Date()) {
   const until = new Date(sub.until), graceEnd = addMonths(until, cfg.graceMonths), keepUntil = addYears(until, cfg.keepYears);
   const grants = pool ? pool.grants : 0, sched = sub.schedule || [];
   const next = sched.slice(grants).find(g => new Date(g.at) > now && new Date(g.at) < until) || null;
-  const base = { until, graceEnd, keepUntil, plan: sub.plan, next };
+  const base = { until, graceEnd, keepUntil, plan: sub.plan, next, cap: capOf(sub, cfg) };
   if (now < until) return { ...base, state: "active", credits, usable: credits };
   if (now < graceEnd) return { ...base, state: "grace", credits, usable: 0 };   // frozen, kept if renewed in time
   return { ...base, state: "lapsed", credits: 0, usable: 0, lost: credits };     // pool expired
@@ -29,8 +35,9 @@ export function dueGrants(sub, pool, cfg, now = new Date()) {
   if (!sub || now >= new Date(sub.until)) return [];
   const out = [], sched = sub.schedule || [];
   let credits = pool ? pool.credits : 0;
+  const cap = capOf(sub, cfg);
   for (let i = pool ? pool.grants : 0; i < sched.length && new Date(sched[i].at) <= now; i++) {
-    credits = Math.min(cfg.poolCap, credits + sched[i].n);
+    credits = topUp(credits, sched[i].n, cap);
     out.push({ grants: i + 1, credits });
   }
   return out;
@@ -45,7 +52,7 @@ export function renewal(sub, pool, plan, cfg, now = new Date()) {
   for (let i = 0; i < P.months; i++) schedule.push({ at: addMonths(start, i), n: P.perMonth });
   const until = addMonths(start, P.months);
   return {
-    sub: { plan, until, perMonth: P.perMonth, schedule },
+    sub: { plan, until, perMonth: P.perMonth, cap: P.cap, schedule },
     pool: keepPool ? null : { credits: 0, grants: 0, used: pool ? pool.used : 0 },   // reset the pool after the window has passed
     lost: !keepPool && pool ? pool.credits : 0,
     start

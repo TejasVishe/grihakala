@@ -199,7 +199,7 @@ function draw() {
     await store.approve(b.dataset.approve, b.dataset.model, link); note = "Approved and delivered. Let the customer know on WhatsApp."; refresh();
   });
   root.querySelectorAll("[data-refund]").forEach(b => b.onclick = async () => {
-    if (!confirm("Close this request as not delivered and give the customer's model back to their pool (Read me rule 27)?")) return;
+    if (!confirm("Close this request as not delivered and give the customer's model back to their pool (Read me rule 28)?")) return;
     await store.refundModel(b.dataset.refund, b.dataset.uid); note = "Model returned to the customer's pool."; refresh();
   });
   root.querySelectorAll("[data-retry]").forEach(b => b.onclick = async () => {

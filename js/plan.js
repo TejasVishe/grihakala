@@ -218,11 +218,11 @@ function payBox(plan) {
   const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
   const what = plan === "monthly" ? `${C.plans.monthly.perMonth} models for 1 month` : `${C.plans.yearly.perMonth} models every month for 12 months`;
   if (!link) return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
-    <p class="sub">${what}. Unused models carry forward, up to ${C.poolCap}.</p>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>
     <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
   return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
-    <p class="sub">${what}. Unused models carry forward, up to ${C.poolCap}.</p>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>
     <ol><li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>
     <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code>).</li>
     <li>We activate your plan within a few working hours and confirm on WhatsApp.</li></ol>
@@ -259,7 +259,7 @@ function dashView() {
     action = `<div class="msg warn">Your plan ended on ${fmtDate(ps.until)} and the renewal window closed on ${fmtDate(ps.graceEnd)}, so the unused models expired.</div>
       ${choosePlan("Start a new plan", "Subscribe again to get a fresh pool of models.")}`;
   else
-    action = choosePlan(ps.demoUsed ? "Want more 3D plans?" : "Subscribe", `${ps.demoUsed ? "Your free demo is used. " : ""}Monthly: <b>${C.plans.monthly.perMonth} models</b>. Yearly: <b>${C.plans.yearly.perMonth} models every month</b>. Unused models carry forward, up to ${C.poolCap}.`)
+    action = choosePlan(ps.demoUsed ? "Want more 3D plans?" : "Subscribe", `${ps.demoUsed ? "Your free demo is used. " : ""}Monthly: <b>${C.plans.monthly.perMonth} models</b>. Yearly: <b>${C.plans.yearly.perMonth} models every month</b>. Unused models carry forward: up to ${C.plans.monthly.cap} on monthly, ${C.plans.yearly.cap} on yearly.`)
       + (!ps.demoUsed ? `<p class="sub" style="margin-top:14px">Not ready yet? <a href="#app" id="useDemo">Use your free demo first</a>.</p>` : "");
   const demoReq = S.data.requests.find(r => r.kind === "demo" && r.status !== "deleted");
   const demoBanner = !demoReq ? "" : demoReq.status === "delivered"
@@ -271,7 +271,7 @@ function dashView() {
     <td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open 3D plan</a>` : "—"}</td></tr>`).join("");
   app.innerHTML = `${previewNote()}<h2>Namaste, ${esc(first)}</h2>${msgHtml()}
    <div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
-    <div><b>${poolLabel}</b><span>Models in your pool (max ${C.poolCap})</span></div>
+    <div><b>${poolLabel}</b><span>Models in your pool${ps.cap ? ` (max ${ps.cap})` : ""}</span></div>
     <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
     <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div></div>
    ${action}

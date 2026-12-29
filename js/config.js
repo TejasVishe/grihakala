@@ -24,13 +24,13 @@ window.GR_CONFIG = {
     ends: "2027-01-31",            // last day of the offer (YYYY-MM-DD)
     was: { monthly: 800, yearly: 9600 }
   },
-  // Subscription foundations (see readme.html). If you change perMonth or
-  // poolCap, change the same numbers in firestore.rules and publish the rules.
+  // Subscription foundations (see readme.html). The pool cap is saved on each subscription when you
+  // activate it, and firestore.rules checks top-ups against that saved number.
   plans: {
-    monthly: { perMonth: 20, months: 1 },   // 20 models, for 1 month
-    yearly:  { perMonth: 35, months: 12 }   // 35 models added every month, for 12 months
+    monthly: { perMonth: 20, months: 1, cap: 50 },    // 20 models, for 1 month; pool holds up to 50
+    yearly:  { perMonth: 35, months: 12, cap: 250 }   // 35 models added every month, for 12 months; pool up to 250
   },
-  poolCap: 250,          // most unused models a pool can hold
+  poolCap: 250,          // largest pool on any plan (used for subscriptions saved before per-plan caps)
   graceMonths: 1,        // renew within this long after the plan ends, or the pool is lost
   keepYears: 3,          // delivered models are saved this long after the plan ends
   // Walkthrough videos (rendered on the studio laptop): paid plans only, monthly, no carry-forward

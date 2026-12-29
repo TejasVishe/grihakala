@@ -1,3 +1,4 @@
+import { capOf, topUp } from "./pool.js";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
@@ -96,7 +97,7 @@ async function firebaseStore(cfg) {
     // r comes from renewal() in pool.js
     async activate(uid, r, paymentId) {
       const T = x => F.Timestamp.fromDate(new Date(x)), b = F.writeBatch(db);
-      b.set(d("subscriptions", uid), { plan: r.sub.plan, until: T(r.sub.until), perMonth: r.sub.perMonth,
+      b.set(d("subscriptions", uid), { plan: r.sub.plan, until: T(r.sub.until), perMonth: r.sub.perMonth, cap: r.sub.cap,
         schedule: r.sub.schedule.map(g => ({ at: T(g.at), n: g.n })), updated: now() });
       if (r.pool) b.set(d("pools", uid), { uid, ...r.pool });
       if (paymentId) b.update(d("payments", paymentId), { status: "done" });
@@ -122,7 +123,7 @@ async function firebaseStore(cfg) {
     retryEngine: rid => F.updateDoc(d("requests", rid), { status: "new", engine: F.deleteField() }),
     async refundModel(rid, uid) {            // a plan we could not deliver gives its model back to the pool
       const pool = await get(d("pools", uid)), b = F.writeBatch(db);
-      if (pool) b.update(d("pools", uid), { credits: Math.min(cfg.poolCap, pool.credits + 1), used: Math.max(0, pool.used - 1) });
+      if (pool) b.update(d("pools", uid), { credits: pool.credits + 1, used: Math.max(0, pool.used - 1) });
       b.update(d("requests", rid), { refunded: true, status: "delivered", title: "Not delivered: model returned" });
       await b.commit();
     }
@@ -179,7 +180,7 @@ function previewStore(cfg) {
       const p = db.pools[uid] || (db.pools[uid] = { uid, credits: 0, grants: 0, used: 0 });
       for (const st of steps) {                     // same checks as firestore.rules
         const g = s && s.schedule[p.grants];
-        if (!g || g.at > new Date() || s.until <= new Date() || st.grants !== p.grants + 1 || st.credits !== Math.min(cfg.poolCap, p.credits + g.n)) fail("permission-denied");
+        if (!g || g.at > new Date() || s.until <= new Date() || st.grants !== p.grants + 1 || st.credits !== topUp(p.credits, g.n, capOf(s, cfg))) fail("permission-denied");
         p.grants = st.grants; p.credits = st.credits;
       }
       save(db);
@@ -213,7 +214,7 @@ function previewStore(cfg) {
     },
     async activate(uid, r, paymentId) {
       const db = load();
-      db.subs[uid] = { plan: r.sub.plan, until: +new Date(r.sub.until), perMonth: r.sub.perMonth, schedule: r.sub.schedule.map(g => ({ at: +new Date(g.at), n: g.n })), updated: Date.now() };
+      db.subs[uid] = { plan: r.sub.plan, until: +new Date(r.sub.until), perMonth: r.sub.perMonth, cap: r.sub.cap, schedule: r.sub.schedule.map(g => ({ at: +new Date(g.at), n: g.n })), updated: Date.now() };
       if (r.pool) db.pools[uid] = { uid, ...r.pool };
       if (paymentId && db.payments[paymentId]) db.payments[paymentId].status = "done"; save(db);
     },
@@ -227,7 +228,7 @@ function previewStore(cfg) {
     },
     async approve(rid, mid, link) { const db = load(); db.models[mid].approved = true; Object.assign(db.requests[rid], { status: "delivered", link }); save(db); },
     async retryEngine(rid) { const db = load(); db.requests[rid].status = "new"; delete db.requests[rid].engine; save(db); },
-    async refundModel(rid, uid) { const db = load(), p = db.pools[uid]; if (p) { p.credits = Math.min(cfg.poolCap, p.credits + 1); p.used = Math.max(0, p.used - 1); }
+    async refundModel(rid, uid) { const db = load(), p = db.pools[uid]; if (p) { p.credits = p.credits + 1; p.used = Math.max(0, p.used - 1); }
       Object.assign(db.requests[rid], { refunded: true, status: "delivered", title: "Not delivered: model returned" }); save(db); }
   };
 }
