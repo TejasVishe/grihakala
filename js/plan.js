@@ -1,5 +1,5 @@
 import { createStore, shrinkImage, cleanPhone } from "./store.js";
-import { poolStatus, dueGrants, keepUntil } from "./pool.js";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -217,14 +217,15 @@ function requestForm(kind) {
 function payBox(plan) {
   const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
   const what = plan === "monthly" ? `${C.plans.monthly.perMonth} models for 1 month` : `${C.plans.yearly.perMonth} models every month for 12 months`;
+  const renewNote = `<p class="msg warn" style="font-size:14px"><b>Renews automatically</b> every ${plan === "monthly" ? "month" : "year"} at ${price} until you cancel. Cancel anytime in My account, at least ${C.cancelNoticeHours} hours before your plan's end date, to stop the next renewal. <a href="readme.html">Rules 29–34</a></p>`;
   if (!link) return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
-    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>${renewNote}
     <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
   return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
-    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>${renewNote}
     <ol><li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>
-    <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code>).</li>
+    <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code> or <code>sub_</code>).</li>
     <li>We activate your plan within a few working hours and confirm on WhatsApp.</li></ol>
     <div class="row"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price}</a></div>
     <form class="paid row" data-plan="${plan}" novalidate><input name="ref" placeholder="Payment ID, e.g. pay_ABC123" maxlength="80" style="flex:1 1 220px">
@@ -236,6 +237,23 @@ function choosePlan(title, text) {
     <button type="button" data-plan="yearly" aria-pressed="${want === "yearly"}">Yearly ${inr(C.prices.yearly)}</button></div>
     ${payBox(want === "yearly" ? "yearly" : "monthly")}`;
 }
+// Auto-renewal box for an active paid plan (readme rules 29-34)
+function renewBox(ps) {
+  const ar = autoRenewal(S.data.sub, S.data.renewal, C);
+  if (!ar || !ar.active) return "";
+  const period = ps.plan === "yearly" ? "year" : "month", price = inr(C.prices[ps.plan] || 0), when = d => fmtDate(d) + ", " + new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  if (ar.on) return `<div class="panel renew"><h3>Auto-renewal is on</h3>
+    <p>Your ${ps.plan} plan renews on <b>${fmtDate(ar.until)}</b> for ${price}. To stop it, cancel before <b>${when(ar.deadline)}</b> (48 hours before the end date).</p>
+    ${ar.late ? `<div class="msg warn">Your plan ends in less than 48 hours, so your bank may already charge the next ${period} in full (not refundable). If you cancel now, auto-renewal stops after that ${period}.</div>` : ""}
+    <button class="btn ghost small" type="button" id="cancelRenew">Cancel auto-renewal</button>
+    <p class="sub" style="margin:10px 0 0">Cancelling doesn't end your plan early: you keep every benefit until ${fmtDate(ar.until)}. <a href="readme.html">Plan rules 29–34</a></p></div>`;
+  return `<div class="panel renew"><h3>Auto-renewal is off</h3>
+    <p>You cancelled on ${when(ar.cancelledAt)}. ${ar.inTime
+      ? `Your plan stays active with all its benefits until <b>${fmtDate(ar.until)}</b>, then ends without renewing.`
+      : `That was less than 48 hours before your plan's end date, so your bank may still charge the next ${period} (${price}, not refundable). If it does, you get that full ${period}'s plan, and nothing renews after it.`}</p>
+    <button class="btn ghost small" type="button" id="resumeRenew">Turn auto-renewal back on</button></div>`;
+}
+
 function dashView() {
   const p = S.data.profile, ps = planState(), first = (p.name || "").split(" ")[0];
   const planName = ps.plan === "yearly" ? "Yearly" : "Monthly";
@@ -274,19 +292,30 @@ function dashView() {
     <div><b>${poolLabel}</b><span>Models in your pool${ps.cap ? ` (max ${ps.cap})` : ""}</span></div>
     <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
     <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div></div>
+   ${renewBox(ps)}
    ${action}
    ${reqs ? `<h3 style="margin-top:30px">Your 3D models</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>
      ${ps.keep ? `<p class="sub" style="font-size:14px;margin-top:10px">Your models are saved until <b>${fmtDate(ps.keep)}</b>${ps.state === "none" ? "" : ` (${C.keepYears} years after your plan ends; renewing resets this)`}. <a href="readme.html">Plan rules</a></p>` : ""}` : ""}
    <div class="row" style="margin-top:26px"><button class="btn ghost small" id="editKyc">Edit my details</button><button class="btn ghost small" id="out">Sign out</button></div>`;
 
   app.querySelectorAll("button[data-plan]").forEach(b => b.onclick = () => { want = b.dataset.plan; S.msg = null; dashView(); });
+  const cr = $("#cancelRenew");
+  if (cr) cr.onclick = () => {
+    const ar = autoRenewal(S.data.sub, S.data.renewal, C), late = ar.late;
+    if (!confirm(`Cancel auto-renewal?\n\nYour plan stays active with all its benefits until ${fmtDate(ar.until)}, then ends.` +
+      (late ? `\n\nIt's less than 48 hours before the end date, so your bank may still charge the next ${ps.plan === "yearly" ? "year" : "month"} in full, with no refund.` : "") +
+      `\n\nAlso cancel the mandate in your UPI app or bank if you set one up there.`)) return;
+    busy(cr, async () => { await S.store.setAutoRenew(S.user.uid, false, S.data.sub); say("ok", "Auto-renewal is cancelled. Your plan stays active until " + fmtDate(ar.until) + "."); await load(); });
+  };
+  const rr = $("#resumeRenew");
+  if (rr) rr.onclick = () => busy(rr, async () => { await S.store.setAutoRenew(S.user.uid, true, S.data.sub); say("ok", "Auto-renewal is back on."); await load(); });
   const ud = $("#useDemo"); if (ud) ud.onclick = e => { e.preventDefault(); want = "demo"; dashView(); };
   $("#out").onclick = () => S.store.signOut();
   $("#editKyc").onclick = () => { S.kyc = { ...p }; S.kycStep = 0; S.editKyc = true; S.msg = null; kycView(); };
   const pf = app.querySelector("form.paid");
   if (pf) pf.onsubmit = e => {
     e.preventDefault(); const ref = String(new FormData(pf).get("ref")).trim();
-    if (!/^pay_[A-Za-z0-9]{6,40}$/.test(ref)) { say("err", "Please paste the payment ID from your Razorpay receipt. It starts with pay_."); dashView(); return; }
+    if (!/^(pay|sub)_[A-Za-z0-9]{6,40}$/.test(ref)) { say("err", "Please paste the payment or subscription ID from your Razorpay receipt. It starts with pay_ or sub_."); dashView(); return; }
     busy(e.submitter, async () => { await S.store.payment(S.user.uid, S.user.email, pf.dataset.plan, ref);
       say("ok", "Thank you! We'll check the payment and activate your plan within a few working hours."); dashView(); });
   };

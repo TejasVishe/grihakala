@@ -31,6 +31,7 @@ window.GR_CONFIG = {
     yearly:  { perMonth: 35, months: 12, cap: 250 }   // 35 models added every month, for 12 months; pool up to 250
   },
   poolCap: 250,          // largest pool on any plan (used for subscriptions saved before per-plan caps)
+  cancelNoticeHours: 48, // cancel auto-renewal at least this long before the plan ends (readme rule 31)
   graceMonths: 1,        // renew within this long after the plan ends, or the pool is lost
   keepYears: 3,          // delivered models are saved this long after the plan ends
   // Walkthrough videos (rendered on the studio laptop): paid plans only, monthly, no carry-forward

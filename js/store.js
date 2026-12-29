@@ -49,14 +49,20 @@ async function firebaseStore(cfg) {
     signOut: () => A.signOut(auth),
 
     async state(uid) {
-      const [profile, sub, demo, pool, requests] = await Promise.all([
+      const [profile, sub, demo, pool, renewal, requests] = await Promise.all([
         get(d("users", uid)), get(d("subscriptions", uid)), get(d("requests", "demo_" + uid)),
-        get(d("pools", uid)),
+        get(d("pools", uid)), get(d("renewals", uid)),
         all(F.query(F.collection(db, "requests"), F.where("uid", "==", uid)))]);
       fixSub(sub);
       requests.forEach(r => r.created = toDate(r.created));
       requests.sort((a, b) => (b.created || 0) - (a.created || 0));
-      return { profile, sub, demo, pool, requests };
+      if (renewal) renewal.at = toDate(renewal.at);
+      return { profile, sub, demo, pool, renewal, requests };
+    },
+    // Cancel (on = false) or turn back on auto-renewal. The rules record the time and check the 48-hour notice.
+    async setAutoRenew(uid, on, sub) {
+      await F.setDoc(d("renewals", uid), { uid, autoRenew: on, at: now(), until: F.Timestamp.fromDate(new Date(sub.until)),
+        inTime: Date.now() <= new Date(sub.until) - cfg.cancelNoticeHours * 36e5, done: false });
     },
     // add monthly top-ups that are due (each step is checked by the rules)
     async claim(uid, steps) {
@@ -86,13 +92,14 @@ async function firebaseStore(cfg) {
 
     /* admin */
     async adminLoad() {
-      const [users, requests, subs, payments, pools] = await Promise.all(
-        ["users", "requests", "subscriptions", "payments", "pools", "costs"].map(c => all(F.collection(db, c))));
+      const [users, requests, subs, payments, pools, costs, renewals] = await Promise.all(
+        ["users", "requests", "subscriptions", "payments", "pools", "costs", "renewals"].map(c => all(F.collection(db, c))));
+      renewals.forEach(r => { r.at = toDate(r.at); r.until = toDate(r.until); });
       requests.forEach(r => r.created = toDate(r.created));
       payments.forEach(p => p.created = toDate(p.created));
       users.forEach(u => u.created = toDate(u.created));
       subs.forEach(fixSub);
-      return { users, requests, subs, payments, pools, costs: costsFix(costs) };
+      return { users, requests, subs, payments, pools, costs: costsFix(costs), renewals };
     },
     // r comes from renewal() in pool.js
     async activate(uid, r, paymentId) {
@@ -101,6 +108,10 @@ async function firebaseStore(cfg) {
         schedule: r.sub.schedule.map(g => ({ at: T(g.at), n: g.n })), updated: now() });
       if (r.pool) b.set(d("pools", uid), { uid, ...r.pool });
       if (paymentId) b.update(d("payments", paymentId), { status: "done" });
+      // auto-renewal: a late cancellation (charged once more) stays off for the new period; otherwise a new payment turns it back on
+      const rn = await get(d("renewals", uid));
+      if (rn && rn.autoRenew === false && !rn.inTime) b.update(d("renewals", uid), { until: T(r.sub.until), inTime: true, carried: true });
+      else if (rn) b.delete(d("renewals", uid));
       await b.commit();
     },
     // 3-year saving period over: delete a customer's saved requests and floor plans
@@ -111,6 +122,7 @@ async function firebaseStore(cfg) {
       await b.commit();
     },
     updateRequest: (id, patch) => F.updateDoc(d("requests", id), patch),
+    renewalDone: uid => F.updateDoc(d("renewals", uid), { done: true }),     // admin turned the mandate off in Razorpay
     file: async id => (await get(d("files", id)) || {}).img || "",
     // 3D engine: drafts in models/<id>; the customer can open one only after approval
     model: id => get(d("models", id)),
@@ -172,7 +184,13 @@ function previewStore(cfg) {
       const requests = Object.entries(db.requests).filter(([, r]) => r.uid === uid).map(([k, r]) => ({ id: k, ...revive(r) }))
         .sort((a, b) => b.created - a.created);
       return { profile: db.users[uid] || null, sub: revive(db.subs[uid]) || null, demo: db.requests["demo_" + uid] || null,
-        pool: db.pools[uid] || null, requests };
+        pool: db.pools[uid] || null, renewal: (db.renewals || {})[uid] || null, requests };
+    },
+    async setAutoRenew(uid, on, sub) {
+      const u = verifiedUser(), db = load(), s = db.subs[uid];
+      if (u.uid !== uid || !s || s.until <= Date.now()) fail("permission-denied");
+      (db.renewals || (db.renewals = {}))[uid] = { uid, autoRenew: on, at: Date.now(), until: s.until, inTime: Date.now() <= s.until - cfg.cancelNoticeHours * 36e5, done: false };
+      save(db);
     },
     async claim(uid, steps) {
       if (!steps.length) return;
@@ -210,15 +228,20 @@ function previewStore(cfg) {
     async adminLoad() {
       const u = verifiedUser(); if (!cfg.adminEmails.includes(u.email)) fail("permission-denied");
       const db = load(), list = (o, f) => Object.entries(o).map(([k, v]) => ({ id: k, ...revive(v) })).filter(f || (() => true));
-      return { users: list(db.users), requests: list(db.requests), subs: list(db.subs), payments: list(db.payments), pools: list(db.pools), costs: list(db.costs || {}) };
+      return { users: list(db.users), requests: list(db.requests), subs: list(db.subs), payments: list(db.payments), pools: list(db.pools), costs: list(db.costs || {}), renewals: list(db.renewals || {}) };
     },
     async activate(uid, r, paymentId) {
       const db = load();
       db.subs[uid] = { plan: r.sub.plan, until: +new Date(r.sub.until), perMonth: r.sub.perMonth, cap: r.sub.cap, schedule: r.sub.schedule.map(g => ({ at: +new Date(g.at), n: g.n })), updated: Date.now() };
       if (r.pool) db.pools[uid] = { uid, ...r.pool };
-      if (paymentId && db.payments[paymentId]) db.payments[paymentId].status = "done"; save(db);
+      if (paymentId && db.payments[paymentId]) db.payments[paymentId].status = "done";
+      const rn = (db.renewals || {})[uid];
+      if (rn && rn.autoRenew === false && !rn.inTime) Object.assign(rn, { until: +new Date(r.sub.until), inTime: true, carried: true });
+      else if (rn) delete db.renewals[uid];
+      save(db);
     },
     async purge(reqs) { const db = load(); reqs.forEach(r => { r.kind === "demo" ? Object.assign(db.requests[r.id], DELETED) : delete db.requests[r.id]; if (r.fileId) delete db.files[r.fileId]; }); save(db); },
+    async renewalDone(uid) { const db = load(); db.renewals[uid].done = true; save(db); },
     async updateRequest(rid, patch) { const db = load(); Object.assign(db.requests[rid], patch); save(db); },
     async file(fid) { return (load().files[fid] || {}).img || ""; },
     async model(mid) {

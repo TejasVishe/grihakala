@@ -106,6 +106,22 @@ service cloud.firestore {
     }
 
     // "I've paid" notes from customers; the admin checks Razorpay and activates the plan.
+    // Auto-renewal choice (readme rules 29-34). The customer can cancel or turn it back on while the plan is active;
+    // the time is the server's, and inTime records whether it was at least 48 hours before the plan's end.
+    function renewalOk(uid) {
+      let n = request.resource.data; let s = sub(uid);
+      return isMe(uid) && verified() && subActive(uid)
+        && n.keys().hasOnly(['uid','autoRenew','at','until','inTime','done'])
+        && n.uid == uid && n.autoRenew is bool && n.at == request.time && n.until == s.until
+        && n.inTime == (request.time <= s.until - duration.value(48, 'h')) && n.done == false;
+    }
+    match /renewals/{uid} {
+      allow get: if isMe(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if renewalOk(uid) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
     match /payments/{pid} {
       allow get: if ownOrMissing() || isAdmin();
       allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();

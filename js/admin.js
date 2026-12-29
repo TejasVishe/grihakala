@@ -1,5 +1,5 @@
 import { createStore } from "./store.js";
-import { renewal, poolStatus, keepUntil, dueGrants } from "./pool.js";
+import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js";
 
 const C = window.GR_CONFIG, root = document.getElementById("admin"), $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -8,6 +8,7 @@ let store, D, tab = location.hash === "#requests" ? "requests" : "dashboard", no
 
 const subOf = uid => D.subs.find(s => s.id === uid) || null;
 const poolOf = uid => D.pools.find(p => p.id === uid) || null;
+const renOf = uid => (D.renewals || []).find(r => r.id === uid) || null;
 const reqsOf = uid => D.requests.filter(r => r.uid === uid && r.status !== "deleted");
 
 async function refresh() {
@@ -20,7 +21,9 @@ function planCell(uid) {
   const st = poolStatus(subOf(uid), due.length ? { ...(p || { used: 0 }), ...due.at(-1) } : p, C);
   if (st.state === "none") return `<span class="badge">Free</span>`;
   const label = { active: `<span class="badge done">${st.plan} until ${fmt(st.until)}</span>`, grace: `<span class="badge new">ended ${fmt(st.until)}, renew by ${fmt(st.graceEnd)}</span>`, lapsed: `<span class="badge">lapsed ${fmt(st.until)}</span>` }[st.state];
-  return `${label}<br><span class="sub">Pool: ${st.state === "lapsed" ? 0 : st.credits} · used ${p ? p.used : 0}${st.next ? ` · +${st.next.n} on ${fmt(st.next.at)}` : ""}</span>`;
+  const ar = autoRenewal(subOf(uid), renOf(uid), C), arTxt = !ar || !ar.active ? "" : ar.on ? `<br><span class="sub">Auto-renews ${fmt(ar.until)}</span>`
+    : `<br><span class="badge ${ar.inTime ? "" : "new"}">Auto-renewal cancelled ${fmt(ar.cancelledAt)}${ar.inTime ? "" : " (late: next period may be charged)"}</span>`;
+  return `${label}<br><span class="sub">Pool: ${st.state === "lapsed" ? 0 : st.credits} · used ${p ? p.used : 0}${st.next ? ` · +${st.next.n} on ${fmt(st.next.at)}` : ""}</span>${arTxt}`;
 }
 
 /* ---------- Dashboard: reports on all customers ---------- */
@@ -46,6 +49,8 @@ function stats() {
   const costs = D.costs || [];
   const months = [...Array(6)].map((_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return { d, label: d.toLocaleDateString("en-IN", { month: "short" }), v: 0 }; });
   users.forEach(u => { const c = u.created && new Date(u.created); if (!c) return; const m = months.find(x => x.d.getFullYear() === c.getFullYear() && x.d.getMonth() === c.getMonth()); if (m) m.v++; });
+  const ars = D.subs.map(s => ({ s, ar: autoRenewal(s, renOf(s.id), C) })).filter(x => x.ar && x.ar.active);
+  const soon = new Date(+now + 7 * 864e5);
   const leads = users.map(u => ({ u, k: interest(u) })).filter(x => x.k).sort((a, b) => "hot warm likely".indexOf(a.k) - "hot warm likely".indexOf(b.k) || (new Date(b.u.created || 0) - new Date(a.u.created || 0)));
   return {
     users: users.length, newMonth: users.filter(u => u.created && new Date(u.created) >= mStart).length, newWeek: users.filter(u => u.created && new Date(u.created) >= wk).length,
@@ -59,6 +64,8 @@ function stats() {
     revenue: paysDone.reduce((t, p) => t + (C.prices[p.plan] || 0), 0),
     usd: costs.reduce((t, c) => t + (c.usd || 0), 0), usdMonth: costs.filter(c => c.at && new Date(c.at) >= mStart).reduce((t, c) => t + (c.usd || 0), 0),
     hot: leads.filter(x => x.k === "hot").length, warm: leads.filter(x => x.k === "warm").length, likely: leads.filter(x => x.k === "likely").length,
+    renewSoon: ars.filter(x => x.ar.on && x.ar.until <= soon), cancelled: ars.filter(x => !x.ar.on),
+    toTurnOff: ars.filter(x => !x.ar.on && !(renOf(x.s.id) || {}).done),
     leads, months
   };
 }
@@ -79,7 +86,16 @@ function dashboard() {
    ${tile("Active monthly plans", n(S.monthly), `${n(S.payMonthly)} monthly payment${S.payMonthly === 1 ? "" : "s"} so far`)}
    ${tile("Active yearly plans", n(S.yearly), `${n(S.payYearly)} yearly payment${S.payYearly === 1 ? "" : "s"} so far`)}
    ${tile("In the renewal window", n(S.grace), `${n(S.lapsed)} lapsed · ${n(S.everPaid)} ever paid`)}
-   ${tile("Payments confirmed", "₹" + n(S.revenue), "from payment IDs you activated")}</div>
+   ${tile("Payments confirmed", "₹" + n(S.revenue), "from payment IDs you activated")}
+   ${tile("Renewing in the next 7 days", n(S.renewSoon.length), "auto-renewal on")}
+   ${tile("Auto-renewal cancelled", n(S.cancelled.length), `${n(S.toTurnOff.length)} still to stop in Razorpay`)}</div>
+  ${S.renewSoon.length || S.toTurnOff.length ? `<div class="card" style="margin-top:12px"><h3>Auto-renewals</h3>
+   <p class="sub">When Razorpay collects a renewal, check it in Razorpay and press +1 month or +1 year for that customer (Customers tab). When a customer cancels, cancel their subscription in Razorpay (Subscriptions), then press "Done in Razorpay".</p>
+   <div class="tablewrap"><table><thead><tr><th>Customer</th><th>Plan ends</th><th>Auto-renewal</th><th></th></tr></thead><tbody>
+   ${[...S.toTurnOff, ...S.renewSoon].map(({ s, ar }) => `<tr><td><b>${esc((users[s.id] || {}).name || s.id)}</b><br><span class="sub">${esc((users[s.id] || {}).email || "")}</span></td>
+     <td>${s.plan === "yearly" ? "Yearly" : "Monthly"} · ${fmt(ar.until)}</td>
+     <td>${ar.on ? `<span class="badge done">On</span>` : `<span class="badge new">Cancelled ${fmt(ar.cancelledAt)}</span>${ar.inTime ? "" : `<br><span class="sub">Less than 48 hours before the end: the next period may be charged (no refund)</span>`}`}</td>
+     <td>${!ar.on && !(renOf(s.id) || {}).done ? `<button class="btn small ghost" data-rdone="${esc(s.id)}" type="button">Done in Razorpay</button>` : ""}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
   <h2 class="dh">3D plan work</h2><div class="tiles">
    ${tile("Waiting for the engine", n(S.waiting))}
    ${tile("Drafts to review", n(S.review), `${n(S.working)} in progress`)}
@@ -174,6 +190,7 @@ function draw() {
 
   root.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); draw(); });
   if ($("#csv")) $("#csv").onclick = leadsCsv;
+  root.querySelectorAll("[data-rdone]").forEach(b => b.onclick = async () => { await store.renewalDone(b.dataset.rdone); note = "Marked as stopped in Razorpay."; refresh(); });
   $("#reload").onclick = refresh;
   root.querySelectorAll("[data-status]").forEach(s => s.onchange = async () => { await store.updateRequest(s.dataset.status, { status: s.value }); note = "Status saved."; refresh(); });
   root.querySelectorAll("form.deliver").forEach(f => f.onsubmit = async e => {

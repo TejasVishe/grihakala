@@ -59,6 +59,15 @@ export function renewal(sub, pool, plan, cfg, now = new Date()) {
   };
 }
 
+// Auto-renewal (readme rules 29-34). renewalDoc: { autoRenew, at, until, inTime } or null (= on).
+export function autoRenewal(sub, renewalDoc, cfg, now = new Date()) {
+  if (!sub) return null;
+  const until = new Date(sub.until), deadline = new Date(until - cfg.cancelNoticeHours * 36e5);
+  const off = !!renewalDoc && renewalDoc.autoRenew === false;
+  return { on: !off, until, deadline, late: now > deadline, cancelledAt: off ? new Date(renewalDoc.at) : null,
+           inTime: off ? !!renewalDoc.inTime : null, active: now < until };
+}
+
 // Delivered models are saved for keepYears after the plan ends (or after the free demo if never subscribed).
 export function keepUntil(sub, requests, cfg) {
   if (sub) return addYears(new Date(sub.until), cfg.keepYears);

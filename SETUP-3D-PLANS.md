@@ -26,16 +26,21 @@ Floor plans are compressed in the browser and saved in the database, so Firebase
 1. Sign up at https://razorpay.com with griharambha@gmail.com, as an **Individual / Proprietorship** in the **Services** category.
 2. Have your **PAN**, **Aadhaar** and **bank proof** (cancelled cheque or passbook) ready. The PAN name must match the bank account name.
 3. Website: `https://griharambha.com`. The terms, privacy and refund pages it checks for are already live.
-4. After activation: **Payment Pages › Create**. Make two fixed-amount pages:
-   - "Griharambha Monthly 3D Plan": **₹399**
-   - "Griharambha Yearly 3D Plan": **₹2,999**
-   Add a required **Email** field so you can match payments to customers.
-5. Send Claude the two page links, or paste them into `payLinks` in `js/config.js`.
+4. Plans auto-renew (Read me rules 29–34), so use **Razorpay Subscriptions**, not one-time Payment Pages.
+   Ask Razorpay support to enable Subscriptions on your account if you don't see it. Then:
+   - **Subscriptions › Plans › Create plan**: "Griharambha Monthly 3D Plan", **₹399**, billing every **1 month**;
+     "Griharambha Yearly 3D Plan", **₹2,999**, every **12 months** (or 1 year).
+   - For each plan, create a **Subscription Link** (or Subscription Button) and turn on the customer email field, so you
+     can match payments to customers. Customers then approve a UPI AutoPay or card/bank e-mandate.
+5. Send Claude the two subscription links, or paste them into `payLinks` in `js/config.js`.
+6. When a customer presses "Cancel auto-renewal", the Dashboard lists them. Cancel that subscription in Razorpay
+   (Subscriptions › the customer › Cancel, "at the end of the current cycle"), then press **Done in Razorpay**.
+   Every renewal Razorpay collects: press **+1 month** / **+1 year** for that customer, so their pool tops up.
 
 ## How it works day to day
 
 - A customer registers, verifies their email and fills in the 4-step KYC form. They can then request **one free demo**.
-- To subscribe, they pay on Razorpay and type the payment ID (`pay_…`) into the site.
+- To subscribe, they set up the Razorpay subscription and type the payment or subscription ID (`pay_…` / `sub_…`) into the site.
 - You open **https://griharambha.com/admin.html** and sign in with griharambha@gmail.com:
   - **Payments**: check the ID in your Razorpay dashboard, then press **Activate**. The plan runs 1 month or 12 months.
   - **Requests**: view the floor plan, set the status, and paste the link to the finished 3D model. The customer sees it in their account.
