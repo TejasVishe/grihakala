@@ -78,15 +78,56 @@
   #edit .danger { background: rgba(214,84,70,.75); }
   #hgt { display: inline-flex; align-items: center; gap: 2px; background: rgba(255,255,255,.06); border-radius: 10px; padding: 0 2px; }
   #liftVal { font-size: 12px; min-width: 128px; text-align: center; line-height: 1.2; }
-  #catalog { position: fixed; right: 12px; top: 70px; width: 420px; max-height: calc(100% - 180px); overflow: auto; padding: 12px; display: none; }
+  #catalog { position: fixed; z-index: 6; right: 12px; top: 70px; width: 420px; max-height: calc(100% - 180px); overflow: auto; padding: 12px; display: none; }
   #catalog h4 { margin: 0 0 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
   #catTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
   #catTabs .btn { font-size: 12px; padding: 7px 10px; min-height: 32px; }
   #catTabs::before { content: 'Style'; width: 100%; font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); }
   #catSearch { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--fg); font-size: 13px; margin: 2px 0 8px; }
-  #catGroups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
-  #catGroups .btn { font-size: 11.5px; padding: 7px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; line-height: 1.15; white-space: normal; }
-  #catGroups .btn b { font-size: 17px; font-weight: 400; }
+  /* furniture panel = one quarter wheel, pivot at its bottom-right corner */
+  #catalog.wheel { left: auto; top: auto; right: 12px; bottom: var(--catB, 72px); width: var(--R, 560px); height: var(--R, 560px); max-height: none; padding: 0; overflow: visible;
+    border-radius: 100% 0 0 0; background: rgba(24,26,31,.95); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 44px rgba(0,0,0,.38); transform-origin: 100% 100%; }
+  body.catOpen #hint { display: none !important; }
+  @media (max-width: 640px) { body.catOpen #zoom { display: none !important; } }
+  #catalog .labL { z-index: 3; }
+  #wheelBox { position: absolute; inset: 0; }
+  #catalog .wl { position: absolute; inset: 0; transform-origin: 100% 100%; pointer-events: none; transition: opacity .2s; }
+  #catalog .wl svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #catalog .wedge { cursor: pointer; outline: none; pointer-events: auto; }
+  #catalog .wedge .w { transition: transform .22s cubic-bezier(.2,.9,.3,1.2); }
+  #catalog .wedge path { stroke: #18191d; stroke-width: 2.5; stroke-linejoin: round; transition: filter .15s; }
+  #catalog .wedge text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #catalog .wedge:hover .w, #catalog .wedge:focus-visible .w { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)); }
+  #catalog .wedge:hover path, #catalog .wedge:focus-visible path { filter: brightness(1.1); }
+  #catalog .wedge.on .w { transform: translate(var(--dx), var(--dy)); }
+  #catalog .wedge.on path { stroke: #fff; stroke-width: 2; }
+  #catalog.dim .rooms, #catalog.dim .subs { opacity: .3; }
+  #catalog .hubbg { fill: rgba(255,255,255,.06); } #catalog .track { fill: rgba(255,255,255,.035); }
+  #catalog .lab { fill: var(--fg); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; dominant-baseline: middle; } #catalog .lab .m { fill: var(--mut); font-weight: 400; }
+  #catalog .hb, #catalog .pg { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.1); color: var(--fg);
+    font: inherit; font-size: 15px; line-height: 32px; text-align: center; cursor: pointer; pointer-events: auto; transition: background .15s, transform .15s; }
+  #catalog .hb:hover, #catalog .pg:hover { background: rgba(255,255,255,.2); transform: scale(1.06); }
+  #catalog .hb.on { background: var(--acc); color: #241a0c; }
+  #catalog .pg { width: 28px; height: 28px; margin: -14px 0 0 -14px; line-height: 28px; background: rgba(224,180,106,.2); color: var(--acc); font-size: 16px; }
+  #catalog .chip { position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
+    background: radial-gradient(circle at 50% 38%, #fbfaf7, #ddd7cc); box-shadow: 0 0 0 2px rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.3); overflow: hidden;
+    display: flex; align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; }
+  #catalog .chip img { width: 90%; height: 90%; object-fit: contain; opacity: 0; transition: opacity .3s; } #catalog .chip img.ok { opacity: 1; }
+  #catalog .chip:hover, #catalog .chip:focus-visible { transform: scale(1.09); box-shadow: 0 0 0 2.5px var(--acc), 0 6px 14px rgba(0,0,0,.35); outline: none; z-index: 2; }
+  #catalog .chip.txt { font-size: 11px; color: #2a2520; line-height: 1.15; padding: 6px; text-align: center; font-weight: 600; }
+  #catalog .cpop { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(var(--R, 560px), calc(100vw - 24px)); display: none; flex-wrap: wrap; gap: 6px; padding: 8px;
+    background: rgba(24,26,31,.95); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #catalog .cpop.on { display: flex; animation: popIn .18s ease-out both; }
+  #catalog .cpop .btn { font-size: 12px; padding: 7px 11px; min-height: 32px; border-radius: 999px; } #catalog .cpop .btn.on { background: var(--acc); color: #241a0c; font-weight: 600; }
+  #catalog #catFind { width: min(360px, calc(100vw - 24px)); } #catalog #catFind input { margin: 0; }
+  #catalog #catMore { width: min(var(--R, 560px), calc(100vw - 24px)); } #catalog #catMore .row { margin: 0; width: 100%; }
+  #catalog #catMore small { display: block; font-size: 11px; color: var(--mut); line-height: 1.45; max-height: 110px; overflow: auto; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes wheelIn { from { opacity: 0; transform: scale(.45) rotate(16deg); } to { opacity: 1; transform: none; } }
+  @keyframes ringIn { from { opacity: 0; transform: rotate(34deg); } to { opacity: 1; transform: none; } }
+  #catalog.anim { animation: wheelIn .34s cubic-bezier(.2,.85,.25,1) both; will-change: transform, opacity; }
+  #catalog.anim .wl { animation: ringIn .38s cubic-bezier(.2,.85,.25,1.06) both; animation-delay: calc(var(--d) * 55ms + 90ms); will-change: transform, opacity; }
+  @media (prefers-reduced-motion: reduce) { #catalog.anim, #catalog.anim .wl, #catalog .cpop.on { animation: none; } #catalog .wedge .w, #catalog .chip { transition: none; } }
   #catGrid .crumb { font-size: 10px; color: var(--mut); text-transform: uppercase; letter-spacing: .5px; margin: 8px 2px 2px; }
   #catGrid .cat { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 10px 2px 6px; }
   #catGrid .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -100,7 +141,7 @@
   #catGrid .card small { display: block; color: var(--mut); font-size: 10px; margin-top: 2px; }
   .dots { display: inline-flex; flex: none; } .dots i { width: 10px; height: 10px; border-radius: 50%; margin-right: -3px; border: 1px solid rgba(0,0,0,.35); }
   #storeNote { position: fixed; top: 64px; left: 12px; max-width: 420px; padding: 10px 12px; display: none; gap: 10px; align-items: center; font-size: 12px; line-height: 1.45; border: 1px solid rgba(224,180,106,.6); }
-  #colorPanel { position: fixed; right: 12px; top: 70px; width: 380px; max-height: calc(100% - 180px); overflow: auto; padding: 12px; display: none; }
+  #colorPanel { position: fixed; z-index: 6; right: 12px; top: 70px; width: 380px; max-height: calc(100% - 180px); overflow: auto; padding: 12px; display: none; }
   #colorPanel h4 { margin: 0 0 6px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
   .crow { margin: 8px 0 10px; } .crow b { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
   .sw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -122,6 +163,29 @@
   .btn.on { background: var(--fg); color: #1d1f23; }
   @media (max-width: 640px) { #catalog, #colorPanel { left: 12px; right: 12px; width: auto; top: 64px; max-height: calc(100% - 230px); } #hint { display: none !important; } }
   @media (max-width: 640px) { #title { display: none; } input[type=range] { width: 90px; } .seg button, .btn { padding: 8px 9px; font-size: 12px; } }
+  /* slim bottom toolbar */
+  #bar { padding: 4px; gap: 0; flex-wrap: nowrap; border-radius: 999px; border: 1px solid rgba(255,255,255,.09); box-shadow: 0 8px 28px rgba(0,0,0,.28); width: max-content; }
+  #bar > :not(:first-child) { position: relative; margin-left: 11px; }
+  #bar > :not(:first-child)::before { content: ''; position: absolute; left: -6px; top: 22%; bottom: 22%; width: 1px; background: rgba(255,255,255,.14); }
+  #bar .seg { background: transparent; padding: 0; border-radius: 999px; gap: 1px; }
+  #bar .seg button, #bar .btn { min-height: 30px; padding: 5px 13px; font-size: 12.5px; letter-spacing: .15px; border-radius: 999px; transition: background .15s, color .15s; }
+  #bar .seg button { color: var(--mut); }
+  #bar .seg button:not(.on):hover { color: var(--fg); background: rgba(255,255,255,.1); }
+  #bar .seg button.on { background: var(--acc); color: #241a0c; font-weight: 600; }
+  #bar .btn { background: transparent; color: var(--fg); }
+  #bar .btn:hover { background: rgba(255,255,255,.12); }
+  #bar #reset { width: 30px; padding: 0; font-size: 16px; }
+  #bar #addBtn { border: 1px solid rgba(224,180,106,.55); color: var(--acc); padding: 4px 13px; }
+  #bar #addBtn:hover, #bar #addBtn.on { background: var(--acc); color: #241a0c; }
+  #bar .light { gap: 7px; padding: 0 6px; }
+  #bar .light .lab { font-size: 14px; line-height: 1; padding: 0; }
+  #bar input[type=range] { -webkit-appearance: none; appearance: none; width: 84px; height: 30px; background: transparent; cursor: pointer; }
+  #bar input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #f2d9a6, #6a5aa8); }
+  #bar input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #f2d9a6, #6a5aa8); }
+  #bar input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; border: 2px solid var(--acc); }
+  #bar input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--acc); }
+  #hint { border-radius: 999px; padding: 5px 14px; font-size: 11.5px; border: 1px solid rgba(255,255,255,.07); max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 640px) { #bar { flex-wrap: wrap; border-radius: 18px; width: auto; justify-content: center; row-gap: 4px; } #bar .seg button, #bar .btn { padding: 5px 9px; font-size: 12px; } #bar input[type=range] { width: 70px; } #bar > :not(:first-child) { margin-left: 2px; } #bar > :not(:first-child)::before { display: none; } }
 </style>
 <script id="embeddedLayout" type="application/json">__LAYOUT__</script>
 <script id="viewerConfig" type="application/json">__VIEWER__</script>
@@ -149,8 +213,8 @@
   <div class="seg" id="styles">
     <button data-s="Modern" class="on">Modern</button><button data-s="Warm Minimal">Warm Minimal</button><button data-s="Japandi">Japandi</button>
   </div>
-  <div class="light"><span class="lab">Day</span><input id="tod" type="range" min="0" max="1" step="0.01" value="0" aria-label="Day to evening"><span class="lab">Evening</span></div>
-  <button class="btn" id="reset" title="Reset camera">⟲ Reset</button>
+  <div class="light" title="Day to evening light"><span class="lab" aria-hidden="true">☀</span><input id="tod" type="range" min="0" max="1" step="0.01" value="0" aria-label="Day to evening"><span class="lab" aria-hidden="true">☾</span></div>
+  <button class="btn" id="reset" title="Reset camera" aria-label="Reset camera">⟲</button>
   <button class="btn" id="addBtn" title="Add furniture">＋ Furniture</button>
 </div>
 <div id="zoom" class="panel" aria-label="Zoom">
@@ -219,10 +283,11 @@
   <div id="colRows"></div>
   <div class="row" style="display:flex"><button class="btn" id="colReset" style="flex:1">Reset to style colours</button></div>
 </div>
-<div id="catalog" class="panel">
-  <h4>Add furniture <button class="btn" id="catClose" aria-label="Close">✕</button></h4>
-  <div id="catTabs"></div>
-  <div id="catGrid"></div>
+<div id="catalog" class="panel wheel" role="dialog" aria-label="Add furniture">
+  <div id="wheelBox"></div>
+  <div id="catStyle" class="cpop" role="group" aria-label="Furniture style"></div>
+  <div id="catFind" class="cpop"><input id="catSearch" type="search" placeholder="🔍 Search all furniture (e.g. sofa, curtain, AC)" aria-label="Search all furniture"></div>
+  <div id="catMore" class="cpop">
   <div class="row">
     <button class="btn" id="clientCopy" title="A copy for clients: opens in Walk mode, view-only, with this exact layout, style and lighting">📱 Client copy</button>
     <button class="btn" id="saveFile" title="Download this page with your layout saved inside it">💾 Save file</button>
@@ -231,6 +296,7 @@
   </div>
   <div class="row"><button class="btn" id="resetLayout">Reset to original furniture</button></div>
   <small>Your layout saves automatically in this browser, and 💾 Save file downloads the page with your layout stored inside it, so it opens the same anywhere. Pick a style tab, then a piece. Select any piece and use 🎨 Colour to change its wood, fabric, accent, metal or stone colour. Resize: drag a gold corner handle, or hold Shift and drag the piece. Sofas gain seats and fridges gain doors as they get wider. Everything except walls can be selected and deleted: furniture, kitchen counters, bathroom fittings, doors, window glass and railings. Reset brings them all back. New pieces appear in the middle of the view. Your layout saves automatically in this browser; use Export to keep a copy or move it to another device.</small>
+  </div>
 </div>
 <div id="progress"></div>
 <div id="err">Could not load the 3D engine (Three.js from unpkg.com).<br>Please check your internet connection and reload.</div>
@@ -5134,9 +5200,19 @@ addEventListener('keydown', e => {
   else if (e.code === 'PageUp' || e.code === 'PageDown') { e.preventDefault(); liftSel((e.code === 'PageUp' ? 1 : -1) * (e.shiftKey ? 6 : 1)); }
   else if (e.code === 'Escape') select(null);
 });
-function toggleCatalog(v) { ed.catalog.style.display = v ? 'block' : 'none'; ed.add.classList.toggle('on', v); if (v && $('colorPanel').style.display === 'block') { $('colorPanel').style.display = 'none'; $('colBtn').classList.remove('on'); } }
+var catAnimT = 0, catPop = '', thumbsHeld = false, REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toggleCatalog(v) {
+  const el = ed.catalog, was = el.style.display === 'block';
+  if (v && !was) { thumbsHeld = true; renderCatalog(); }                // build first, then open; thumbnails wait until the wheel has opened
+  el.style.display = v ? 'block' : 'none'; document.body.classList.toggle('catOpen', !!v);
+  if (v && !was) {
+    el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); clearTimeout(catAnimT);
+    catAnimT = setTimeout(() => { el.classList.remove('anim'); thumbsHeld = false; kickThumbs(); }, REDUCED_MOTION ? 0 : 700);
+  }
+  if (!v && catPop) openPop(catPop);
+  ed.add.classList.toggle('on', !!v); if (v && $('colorPanel').style.display === 'block') { $('colorPanel').style.display = 'none'; $('colBtn').classList.remove('on'); }
+}
 ed.add.onclick = () => toggleCatalog(ed.catalog.style.display !== 'block');
-$('catClose').onclick = () => toggleCatalog(false);
 /* styled catalogue: [category, name, kind, width, depth, extra args] — every type exists in all 6 styles */
 const CAT_TYPES = [
   ['Chairs', 'Dining chair', 'sChair', 18, 20], ['Chairs', 'Wooden ladder-back chair', 'sLadderChair', 18, 19], ['Chairs', 'Windsor spindle chair', 'sWindsor', 20, 19],
@@ -5373,10 +5449,15 @@ function thumbOf(spec) {
   thumbR.scene.remove(g); g.traverse(o => o.isMesh && o.geometry.dispose());
   return url;
 }
-function pumpThumbs() {
-  const job = thumbQueue.shift(); if (!job) return;
-  if (job.img.isConnected) { if (!thumbCache.has(job.key)) { try { thumbCache.set(job.key, thumbOf(job.spec)); } catch (e) { thumbCache.set(job.key, ''); } } job.img.src = thumbCache.get(job.key) || ''; }
-  setTimeout(pumpThumbs, 0);
+addEventListener('keydown', e => { if (e.code !== 'Escape' || ed.catalog.style.display !== 'block') return; if (catPop) openPop(catPop); else if (!selected) toggleCatalog(false); });
+let thumbBusy = false;
+function kickThumbs() { if (thumbBusy || thumbsHeld || !thumbQueue.length) return; thumbBusy = true; (window.requestIdleCallback || (f => setTimeout(f, 24)))(pumpThumbs, { timeout: 250 }); }
+function pumpThumbs() {                                                // one small render per idle moment
+  thumbBusy = false; if (thumbsHeld) return;
+  let job; while ((job = thumbQueue.shift()) && !job.img.isConnected);
+  if (!job) return;
+  if (!thumbCache.has(job.key)) { try { thumbCache.set(job.key, thumbOf(job.spec)); } catch (e) { thumbCache.set(job.key, ''); } }
+  job.img.src = thumbCache.get(job.key) || ''; kickThumbs();
 }
 /* two-level catalogue: room / purpose groups, then sub-categories; every type sits in exactly one place */
 const CAT_GROUPS = [
@@ -5452,62 +5533,216 @@ const CAT_INDEX = (() => {                                            // group �
   }
   return idx;
 })();
-let catGroup = 'living', openSubs = new Set(['Sofas & sectionals']), catQuery = '';
-function typeCard(row, st, gd) {
+/* furniture panel: one quarter wheel with its pivot at the bottom-right corner.
+   corner hub (close, style, search, more) → two rings of rooms → ring of the room's sub-categories → curved caption → the pieces on arcs, paged like a dial */
+const WHEEL_COLORS = { living: '#d98c5f', bedroom: '#b99ac9', kitchen: '#e0b46a', bath: '#7fb6c9', study: '#8ea3d6', entry: '#bba58b',
+  walls: '#c97f6c', climate: '#ecd07a', windows: '#a3c3d6', mandir: '#e59a4a', outdoor: '#8fbf86' };
+const WDEG = Math.PI / 180, SVGNS = 'http://www.w3.org/2000/svg';
+let catGroup = 'living', catSub = 'Sofas & sectionals', catQuery = '', catPage = 0, catPages = 1, catLabelBase = [''], catFindT = 0, catWheelT = 0;
+const CW = { R: 560 };
+const groupCount = gk => [...(CAT_INDEX.get(gk) || new Map()).values()].reduce((t, r) => t + r.length, 0);
+const wheelGroups = () => CAT_GROUPS.filter(g => groupCount(g[0])).map(g => [...g, groupCount(g[0])]);
+const subsOf = gk => { const g = CAT_GROUPS.find(x => x[0] === gk), m = CAT_INDEX.get(gk) || new Map(); return g ? g[3].filter(x => (m.get(x) || []).length).map(x => [x, m.get(x)]) : []; };
+const wfx = v => v.toFixed(1);
+const wpt = (r, a) => [CW.R + r * Math.cos(a), CW.R - r * Math.sin(a)];          // a runs from 90° (straight up) to 180° (left)
+function wsector(r0, r1, a1, a2) {
+  const [x1, y1] = wpt(r1, a1), [x2, y2] = wpt(r1, a2), [x3, y3] = wpt(r0, a2), [x4, y4] = wpt(r0, a1);
+  return `M ${wfx(x1)} ${wfx(y1)} A ${r1} ${r1} 0 0 0 ${wfx(x2)} ${wfx(y2)} L ${wfx(x3)} ${wfx(y3)} A ${r0} ${r0} 0 0 1 ${wfx(x4)} ${wfx(y4)} Z`;
+}
+function wsvg(tag, attrs = {}) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+function wlayer(cls, d) {
+  const L = document.createElement('div'); L.className = 'wl ' + cls; L.style.setProperty('--d', d);
+  const sv = wsvg('svg', { viewBox: `0 0 ${CW.R} ${CW.R}`, 'aria-hidden': 'false' }); L.appendChild(sv); return [L, sv];
+}
+function wwedge(path, fill, icon, size, mid, label, on, pick, hover) {
+  const g = wsvg('g', { class: 'wedge' + (on ? ' on' : ''), tabindex: '0', role: 'button', 'aria-label': label });
+  g.style.setProperty('--dx', wfx(7 * Math.cos(mid.a)) + 'px'); g.style.setProperty('--dy', wfx(-7 * Math.sin(mid.a)) + 'px');
+  const inn = wsvg('g', { class: 'w' }), p = wsvg('path', { d: path }); p.style.fill = fill;
+  const [x, y] = wpt(mid.r, mid.a), t = wsvg('text', { x: wfx(x), y: wfx(y) }); t.style.fontSize = size + 'px'; t.textContent = icon;
+  const tip = wsvg('title'); tip.textContent = label;
+  inn.append(p, t); g.append(tip, inn);
+  g.onclick = pick; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+  g.onmouseenter = g.onfocus = () => hover(true); g.onmouseleave = g.onblur = () => hover(false);
+  return g;
+}
+function wheelGeom() {
+  const barH = $('bar').getBoundingClientRect().height, catB = Math.round(barH + 22);
+  const R = Math.round(Math.max(300, Math.min(620, innerWidth - 24, innerHeight - catB - 96)));
+  const hub = Math.max(92, .2 * R), av = R - hub, g = { R, catB, hub };
+  g.ri = [hub + 6, hub + 6 + .15 * av]; g.ro = [g.ri[1] + 3, g.ri[1] + 3 + .15 * av];
+  g.sb = [g.ro[1] + 5, g.ro[1] + 5 + .14 * av]; g.lab = g.sb[1] + 13;
+  const b0 = g.sb[1] + 24, band = R - 6 - b0;
+  if (band >= 2 * 78 + 12) { g.t = Math.min(100, Math.floor((band - 12) / 2)); g.rows = [b0 + g.t / 2 + 2, b0 + g.t * 1.5 + 10]; }
+  else { g.t = Math.min(100, Math.floor(band - 8)); g.rows = [b0 + band / 2]; }
+  g.track = [b0 - 4, R - 2];
+  return g;
+}
+function setCatLabel(main, sub) {
+  const tp = $('catLabelText'); if (!tp) return; tp.textContent = '';
+  const a = wsvg('tspan'); a.textContent = main; tp.appendChild(a);
+  if (sub) { const b = wsvg('tspan', { class: 'm' }); b.textContent = '  ·  ' + sub; tp.appendChild(b); }
+}
+function pieceItem(row, st) {
   const [, name, kind, w, d, extra = []] = row, colors = defaultColors(kind, st, extra[0]);
   const spec = { kind, args: [-w / 2, -d / 2, w / 2, d / 2, 'S', st, ...extra], name: `${STYLE_NAMES[st]} ${name.toLowerCase()}`, colors };
-  const b = document.createElement('button'); b.className = 'btn card'; b.title = `${name} · ${ftIn(w)} × ${ftIn(d)}`;
-  const img = document.createElement('img'); img.alt = ''; const key = st + '|' + kind + '|' + name + '|' + extra.join(',');
-  if (thumbCache.has(key)) img.src = thumbCache.get(key); else thumbQueue.push({ key, spec, img });
-  const lab = document.createElement('span'); lab.innerHTML = `${name}<small>${ftIn(w)} × ${ftIn(d)}</small>`;
-  b.append(img, lab); b.onclick = () => addFromCatalog(spec); gd.appendChild(b);
+  return { title: `${name} · ${ftIn(w)} × ${ftIn(d)}`, key: st + '|' + kind + '|' + name + '|' + extra.join(','), spec, add: () => addFromCatalog(spec) };
 }
-function renderCatBody() {
-  const body = $('catBody'); if (!body) return; body.innerHTML = ''; thumbQueue.length = 0;
+function catItems() {                                                  // what the outer arcs show right now
   const st = catTab, q = catQuery.trim().toLowerCase();
-  if (q) {                                                              // search across every group
-    let hits = 0;
-    for (const [gk, ic, gname, subs] of CAT_GROUPS) for (const sub of subs) {
-      const rows = ((CAT_INDEX.get(gk) || new Map()).get(sub) || []).filter(r => (r[1] + ' ' + sub + ' ' + gname).toLowerCase().includes(q));
-      if (!rows.length) continue; hits += rows.length;
-      const c = document.createElement('div'); c.className = 'crumb'; c.textContent = `${ic} ${gname} › ${sub}`; body.appendChild(c);
-      const gd = document.createElement('div'); gd.className = 'dd'; body.appendChild(gd); for (const r of rows) typeCard(r, st, gd);
+  if (st === 'essentials') return { title: 'Basic pieces (no style)', unit: 'pieces', items: ESSENTIALS.map(c => ({ text: c.name, title: c.name, add: () => addFromCatalog({ kind: c.kind, args: c.args }) })) };
+  if (q) {
+    const rows = [];
+    for (const [gk, , gname, subs] of CAT_GROUPS) for (const sub of subs) for (const r of ((CAT_INDEX.get(gk) || new Map()).get(sub) || []))
+      if ((r[1] + ' ' + sub + ' ' + gname).toLowerCase().includes(q)) rows.push(r);
+    return { title: rows.length ? `Search “${catQuery.trim()}”` : `Nothing matches “${catQuery.trim()}”`, unit: 'found', items: rows.map(r => pieceItem(r, st)) };
+  }
+  const g = CAT_GROUPS.find(x => x[0] === catGroup) || CAT_GROUPS[0];
+  return { title: catSub, unit: 'types', items: ((CAT_INDEX.get(g[0]) || new Map()).get(catSub) || []).map(r => pieceItem(r, st)) };
+}
+function buildHub() {
+  const [L, sv] = wlayer('hubL', 0), R = CW.R, h = CW.hub;
+  sv.appendChild(wsvg('path', { class: 'track', d: wsector(CW.track[0], CW.track[1], 90 * WDEG, 180 * WDEG) }));
+  sv.appendChild(wsvg('path', { class: 'hubbg', d: `M ${R} ${R} L ${R} ${wfx(R - h)} A ${wfx(h)} ${wfx(h)} 0 0 0 ${wfx(R - h)} ${R} Z` }));
+  const hb = (txt, title, r, a, fn, pop) => {
+    const b = document.createElement('button'); b.className = 'hb'; b.textContent = txt; b.title = title; b.setAttribute('aria-label', title);
+    if (pop) b.dataset.pop = pop; const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = fn; L.appendChild(b);
+  };
+  const hr = h - 32;
+  hb('✕', 'Close', 26, 135 * WDEG, () => toggleCatalog(false));
+  hb('🎨', 'Style', hr, 100 * WDEG, () => openPop('style'), 'style');
+  hb('🔍', 'Search all furniture', hr, 135 * WDEG, () => openPop('search'), 'search');
+  hb('⋯', 'Save, share and reset', hr, 170 * WDEG, () => openPop('more'), 'more');
+  return L;
+}
+function buildRooms() {
+  const [L, sv] = wlayer('rooms', 1), list = wheelGroups(), inner = Math.ceil(list.length / 2 - .5);
+  [[CW.ri, list.slice(0, inner)], [CW.ro, list.slice(inner)]].forEach(([[r0, r1], items]) => items.forEach((g, k) => {
+    const step = 90 * WDEG / items.length, a1 = 90 * WDEG + k * step, a2 = a1 + step;
+    const w = wwedge(wsector(r0, r1, a1, a2), WHEEL_COLORS[g[0]] || '#e0b46a', g[1], Math.round(Math.min(21, Math.max(14, (r1 - r0) * .46))),
+      { r: (r0 + r1) / 2, a: (a1 + a2) / 2 }, `${g[2]}, ${g[4]} types`, g[0] === catGroup, () => pickRoom(g, w),
+      on => on ? setCatLabel(g[2], `${g[4]} types`) : setCatLabel(...catLabelBase));
+    sv.appendChild(w);
+  }));
+  return L;
+}
+function buildSubs() {
+  const [L, sv] = wlayer('subs', 2), subs = subsOf(catGroup), base = WHEEL_COLORS[catGroup] || '#e0b46a', [r0, r1] = CW.sb, n = Math.max(1, subs.length);
+  subs.forEach(([sub, rows], k) => {
+    const step = 90 * WDEG / n, a1 = 90 * WDEG + k * step, a2 = a1 + step, pct = [100, 76, 90, 64, 84, 70, 95][k % 7];
+    const w = wwedge(wsector(r0, r1, a1, a2), `color-mix(in srgb, ${base} ${pct}%, #fff)`, SUB_ICONS[sub] || '•', Math.round(Math.min(20, Math.max(13, (r1 - r0) * .44))),
+      { r: (r0 + r1) / 2, a: (a1 + a2) / 2 }, `${sub}, ${rows.length} types`, sub === catSub && !catQuery.trim(), () => pickSub(sub, w),
+      on => on ? setCatLabel(sub, `${rows.length} types`) : setCatLabel(...catLabelBase));
+    sv.appendChild(w);
+  });
+  return L;
+}
+function buildLabel() {
+  const [L, sv] = wlayer('labL', 3), r = CW.lab, [x0, y0] = wpt(r, 180 * WDEG), [x1, y1] = wpt(r, 90 * WDEG);
+  sv.appendChild(wsvg('path', { id: 'catLabelPath', d: `M ${wfx(x0)} ${wfx(y0)} A ${wfx(r)} ${wfx(r)} 0 0 1 ${wfx(x1)} ${wfx(y1)}`, fill: 'none' }));
+  const t = wsvg('text', { class: 'lab' }), tp = wsvg('textPath', { href: '#catLabelPath', startOffset: '50%', 'text-anchor': 'middle', id: 'catLabelText' });
+  t.appendChild(tp); sv.appendChild(t);
+  const pg = (txt, title, a, dir) => {
+    const b = document.createElement('button'); b.className = 'pg'; b.textContent = txt; b.title = title; b.setAttribute('aria-label', title); b.dataset.dir = dir;
+    const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = () => turnPage(dir); L.appendChild(b);
+  };
+  pg('↺', 'Previous pieces', 90 * WDEG + 18 / r, -1); pg('↻', 'More pieces', 180 * WDEG - 18 / r, 1);
+  return L;
+}
+function buildPieces() {
+  const L = document.createElement('div'); L.className = 'wl pieces'; L.style.setProperty('--d', 4); L.style.setProperty('--t', CW.t + 'px');
+  const info = catItems(), items = info.items; thumbQueue.length = 0;
+  const slots = CW.rows.map(r => Math.max(1, Math.floor((r * Math.PI / 2 - 12) / (CW.t + 8))));
+  const per = slots.reduce((x, y) => x + y, 0); catPages = Math.max(1, Math.ceil(items.length / per)); catPage = Math.min(catPage, catPages - 1);
+  const pg = items.slice(catPage * per, catPage * per + per);
+  let counts = slots.slice();
+  if (pg.length < per) {                                               // a short page spreads evenly over the rows
+    counts = slots.map(n => Math.round(pg.length * n / per));
+    let diff = pg.length - counts.reduce((x, y) => x + y, 0);
+    for (let i = counts.length - 1; diff; i = (i + counts.length - 1) % counts.length) {
+      if (diff > 0 && counts[i] < slots[i]) { counts[i]++; diff--; } else if (diff < 0 && counts[i] > 0) { counts[i]--; diff++; }
     }
-    if (!hits) { const c = document.createElement('div'); c.className = 'crumb'; c.textContent = 'Nothing matches — try another word'; body.appendChild(c); }
-    setTimeout(pumpThumbs, 30); return;
   }
-  const grp = CAT_GROUPS.find(g => g[0] === catGroup) || CAT_GROUPS[0], subs = CAT_INDEX.get(grp[0]) || new Map();
-  for (const sub of grp[3]) {
-    const rows = subs.get(sub) || []; if (!rows.length) continue;
-    const open = openSubs.has(sub), head = document.createElement('button'); head.className = 'btn cathead' + (open ? ' on' : '');
-    head.innerHTML = `<span class="ic">${SUB_ICONS[sub] || '•'}</span><span class="nm">${sub}</span><span class="ct">${rows.length} types</span><span class="ar">${open ? '▴' : '▾'}</span>`;
-    head.onclick = () => { if (open) openSubs.delete(sub); else openSubs.add(sub); renderCatBody(); };
-    body.appendChild(head); if (!open) continue;
-    const gd = document.createElement('div'); gd.className = 'dd'; body.appendChild(gd); for (const r of rows) typeCard(r, st, gd);
-  }
-  setTimeout(pumpThumbs, 30);
+  let idx = 0;
+  CW.rows.forEach((r, ri) => {
+    const n = counts[ri], m = 6 / r, a0 = 90 * WDEG + m, a1 = 180 * WDEG - m;
+    for (let k = 0; k < n; k++) {
+      const it = pg[idx++], a = a0 + (a1 - a0) * (k + .5) / n, [x, y] = wpt(r, a), b = document.createElement('button');
+      b.className = 'chip' + (it.spec ? '' : ' txt'); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.title = it.title; b.setAttribute('aria-label', 'Add ' + it.title);
+      if (it.spec) {
+        const img = document.createElement('img'); img.alt = ''; img.onload = () => img.classList.add('ok');
+        if (thumbCache.has(it.key)) img.src = thumbCache.get(it.key); else thumbQueue.push({ key: it.key, spec: it.spec, img });
+        b.appendChild(img);
+      } else b.textContent = it.text;
+      b.onclick = it.add; b.onmouseenter = b.onfocus = () => setCatLabel(it.title); b.onmouseleave = b.onblur = () => setCatLabel(...catLabelBase);
+      L.appendChild(b);
+    }
+  });
+  catLabelBase = [info.title, catPages > 1 ? `${items.length} ${info.unit} · ${catPage + 1}/${catPages}` : `${items.length} ${info.unit}`];
+  return L;
 }
-function renderCatalog() {
-  $('catTabs').innerHTML = '';
-  for (const t of TABS) { const b = document.createElement('button'); b.className = 'btn' + (t.key === catTab ? ' on' : ''); b.textContent = t.label; b.onclick = () => { catTab = t.key; renderCatalog(); }; $('catTabs').appendChild(b); }
-  const grid = $('catGrid'); grid.innerHTML = '';
-  if (catTab === 'essentials') { const h = document.createElement('div'); h.className = 'cat'; h.textContent = 'Kitchen, bath & basics'; const gd = document.createElement('div'); gd.className = 'grid'; grid.append(h, gd); for (const c of ESSENTIALS) gd.appendChild(catBtn(c.name, null, () => addFromCatalog({ kind: c.kind, args: c.args }))); return; }
-  const top = document.createElement('div');
-  const srch = document.createElement('input'); srch.id = 'catSearch'; srch.type = 'search'; srch.placeholder = '🔍 Search all furniture (e.g. sofa, curtain, AC)'; srch.value = catQuery;
-  srch.oninput = () => { catQuery = srch.value; $('catGroups').style.display = catQuery.trim() ? 'none' : ''; renderCatBody(); };
-  const groups = document.createElement('div'); groups.id = 'catGroups'; if (catQuery.trim()) groups.style.display = 'none';
-  for (const [gk, ic, gname, subs] of CAT_GROUPS) {
-    const n = [...(CAT_INDEX.get(gk) || new Map()).values()].reduce((t, r) => t + r.length, 0); if (!n) continue;
-    const b = document.createElement('button'); b.className = 'btn' + (gk === catGroup ? ' on' : ''); b.title = `${gname} · ${n} types`;
-    b.innerHTML = `<b>${ic}</b>${gname}`;
-    b.onclick = () => { catGroup = gk; openSubs = new Set([subs.find(x => (CAT_INDEX.get(gk) || new Map()).has(x))]); renderCatalog(); };
-    groups.appendChild(b);
-  }
-  const body = document.createElement('div'); body.id = 'catBody';
-  top.append(srch, groups); grid.append(top, body);
-  renderCatBody();
+function afterPieces() {
+  setCatLabel(...catLabelBase);
+  ed.catalog.querySelectorAll('.pg').forEach(b => { b.style.display = catPages > 1 ? '' : 'none'; });
+  ed.catalog.classList.toggle('dim', catTab === 'essentials' || !!catQuery.trim());
+  ed.catalog.querySelectorAll('.hb[data-pop]').forEach(b => b.classList.toggle('on', b.dataset.pop === catPop || (b.dataset.pop === 'search' && !!catQuery.trim())));
+  kickThumbs();
 }
-renderCatalog();
+function swingIn(el, deg, ms = 260) { if (!REDUCED_MOTION && el.animate) el.animate([{ transform: `rotate(${deg}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
+function swapPieces(dir) {
+  const old = $('wheelBox').querySelector('.pieces'), neu = buildPieces();
+  if (old) old.replaceWith(neu); else $('wheelBox').appendChild(neu);
+  if (dir) swingIn(neu, -dir * 14);
+  afterPieces();
+}
+function turnPage(dir) { if (catPages < 2) return; catPage = (catPage + dir + catPages) % catPages; swapPieces(dir); }
+function pickRoom(g, w) {
+  if (catTab === 'essentials') catTab = 'modern';
+  catGroup = g[0]; catSub = (subsOf(g[0])[0] || [''])[0]; catPage = 0;
+  if (catQuery) { catQuery = ''; $('catSearch').value = ''; }
+  w.closest('svg').querySelectorAll('.wedge').forEach(e => e.classList.toggle('on', e === w));
+  const old = $('wheelBox').querySelector('.subs'), neu = buildSubs(); old.replaceWith(neu); swingIn(neu, 22, 300);
+  renderStylePop(); swapPieces(1);
+}
+function pickSub(sub, w) {
+  if (catQuery) { catQuery = ''; $('catSearch').value = ''; }
+  catSub = sub; catPage = 0; w.closest('svg').querySelectorAll('.wedge').forEach(e => e.classList.toggle('on', e === w)); swapPieces(1);
+}
+function renderStylePop() {
+  const box = $('catStyle'); box.innerHTML = '';
+  for (const t of TABS) {
+    const b = document.createElement('button'); b.className = 'btn' + (t.key === catTab ? ' on' : ''); b.textContent = t.label;
+    b.onclick = () => { catTab = t.key; catPage = 0; openPop('style'); renderCatalog(); }; box.appendChild(b);
+  }
+}
+function openPop(name) {
+  catPop = catPop === name ? '' : name;
+  for (const [k, id] of [['style', 'catStyle'], ['search', 'catFind'], ['more', 'catMore']]) $(id).classList.toggle('on', catPop === k);
+  ed.catalog.querySelectorAll('.hb[data-pop]').forEach(b => b.classList.toggle('on', b.dataset.pop === catPop || (b.dataset.pop === 'search' && !!catQuery.trim())));
+  if (catPop === 'search') setTimeout(() => $('catSearch').focus(), 30);
+}
+function renderCatalog() {                                             // (re)builds the whole wheel at the current size
+  Object.assign(CW, wheelGeom());
+  const el = ed.catalog; el.style.setProperty('--R', CW.R + 'px'); el.style.setProperty('--catB', CW.catB + 'px');
+  if (!subsOf(catGroup).some(x => x[0] === catSub)) catSub = (subsOf(catGroup)[0] || [''])[0];
+  const box = $('wheelBox'); box.innerHTML = '';
+  box.append(buildHub(), buildRooms(), buildSubs(), buildLabel(), buildPieces());
+  renderStylePop(); afterPieces();
+}
+$('catSearch').oninput = () => { clearTimeout(catFindT); catFindT = setTimeout(() => { catQuery = $('catSearch').value; catPage = 0; swapPieces(0); }, 140); };
+(function prewarmThumbs() {                                           // draw the first pictures in idle time after load, so the first open is smooth
+  if (VIEW_ONLY) return;
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 40));
+  setTimeout(() => {
+    const jobs = catItems().items.filter(it => it.spec && !thumbCache.has(it.key));
+    const step = () => { if (thumbsHeld || ed.catalog.style.display === 'block') return; const it = jobs.shift(); if (!it) return;
+      if (!thumbCache.has(it.key)) { try { thumbCache.set(it.key, thumbOf(it.spec)); } catch (e) { thumbCache.set(it.key, ''); } } idle(step, { timeout: 600 }); };
+    idle(step, { timeout: 600 });
+  }, 2500);
+})();
+ed.catalog.addEventListener('wheel', e => {                            // mouse wheel turns the dial
+  if (e.target.closest('.cpop')) return; e.preventDefault();
+  const now = performance.now(); if (Math.abs(e.deltaY) < 4 || now - catWheelT < 320) return; catWheelT = now; turnPage(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
 
 /* colour panel */
 const PALETTE = {
@@ -5589,7 +5824,7 @@ function downloadBlob(blob, name) { const a = document.createElement('a'); a.hre
 $('saveFile').onclick = () => {
   const json = JSON.stringify(layoutObj(lastChange || Date.now())).replace(/</g, '\\u003c');
   const re = new RegExp('(<script id="embeddedLayout" type="application/json">)[\\s\\S]*?(</' + 'script>)');
-  downloadBlob(new Blob([PRISTINE.replace(re, (m, a, b) => a + json + b)], { type: 'text/html' }), 'Sai-Nirvana_C-2402_3D.html');
+  downloadBlob(new Blob([PRISTINE.replace(re, (m, a, b) => a + json + b)], { type: 'text/html' }), 'Griharambha_3D_plan_3D.html');
 };
 $('clientCopy').onclick = () => {
   const json = JSON.stringify(layoutObj(lastChange || Date.now())).replace(/</g, '\\u003c');
@@ -5729,7 +5964,7 @@ function startVideo() {
     if (r && r.save && r.chunks.length) {
       const mp4 = r.type.startsWith('video/mp4'), blob = new Blob(r.chunks, { type: mp4 ? 'video/mp4' : 'video/webm' });
       window.__lastVideo = { size: blob.size, type: blob.type, secs: (performance.now() - r.t0) / 1000, w: r.W, h: r.H, blob };
-      downloadBlob(blob, `Sai-Nirvana_C-2402_tour_${r.H}p.${mp4 ? 'mp4' : 'webm'}`);
+      downloadBlob(blob, `Griharambha_3D_plan_tour_${r.H}p.${mp4 ? 'mp4' : 'webm'}`);
       $('vidMsg').textContent = `✓ Saved ${(blob.size / 1048576).toFixed(1)} MB ${mp4 ? 'MP4' : 'WebM'} to your Downloads`;
     } else $('vidMsg').textContent = '';
     openVideo(!!(r && r.save)); if (r && r.save) $('vidMsg').style.display = 'block';
@@ -5796,6 +6031,7 @@ function resize() {
   const bh = $('bar').getBoundingClientRect().height;          // keep hints and the move pad above the toolbar
   $('hint').style.bottom = $('help').style.bottom = (bh + 20) + 'px';
   $('pad').style.bottom = (bh + 24) + 'px'; $('tourBar').style.bottom = (bh + 20) + 'px';
+  if (ed.catalog.style.display === 'block') renderCatalog();
 }
 addEventListener('resize', resize); resize();
 
