@@ -38,8 +38,9 @@ window.GR_CONFIG = {
   },
   poolCap: 250,          // largest pool on any plan (used for subscriptions saved before per-plan caps)
   cancelNoticeHours: 48, // cancel auto-renewal at least this long before the plan ends (readme rule 31)
-  // Who makes the 3D plans (Read me rule 26). "studio": a scheduled Claude task on the studio laptop, every 30 minutes
-  // in these hours, at no API cost. "cloud": the Firebase cloud function (needs a paid Claude API key).
+  // Who makes the 3D plans (Read me rule 26). "studio": the studio laptop's engine (a watcher that starts Claude within
+  // about a minute, plus a 30-minute backup run 8 am to 11 pm), at no API cost. "cloud": the Firebase cloud function
+  // (needs a paid Claude API key).
   engine: { mode: "studio", every: 30, hours: "8 am to 11 pm" },
   graceMonths: 1,        // renew within this long after the plan ends, or the pool is lost
   keepYears: 3,          // delivered models are saved this long after the plan ends

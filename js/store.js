@@ -1,4 +1,4 @@
-import { capOf, topUp } from "./pool.js?v=202612301218";
+import { capOf, topUp } from "./pool.js?v=202612301602";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
@@ -21,8 +21,9 @@ async function makeStore(cfg) {
 }
 
 function mapUser(u) {
-  return u && { uid: u.uid, email: u.email || "", name: u.displayName || "", verified: !!u.emailVerified };
+  return u && { uid: u.uid, email: u.email || "", name: u.displayName || "", verified: !!u.emailVerified, provider: providerOf(u) };
 }
+const providerOf = u => { const p = ((u.providerData || [])[0] || {}).providerId || ""; return p === "google.com" ? "google" : p === "password" ? "password" : "other"; };
 
 /* ---------------- Firebase ---------------- */
 async function firebaseStore(cfg) {
@@ -36,9 +37,22 @@ async function firebaseStore(cfg) {
   const costsFix = cs => cs.map(c => ({ ...c, at: toDate(c.at) }));
   const fixSub = s => { if (s) { s.until = toDate(s.until); s.schedule = (s.schedule || []).map(g => ({ at: toDate(g.at), n: g.n })); } return s; };
 
+  // Read me rule 38: every account is saved the moment it signs in (Google or email), before KYC.
+  // Once per browser session; the studio engine also copies all sign-ins from Firebase, in case this fails.
+  async function seen(u) {
+    const k = "grSeen_" + u.uid;
+    try {
+      if (sessionStorage.getItem(k)) return;
+      const ref = d("accounts", u.uid), info = { uid: u.uid, email: u.email || "", name: (u.displayName || "").slice(0, 120),
+        provider: providerOf(u), verified: !!u.emailVerified, lastSeen: now() };
+      if ((await F.getDoc(ref)).exists()) await F.updateDoc(ref, info); else await F.setDoc(ref, { ...info, created: now() });
+      sessionStorage.setItem(k, "1");
+    } catch (e) { console.warn("account not saved", e); }
+  }
+
   return {
     mode: "live",
-    onUser: cb => A.onAuthStateChanged(auth, u => cb(mapUser(u))),
+    onUser: cb => A.onAuthStateChanged(auth, u => { if (u) seen(u); cb(mapUser(u)); }),
     google: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
     async signUp(name, email, pw) {
       const c = await A.createUserWithEmailAndPassword(auth, email, pw);
@@ -102,14 +116,16 @@ async function firebaseStore(cfg) {
 
     /* admin */
     async adminLoad() {
-      const [users, requests, subs, payments, pools, costs, renewals] = await Promise.all(
-        ["users", "requests", "subscriptions", "payments", "pools", "costs", "renewals"].map(c => all(F.collection(db, c))));
+      const [users, requests, subs, payments, pools, costs, renewals, accounts] = await Promise.all(
+        ["users", "requests", "subscriptions", "payments", "pools", "costs", "renewals", "accounts"].map(c =>
+          all(F.collection(db, c)).catch(e => { if (c !== "accounts") throw e; console.warn("accounts list not readable yet", e); return []; })));
+      accounts.forEach(a => { a.created = toDate(a.created || a.authCreated); a.lastSeen = toDate([a.lastSeen, a.lastSignIn].filter(Boolean).map(toDate).sort((x, y) => y - x)[0]); });
       renewals.forEach(r => { r.at = toDate(r.at); r.until = toDate(r.until); });
       requests.forEach(r => r.created = toDate(r.created));
       payments.forEach(p => p.created = toDate(p.created));
       users.forEach(u => u.created = toDate(u.created));
       subs.forEach(fixSub);
-      return { users, requests, subs, payments, pools, costs: costsFix(costs), renewals };
+      return { users, requests, subs, payments, pools, costs: costsFix(costs), renewals, accounts };
     },
     // r comes from renewal() in pool.js
     async activate(uid, r, paymentId) {
@@ -201,8 +217,8 @@ function previewStore(cfg) {
   const verifiedUser = () => { const u = cur(); if (!u || !u.verified) fail("permission-denied"); return u; };
   const login = (db, email, name, verified) => {
     let acc = Object.values(db.accounts).find(a => a.user.email === email);
-    if (!acc) { const uid = "p_" + id(); acc = db.accounts[uid] = { pw: "", user: { uid, email, name, verified } }; }
-    db.me = acc.user.uid; save(db); emit();
+    if (!acc) { const uid = "p_" + id(); acc = db.accounts[uid] = { pw: "", user: { uid, email, name, verified, provider: "google" }, created: Date.now() }; }
+    acc.lastSeen = Date.now(); db.me = acc.user.uid; save(db); emit();
   };
   const revive = o => o && JSON.parse(JSON.stringify(o), (k, v) => (k === "until" || k === "created" || k === "at") && v ? new Date(v) : v);
 
@@ -213,12 +229,12 @@ function previewStore(cfg) {
     async signUp(name, email, pw) {
       const db = load();
       if (Object.values(db.accounts).some(a => a.user.email === email)) fail("auth/email-already-in-use");
-      const uid = "p_" + id(); db.accounts[uid] = { pw, user: { uid, email, name, verified: false } }; db.me = uid; save(db); emit();
+      const uid = "p_" + id(); db.accounts[uid] = { pw, user: { uid, email, name, verified: false, provider: "password" }, created: Date.now(), lastSeen: Date.now() }; db.me = uid; save(db); emit();
     },
     async signIn(email, pw) {
       const db = load(), acc = Object.values(db.accounts).find(a => a.user.email === email);
       if (!acc || acc.pw !== pw) fail("auth/invalid-credential");
-      db.me = acc.user.uid; save(db); emit();
+      acc.lastSeen = Date.now(); db.me = acc.user.uid; save(db); emit();
     },
     async resendVerify() {},
     async refresh() { const db = load(); db.accounts[db.me].user.verified = true; save(db); emit(); return cur(); }, // simulates clicking the email link
@@ -285,7 +301,8 @@ function previewStore(cfg) {
     async adminLoad() {
       const u = verifiedUser(); if (!cfg.adminEmails.includes(u.email)) fail("permission-denied");
       const db = load(), list = (o, f) => Object.entries(o).map(([k, v]) => ({ id: k, ...revive(v) })).filter(f || (() => true));
-      return { users: list(db.users), requests: list(db.requests), subs: list(db.subs), payments: list(db.payments), pools: list(db.pools), costs: list(db.costs || {}), renewals: list(db.renewals || {}) };
+      const accounts = Object.values(db.accounts).map(a => ({ id: a.user.uid, ...a.user, created: a.created ? new Date(a.created) : null, lastSeen: a.lastSeen ? new Date(a.lastSeen) : null }));
+      return { users: list(db.users), requests: list(db.requests), subs: list(db.subs), payments: list(db.payments), pools: list(db.pools), costs: list(db.costs || {}), renewals: list(db.renewals || {}), accounts };
     },
     async activate(uid, r, paymentId) {
       const db = load();

@@ -1,8 +1,8 @@
 /* Shared styles for plan.html, admin.html and the policy pages (matches index.html) */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#17110d);--ink:light-dark(#2b1f18,#f3ebe4);--soft:light-dark(#6d5d52,#c3b3a6);
---wal:#2e211a;--wal2:#3d2c22;--on:#f6eee7;--acc:light-dark(#c9573b,#f08a6c);--acc2:#f08a6c;
---line:light-dark(#e9e1da,#3a2d24);--card:light-dark(#f7f2ee,#221912);--ok:light-dark(#2f7d4f,#7fd3a0);--warn:light-dark(#9a5b00,#f0b45a)}
+--wal:#2e211a;--wal2:#3d2c22;--on:#f6eee7;--acc:light-dark(#b95035,#f08a6c);--acc2:#f08a6c;
+--line:light-dark(#e9e1da,#3a2d24);--card:light-dark(#f7f2ee,#221912);--ok:light-dark(#2f7d4f,#7fd3a0);--onacc:light-dark(#fff,#1f1611);--warn:light-dark(#9a5b00,#f0b45a)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
@@ -17,7 +17,7 @@ a{color:inherit}
 .narrow{max-width:760px;margin:0 auto}
 .dev{font-family:"Tiro Devanagari Marathi",serif}
 .sub{color:var(--soft)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:999px;font:700 15px Mulish,sans-serif;text-decoration:none;border:0;cursor:pointer;background:var(--acc);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:999px;font:700 15px Mulish,sans-serif;text-decoration:none;border:0;cursor:pointer;background:var(--acc);color:var(--onacc)}
 .btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 .btn.small{min-height:40px;padding:0 16px;font-size:14px}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
@@ -35,11 +35,11 @@ nav .wrap{display:flex;align-items:center;gap:16px;min-height:68px;padding-inlin
 .hero2{background:var(--wal);color:var(--on)}
 .hero2 .dev{color:#ffc7b5;font-size:clamp(24px,3vw,34px);margin-bottom:4px}
 .hero2 p{color:#e6d7cb;font-size:clamp(17px,1.5vw,19px)}
-.pill{display:inline-block;background:var(--acc);color:#fff;font-weight:700;font-size:13.5px;letter-spacing:.02em;padding:6px 14px;border-radius:999px;margin-bottom:14px}
+.pill{display:inline-block;background:var(--acc);color:var(--onacc);font-weight:700;font-size:13.5px;letter-spacing:.02em;padding:6px 14px;border-radius:999px;margin-bottom:14px}
 
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;margin-top:28px;counter-reset:h}
 .how div{background:var(--card);border-radius:18px;padding:22px;position:relative}
-.how div::before{counter-increment:h;content:counter(h);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;margin-bottom:12px}
+.how div::before{counter-increment:h;content:counter(h);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--onacc);font-weight:700;margin-bottom:12px}
 .how b{display:block;font-size:17px;margin-bottom:4px}.how span{color:var(--soft);font-size:15px}
 
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin-top:28px;align-items:stretch}
@@ -107,17 +107,17 @@ dialog img{max-height:76vh;width:auto;margin:0 auto 12px;border-radius:8px}
 .journey li{flex:1 1 150px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg);font-weight:600;font-size:14px;color:var(--soft)}
 .journey b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13px;flex:none}
 .journey li.on{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--acc)}
-.journey li.on b{background:var(--acc);color:#fff}
-.journey li.done b{background:var(--ok);color:#fff}
+.journey li.on b{background:var(--acc);color:var(--onacc)}
+.journey li.done b{background:var(--ok);color:var(--onacc)}
 /* admin dashboard */
 .dh{font:400 24px Marcellus,serif;margin:26px 0 10px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .tile .tl{font-size:14px;color:var(--soft);font-weight:600}
 .tile b{font:600 30px Mulish,system-ui,sans-serif;color:var(--ink);line-height:1.1}
 .tile .ts{font-size:13px;color:var(--soft)}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .card h3{margin:0 0 12px;font-size:16px}
 .fun{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr auto auto;gap:10px;align-items:center;margin:10px 0;font-size:14px}
 .fun .fbar{height:20px;background:transparent;border-bottom:1px solid var(--line)}
@@ -131,7 +131,7 @@ dialog img{max-height:76vh;width:auto;margin:0 auto 12px;border-radius:8px}
 .card details{margin-top:30px}
 .flabel{font-weight:700}
 .linkish{background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
-.btn.go[disabled]{background:#cfc6bd;color:#fff;opacity:1}
+.btn.go[disabled]{background:var(--line);color:var(--soft);opacity:1}
 .btn.go.ready{box-shadow:0 0 0 4px rgba(196,85,58,.22);animation:goPulse 1.6s ease-in-out 3}
 @keyframes goPulse{50%{box-shadow:0 0 0 9px rgba(196,85,58,.12)}}
 @media (prefers-reduced-motion:reduce){.btn.go.ready{animation:none}}
@@ -147,3 +147,6 @@ dialog img{max-height:76vh;width:auto;margin:0 auto 12px;border-radius:8px}
 .ready iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media (max-width:600px){.ready .preview{aspect-ratio:3/4}}
 .journey li.locked{opacity:.6;cursor:not-allowed;user-select:none}
+/* signed-in accounts (Read me rule 38) */
+.tile.hi{box-shadow:inset 0 0 0 1.5px var(--acc)}
+tr.nokyc td{background:color-mix(in srgb,var(--warn) 7%,transparent)}

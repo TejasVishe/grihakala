@@ -1,5 +1,5 @@
-import { createStore, cleanPhone } from "./store.js?v=202612301218";
-import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202612301218";
+import { createStore, cleanPhone } from "./store.js?v=202612301602";
+import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202612301602";
 
 const C = window.GR_CONFIG, root = document.getElementById("admin"), $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,6 +33,17 @@ const subOf = uid => D.subs.find(s => s.id === uid) || null;
 const poolOf = uid => D.pools.find(p => p.id === uid) || null;
 const renOf = uid => (D.renewals || []).find(r => r.id === uid) || null;
 const reqsOf = uid => D.requests.filter(r => r.uid === uid && r.status !== "deleted");
+const isStudio = a => C.adminEmails.includes(String(a.email || "").toLowerCase());
+const fmtT = d => d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const HOW = { google: "Google", password: "Email and password", other: "Other" };
+// Read me rule 38: everyone who has signed in, with or without KYC (the studio account itself is left out)
+function people() {
+  const acc = Object.fromEntries((D.accounts || []).map(a => [a.id, a])), ids = new Set([...Object.keys(acc), ...D.users.map(u => u.id)]);
+  const kyc = Object.fromEntries(D.users.map(u => [u.id, u]));
+  return [...ids].map(id => ({ id, a: acc[id] || null, u: kyc[id] || null }))
+    .filter(p => !isStudio(p.u || p.a))
+    .sort((x, y) => !!x.u - !!y.u || (new Date((y.a || {}).lastSeen || (y.u || {}).created || 0) - new Date((x.a || {}).lastSeen || (x.u || {}).created || 0)));
+}
 
 async function refresh() {
   try { D = await store.adminLoad(); draw(); }
@@ -64,7 +75,8 @@ const tile = (label, value, sub = "") => `<div class="tile"><span class="tl">${l
 
 function stats() {
   const now = new Date(), mStart = new Date(now.getFullYear(), now.getMonth(), 1), wk = new Date(now - 7 * 864e5);
-  const users = D.users, reqs = D.requests.filter(r => r.status !== "deleted");
+  const users = D.users, reqs = D.requests.filter(r => r.status !== "deleted"), ppl = people();
+  const signedWeek = ppl.filter(p => p.a && p.a.created && new Date(p.a.created) >= wk).length;
   const done = reqs.filter(r => r.status === "delivered" && !r.refunded);
   const demos = reqs.filter(r => r.kind === "demo");
   const subs = D.subs.map(s => ({ s, st: poolStatus(s, poolOf(s.id), C) }));
@@ -76,6 +88,7 @@ function stats() {
   const soon = new Date(+now + 7 * 864e5);
   const leads = users.map(u => ({ u, k: interest(u) })).filter(x => x.k).sort((a, b) => "hot warm likely".indexOf(a.k) - "hot warm likely".indexOf(b.k) || (new Date(b.u.created || 0) - new Date(a.u.created || 0)));
   return {
+    signed: ppl.length, noKyc: ppl.filter(p => !p.u).length, signedWeek,
     users: users.length, newMonth: users.filter(u => u.created && new Date(u.created) >= mStart).length, newWeek: users.filter(u => u.created && new Date(u.created) >= wk).length,
     demos: demos.length, demosDone: demos.filter(r => r.status === "delivered" && !r.refunded).length,
     plansDone: done.length, usersWithPlan: new Set(done.map(r => r.uid)).size,
@@ -96,11 +109,12 @@ function stats() {
 function dashboard() {
   const S = stats(), inr = usd => "₹" + n(Math.round(usd * (C.usdToInr || 86)));
   const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
-  const funnel = [["Registered (KYC done)", S.users], ["Asked for the free demo", S.demos], ["Got their free 3D plan", S.demosDone], ["Bought a plan", S.everPaid]];
+  const funnel = [["Signed in (Google or email)", S.signed], ["Registered (KYC done)", S.users], ["Asked for the free demo", S.demos], ["Got their free 3D plan", S.demosDone], ["Bought a plan", S.everPaid]];
   const fmax = Math.max(1, ...funnel.map(f => f[1])), cmax = Math.max(1, ...S.months.map(m => m.v));
   const users = Object.fromEntries(D.users.map(u => [u.id, u]));
   return `
   <h2 class="dh">Customers</h2><div class="tiles">
+   ${tile("Signed-in accounts", n(S.signed), `${n(S.noKyc)} haven't done KYC yet · +${n(S.signedWeek)} in 7 days`)}
    ${tile("Registered customers", n(S.users), `+${n(S.newMonth)} this month · +${n(S.newWeek)} in 7 days`)}
    ${tile("Customers with a 3D plan", n(S.usersWithPlan), `${n(S.plansDone)} plans delivered in all`)}
    ${tile("Free demos asked for", n(S.demos), `${n(S.demosDone)} delivered`)}
@@ -126,7 +140,7 @@ function dashboard() {
    ${tile("Average cost per plan", S.plansDone ? inr(S.usd / S.plansDone) : "–", "Claude cost ÷ plans delivered")}</div>
   <div class="dgrid">
    <section class="card"><h3>From sign-up to paid plan</h3>
-    ${funnel.map(([l, v]) => `<div class="fun" title="${esc(l)}: ${n(v)} (${pct(v, S.users)} of registered)"><span>${esc(l)}</span><div class="fbar"><i style="width:${v / fmax * 100}%"></i></div><b>${n(v)}</b><small>${pct(v, S.users)}</small></div>`).join("")}</section>
+    ${funnel.map(([l, v]) => `<div class="fun" title="${esc(l)}: ${n(v)} (${pct(v, S.signed)} of signed-in accounts)"><span>${esc(l)}</span><div class="fbar"><i style="width:${v / fmax * 100}%"></i></div><b>${n(v)}</b><small>${pct(v, S.signed)}</small></div>`).join("")}</section>
    <section class="card"><h3>New customers by month</h3>
     <div class="cols" role="img" aria-label="New customers by month: ${S.months.map(m => `${m.label} ${m.v}`).join(", ")}">${S.months.map(m => `<div class="col" title="${m.label}: ${m.v} new customers"><b>${m.v}</b><i style="height:${m.v / cmax * 100}%"></i><span>${m.label}</span></div>`).join("")}</div>
     <details><summary class="sub">Show as a table</summary><table><tbody>${S.months.map(m => `<tr><td>${m.d.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</td><td>${m.v}</td></tr>`).join("")}</tbody></table></details></section>
@@ -172,14 +186,14 @@ function engineCell(r) {
 }
 
 function draw() {
-  const users = Object.fromEntries(D.users.map(u => [u.id, u]));
-  const who = uid => { const u = users[uid] || {}; return `<b>${esc(u.name || "Unknown")}</b><br><span class="sub">${esc(u.phone || "")} · ${esc(u.email || "")}</span>`; };
+  const users = Object.fromEntries(D.users.map(u => [u.id, u])), accs = Object.fromEntries((D.accounts || []).map(a => [a.id, a]));
+  const who = uid => { const u = users[uid] || accs[uid] || {}; return `<b>${esc(u.name || u.email || "Unknown")}</b><br><span class="sub">${[u.phone, u.email].filter(Boolean).map(esc).join(" · ")}</span>`; };
   const waLink = uid => { const u = users[uid]; return u && u.phone ? `<a href="https://wa.me/91${u.phone}" target="_blank" rel="noopener">WhatsApp</a>` : ""; };
   const reqs = D.requests.filter(r => r.status !== "deleted").sort((a, b) => (a.status === "delivered") - (b.status === "delivered") || (b.created || 0) - (a.created || 0));
   const pays = [...D.payments].sort((a, b) => (a.status === "done") - (b.status === "done") || (b.created || 0) - (a.created || 0));
   const due = D.users.map(u => ({ u, keep: keepUntil(subOf(u.id), reqsOf(u.id), C), reqs: reqsOf(u.id) }))
     .filter(x => x.keep && x.keep < new Date() && x.reqs.length && !(subOf(x.u.id) && poolStatus(subOf(x.u.id), null, C).state === "active"));
-  const counts = { requests: reqs.filter(r => r.status !== "delivered").length, payments: pays.filter(p => p.status !== "done").length, customers: D.users.length, saved: due.length };
+  const counts = { requests: reqs.filter(r => r.status !== "delivered").length, payments: pays.filter(p => p.status !== "done").length, customers: people().length, saved: due.length };
 
   let body = "";
   if (tab === "dashboard") body = dashboard();
@@ -200,12 +214,18 @@ function draw() {
     <tr><td>${who(x.u.id)}</td><td>${fmt(x.keep)}</td><td>${x.reqs.length} model${x.reqs.length === 1 ? "" : "s"}</td>
     <td><button class="btn small ghost" data-purge="${esc(x.u.id)}" type="button">Delete saved models</button></td></tr>`).join("")}</tbody></table></div>` : "<p>Nothing is due for deletion.</p>");
 
-  if (tab === "customers") body = (adding ? addForm() : `<div class="row" style="margin-bottom:12px"><button class="btn small" type="button" id="addOpen">+ Add customer</button></div>`) + (D.users.length ? `<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Home</th><th>Preferences</th><th>Plan</th></tr></thead><tbody>${D.users.map(u => { const s = subOf(u.id); return `
-    <tr><td>${who(u.id)}<br><span class="sub">${esc(u.city)} ${esc(u.pin)}</span><br>${waLink(u.id)}</td>
+  const signedLine = a => a ? `<br><span class="sub">Signed in with ${esc(HOW[a.provider] || "Google or email")}${a.created ? " · first " + fmtT(a.created) : ""}${a.lastSeen ? " · last " + fmtT(a.lastSeen) : ""}${a.verified === false ? " · email not verified yet" : ""}</span>` : "";
+  const ppl = people(), noKyc = ppl.filter(p => !p.u);
+  if (tab === "customers") body = (adding ? addForm() : `<div class="row" style="margin-bottom:12px"><button class="btn small" type="button" id="addOpen">+ Add customer</button></div>`)
+    + `<p class="sub">Everyone who has signed in to the website. People without KYC come first, then the most recent. ${noKyc.length ? `${noKyc.length} of them signed in but haven't done KYC yet (shaded rows).` : "Everyone here has done KYC."}</p>`
+    + (ppl.length ? `<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Home</th><th>Preferences</th><th>Plan</th></tr></thead><tbody>${ppl.map(({ id, a, u }) => { if (!u) return `
+    <tr class="nokyc"><td>${who(id)}${signedLine(a)}</td><td colspan="2"><span class="badge new">Signed in, KYC not done</span><br><span class="sub">They haven't filled in their home details yet.${a && a.email ? ` <a href="mailto:${esc(a.email)}">Email them</a>` : ""}</span></td><td>${planCell(id)}</td></tr>`;
+    return `
+    <tr><td>${who(u.id)}${signedLine(a)}<br><span class="sub">${esc(u.city)} ${esc(u.pin)}</span><br>${waLink(u.id)}</td>
     <td>${esc(u.bhk)} · ${esc(u.area)} sq ft<br><span class="sub">${esc(u.possession)}${u.possessionBy ? " · " + esc(u.possessionBy) : ""}<br>${esc(u.purpose)}${u.society ? " · " + esc(u.society) : ""}</span></td>
     <td><span class="sub">${esc((u.rooms || []).join(", "))}<br>${esc(u.style)} · ${esc(u.budget)} · Vastu: ${esc(u.vastu || "-")}${u.wantsStudio ? "<br>Full interior: " + esc(u.wantsStudio) : ""}${u.source ? "<br>Heard via " + esc(u.source) : ""}${u.updates ? "<br>Wants WhatsApp updates" : ""}</span></td>
     <td>${planCell(u.id)}
-     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="monthly" type="button">+1 month</button><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="yearly" type="button">+1 year</button></div></td></tr>`; }).join("")}</tbody></table></div>` : "<p>No customers yet.</p>");
+     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="monthly" type="button">+1 month</button><button class="btn small ghost" data-activate="${esc(u.id)}" data-plan="yearly" type="button">+1 year</button></div></td></tr>`; }).join("")}</tbody></table></div>` : "<p>No one has signed in yet.</p>");
 
   root.innerHTML = `${store.mode === "preview" ? `<div class="msg warn"><b>Preview mode:</b> showing test data saved in this browser only.</div>` : ""}
    <h1 style="font-size:36px">Studio admin</h1>${note ? `<div class="msg ok">${esc(note)}</div>` : ""}

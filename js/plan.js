@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612301218";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612301218";
-import { uploadField, wireUpload } from "./upload.js?v=202612301218";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612301602";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612301602";
+import { uploadField, wireUpload } from "./upload.js?v=202612301602";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -290,7 +290,10 @@ function startLive(el) {
     shown = Math.max(shown, shown + (target - shown) * 0.05);           // glide, never jump or go back
     if (STUDIO && queued) {          // waiting for the studio engine's next round (Read me rule 26)
       shown = Math.max(shown, 4);
-      paint("Your sketch is in our studio queue", shown, `<p class="sub lv-note">Our 3D engine picks up new sketches every ${C.engine.every} minutes, ${esc(C.engine.hours)}, and then builds your plan in about 10 minutes. Keep this page open to watch it being built, or come back later: your 3D plan will be saved in your account.</p>`);
+      const late = (performance.now() - since) / 1000 > 180;
+      paint("Your sketch is in our studio queue", shown, `<p class="sub lv-note">${late
+        ? `Our 3D engine is busy or offline right now (for example at night). It will start on your sketch as soon as it's free, at the latest within ${C.engine.every} minutes between ${esc(C.engine.hours)}. Your 3D plan will be saved in your account, so you can close this page and come back later.`
+        : "Our 3D engine usually starts on your sketch within a minute, then builds your plan in 3 to 10 minutes. Keep this page open to watch it being built, or come back later: your 3D plan will be saved in your account."}</p>`);
       raf = requestAnimationFrame(frame); return;
     }
     const slow = !STUDIO && !waitNote && stage === "starting" && t > 90;

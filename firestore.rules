@@ -46,6 +46,21 @@ service cloud.firestore {
                     && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
     }
 
+    // Read me rule 38: every account that signs in (Google or email) is saved here at once, before KYC.
+    // The browser writes it at sign-in; the studio engine also copies it from Firebase sign-in records.
+    function acctOk(d, uid) {
+      return d.keys().hasOnly(['uid', 'email', 'name', 'provider', 'verified', 'created', 'lastSeen',
+                               'authCreated', 'lastSignIn', 'providers', 'disabled', 'synced'])
+        && d.uid == uid && d.email == request.auth.token.get('email', '') && str(d.name, 0, 120)
+        && d.provider in ['google', 'password', 'other'] && d.verified is bool && d.lastSeen == request.time;
+    }
+    match /accounts/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow create: if isMe(uid) && acctOk(request.resource.data, uid) && request.resource.data.created == request.time;
+      allow update: if isMe(uid) && acctOk(request.resource.data, uid)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'email', 'name', 'provider', 'verified', 'lastSeen']);
+    }
+
     // One account per mobile number: first account to claim a number keeps it.
     match /phones/{phone} {
       allow create: if verified() && phone.matches('^[6-9][0-9]{9}$')
