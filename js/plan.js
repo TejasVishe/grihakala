@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612300224";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612300224";
-import { uploadField, wireUpload } from "./upload.js?v=202612300224";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612301218";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612301218";
+import { uploadField, wireUpload } from "./upload.js?v=202612301218";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -52,9 +52,11 @@ async function busy(btn, fn) {
 
 /* ---------- views ---------- */
 // Free 3D plan journey: 1 register + KYC, 2 upload sketch, 3 get the 3D plan
+// The studio admin (config adminEmails) has no KYC step: only upload and get the plan.
+const isAdmin = () => !!(S.user && S.user.verified && C.adminEmails.includes(S.user.email));
 function journey(n) {
-  const L = ["Register & KYC", "Upload your sketch or 2D plan", "Get your 3D plan"];
-  return `<ol class="journey" aria-label="Free 3D plan steps">${L.map((l, i) => `<li class="${i < n ? "done" : i === n ? "on" : ""}"${i === n ? ' aria-current="step"' : ""}><b>${i < n ? "✓" : i + 1}</b>${l}</li>`).join("")}</ol>`;
+  const L = ["Register & KYC", "Upload your sketch or 2D plan", "Get your 3D plan"], skip = isAdmin() ? 1 : 0;
+  return `<ol class="journey${skip ? " two" : ""}" aria-label="${skip ? "Admin test plan steps" : "Free 3D plan steps"}">${L.map((l, i) => i < skip ? "" : `<li class="${i < n ? "done" : i === n ? "on" : ""}${i === 0 && n > 0 ? " locked" : ""}"${i === n ? ' aria-current="step"' : ""}${i === 0 && n > 0 ? ' aria-disabled="true" title="KYC is done. You don\'t need to fill it in again."' : ""}><b>${i < n ? "✓" : i + 1 - skip}</b>${l}</li>`).join("")}</ol>`;
 }
 function notReady() {
   app.innerHTML = `<h2>Online sign-up opens very soon</h2>
@@ -207,7 +209,7 @@ function planState() {
   return { ...st, demoUsed: !!S.data.demo, keep: keepUntil(S.data.sub, S.data.requests, C) };
 }
 function requestForm(kind) {
-  const p = S.data.profile;
+  const p = S.data.profile || adminProfile();
   return `<form id="reqForm" class="fgrid" data-kind="${kind}" novalidate>
    <label class="full">Name this plan<input name="title" maxlength="120" value="${esc(`${p.bhk} · ${p.society || p.city}`)}" required></label>
    <div class="full"><span class="flabel">Your sketch or 2D floor plan</span> <span class="hint">Required. Any image works: a photo of a hand sketch, the builder's brochure plan, a scan or a screenshot (JPG, PNG, WEBP…). Write the room sizes on it if you can. Got a PDF? Take a screenshot of the plan page.</span>
@@ -257,8 +259,93 @@ function renewBox(ps) {
     <button class="btn ghost small" type="button" id="resumeRenew">Turn auto-renewal back on</button></div>`;
 }
 
+/* ---------- live 3D plan: loading bar, then the 3D preview (cloud engine, Read me rule 26) ---------- */
+const LIVE = ["new", "working", "queued", "returned"];
+const STUDIO = !C.engine || C.engine.mode !== "cloud";
+const STAGE = {   // [from %, to %, typical seconds, words]
+  saving: [0, 4, 2, "Saving your sketch…"], starting: [4, 10, 6, "Starting the 3D engine…"],
+  reading: [10, 55, 55, "Claude is reading your sketch: rooms, sizes, doors and windows…"],
+  checking: [55, 88, 45, "Checking every room against your sketch…"], building: [88, 97, 6, "Building your 3D home…"]
+};
+if (STUDIO) { STAGE.reading[2] = 300; STAGE.checking[2] = 240; STAGE.building[2] = 20; }   // Claude on the studio laptop is slower
+function readyHtml(r, head) {
+  const mid = r.engine && r.engine.modelId, src = r.link || (mid ? "view.html?m=" + mid : "");
+  if (!src) return `<div class="msg ok">${esc(head)}</div>`;
+  const u = src + (src.includes("?") ? "&" : "?") + "embed=1" + (new URLSearchParams(location.search).has("preview") ? "&preview=1" : "");
+  return `<div class="ready"><div class="msg ok"><b>${esc(head)}</b> Drag to look around, or open it full screen to walk through your home.</div>
+    <div class="preview"><iframe src="${esc(u)}" title="Your 3D plan" loading="lazy" allowfullscreen></iframe></div>
+    <div class="row" style="margin-top:10px"><a class="btn" href="${esc(src)}" target="_blank" rel="noopener">Open full screen</a>
+     <span class="sub"><b>AI draft:</b> made by Claude from your sketch. Sizes can be off by up to 6 inches; our team may send an improved version. <a href="readme.html">Rule 26</a></span></div></div>`;
+}
+function startLive(el) {
+  const rid = el.dataset.rid; let stage = "saving", since = performance.now(), shown = 0, done = false, raf = 0, waitNote = false, queued = false;
+  const paint = (head, pct, extra = "") => {
+    el.innerHTML = `<div class="lv-head"><b>${esc(head)}</b><span>${Math.floor(pct)}%</span></div>
+      <div class="lv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(pct)}" aria-label="Making your 3D plan"><i style="width:${pct}%"></i></div>${extra}`;
+  };
+  const frame = () => {
+    if (done) return;
+    const [a, b, sec, words] = STAGE[stage] || STAGE.starting, t = (performance.now() - since) / 1000;
+    const target = a + (b - a) * (1 - Math.exp(-t / (sec / 2.2)));
+    shown = Math.max(shown, shown + (target - shown) * 0.05);           // glide, never jump or go back
+    if (STUDIO && queued) {          // waiting for the studio engine's next round (Read me rule 26)
+      shown = Math.max(shown, 4);
+      paint("Your sketch is in our studio queue", shown, `<p class="sub lv-note">Our 3D engine picks up new sketches every ${C.engine.every} minutes, ${esc(C.engine.hours)}, and then builds your plan in about 10 minutes. Keep this page open to watch it being built, or come back later: your 3D plan will be saved in your account.</p>`);
+      raf = requestAnimationFrame(frame); return;
+    }
+    const slow = !STUDIO && !waitNote && stage === "starting" && t > 90;
+    if (slow) waitNote = true;
+    paint(words, shown, `<p class="sub lv-note">${waitNote ? "Our 3D engine is busy right now. Keep this page open, or come back later: your plan will be saved in your account and we'll message you on WhatsApp." : STUDIO ? "Usually about 10 minutes from here. You can keep this page open." : "Usually 1 to 3 minutes. You can keep this page open."}</p>`);
+    raf = requestAnimationFrame(frame);
+  };
+  const finish = r => {
+    done = true; cancelAnimationFrame(raf);
+    const t0 = performance.now(), from = shown;
+    const end = () => { const k = Math.min(1, (performance.now() - t0) / 700); paint("Your 3D plan is ready!", from + (100 - from) * k);
+      if (k < 1) requestAnimationFrame(end); else { S.live = rid; load(); } };
+    end();
+  };
+  const stop = S.store.watchRequest(rid, r => {
+    if (r === undefined) return;                                     // connection hiccup: keep waiting
+    if (!r) { stage = "saving"; return; }
+    if (r.status === "delivered" && r.engine && r.engine.modelId) { stop && stop(); S.unwatch = null; return finish(r); }
+    if (r.status === "returned") {
+      stop && stop(); S.unwatch = null; done = true; cancelAnimationFrame(raf);
+      const unread = r.engine && r.engine.state === "unreadable";
+      el.innerHTML = `<div class="msg err"><b>${unread ? "We couldn't read this image as a floor plan." : "Something went wrong while making your 3D plan."}</b>
+        ${r.engine && r.engine.reason && unread ? `<br>${esc(r.engine.reason)}` : ""}<br>${r.kind === "test" ? "Admin test: try again with another image as many times as you like." : r.kind === "demo" ? "This didn't use up your free demo. Please try again with a clearer photo or screenshot of your plan, with the room sizes written on it." : "The model has been given back to your pool. Please try again with a clearer image."}</div>
+        ${r.kind === "demo" ? `<button class="btn" type="button" id="retryDemo">Try another image</button>` : `<button class="btn" type="button" id="retryPlan">Try another image</button>`}`;
+      const rd = $("#retryDemo"); if (rd) rd.onclick = () => busy(rd, async () => { await S.store.retryDemo(S.user.uid); S.live = ""; S.jump = true; await load(); });
+      const rp = $("#retryPlan"); if (rp) rp.onclick = () => { S.live = ""; S.jump = true; load(); };
+      return;
+    }
+    if (r.status === "queued") {
+      stop && stop(); S.unwatch = null; done = true; cancelAnimationFrame(raf);
+      el.innerHTML = `<div class="msg ok"><b>Your sketch is in the queue.</b> Lots of plans are being made right now. We'll finish your 3D plan within a few hours, save it in your account, and message you on WhatsApp.</div>`;
+      return;
+    }
+    queued = r.status === "new" && !r.engine;
+    const st = r.engine ? (r.engine.stage || "starting") : "starting";
+    if (st !== stage && STAGE[st]) { stage = st; since = performance.now(); }
+  });
+  S.unwatch = stop;
+  raf = requestAnimationFrame(frame);
+}
+
+function adminProfile() { return { name: S.user.name || "Griharambha admin", bhk: "Test plan", city: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" }) }; }
+function adminView() {
+  const form = `<h3>Upload your sketch or 2D plan</h3><p><b>Admin test mode:</b> unlimited free 3D plans on this account. They don't use a pool or the free demo, and customers never see them.</p>${requestForm("test")}`;
+  const live = S.data.requests.find(r => r.id === S.live);
+  let action = `${journey(1)}${form}`;
+  if (live) action = live.status === "delivered" ? `${journey(3)}${readyHtml(live, "Your 3D plan is ready!")}<div style="margin-top:28px">${form.replace("Upload your sketch or 2D plan", "Try another sketch")}</div>`
+    : `${journey(2)}<div id="live" class="live" data-rid="${esc(live.id)}" aria-live="polite"></div>`;
+  return action;
+}
+
 function dashView() {
-  const p = S.data.profile, ps = planState(), first = (p.name || "").split(" ")[0];
+  if (S.unwatch) { S.unwatch(); S.unwatch = null; }
+  const admin = isAdmin() && !S.data.profile;
+  const p = S.data.profile || adminProfile(), ps = planState(), first = (p.name || "").split(" ")[0];
   const planName = ps.plan === "yearly" ? "Yearly" : "Monthly";
   const planLabel = ps.state === "active" ? `${planName} · until ${fmtDate(ps.until)}` : ps.state === "none" ? "Free" : `${planName} · ended ${fmtDate(ps.until)}`;
   const poolLabel = ps.state === "none" ? "—" : ps.state === "lapsed" ? "0 (expired)" : ps.state === "grace" ? `${ps.credits} (frozen)` : String(ps.credits);
@@ -283,21 +370,25 @@ function dashView() {
     action = choosePlan(ps.demoUsed ? "Want more 3D plans?" : "Subscribe", `${ps.demoUsed ? "Your free demo is used. " : ""}Monthly: <b>${C.plans.monthly.perMonth} models</b>. Yearly: <b>${C.plans.yearly.perMonth} models every month</b>. Unused models carry forward: up to ${C.plans.monthly.cap} on monthly, ${C.plans.yearly.cap} on yearly.`)
       + (!ps.demoUsed ? `<p class="sub" style="margin-top:14px">Not ready yet? <a href="#app" id="useDemo">Use your free demo first</a>.</p>` : "");
   const demoReq = S.data.requests.find(r => r.kind === "demo" && r.status !== "deleted");
-  const demoBanner = !demoReq ? "" : demoReq.status === "delivered"
-    ? `${journey(3)}<div class="msg ok">Your free 3D plan is ready! ${demoReq.link ? `<a href="${esc(demoReq.link)}" target="_blank" rel="noopener"><b>Open your 3D plan</b></a>` : "See it below."}</div>`
+  const liveReq = S.data.requests.find(r => r.id === S.live) || (demoReq && LIVE.includes(demoReq.status) ? demoReq : null);
+  const demoBanner = liveReq && liveReq.kind === "demo" ? "" : !demoReq ? "" : demoReq.status === "delivered"
+    ? `${journey(3)}${readyHtml(demoReq, "Your free 3D plan is ready!")}`
     : `${journey(2)}<div class="msg ok">We've received your sketch. Your free 3D plan is being prepared, and we'll message you on WhatsApp when it's ready.</div>`;
   if (ps.state === "none" || !ps.usable) action = demoBanner + action;
-  const reqs = S.data.requests.filter(r => r.status !== "deleted").map(r => `<tr><td>${esc(r.title)}<br><span class="sub" style="font-size:13px">${r.kind === "demo" ? "Free demo" : "Plan"} · ${fmtDate(r.created)}</span></td>
+  if (admin) action = adminView();
+  else if (liveReq) action = (liveReq.status === "delivered" ? `${journey(3)}${readyHtml(liveReq, liveReq.kind === "demo" ? "Your free 3D plan is ready!" : "Your 3D plan is ready!")}`
+    : `${journey(2)}<div id="live" class="live" data-rid="${esc(liveReq.id)}" aria-live="polite"></div>`) + (liveReq.kind === "demo" ? "" : action);
+  const reqs = S.data.requests.filter(r => r.status !== "deleted").map(r => `<tr><td>${esc(r.title)}<br><span class="sub" style="font-size:13px">${r.kind === "demo" ? "Free demo" : r.kind === "test" ? "Admin test" : "Plan"} · ${fmtDate(r.created)}</span></td>
     <td><span class="badge ${r.status === "delivered" ? "done" : r.status === "new" ? "new" : ""}">${r.status === "new" ? "Received" : r.status === "working" ? "In progress" : r.status === "delivered" ? "Delivered" : esc(r.status)}</span></td>
     <td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open 3D plan</a>` : "—"}</td></tr>`).join("");
-  const step2 = action.startsWith(journey(1)) || action.includes(journey(1));
-  app.innerHTML = step2 ? `${previewNote()}${action.replace(journey(1), journey(1) + msgHtml())}<p class="sub" style="margin-top:18px">Signed in as ${esc(p.name)} · <button class="linkish" type="button" id="showAcct">My plan details</button></p><div id="acctMore" hidden>` +
+  const jn = [1, 2, 3].find(n => action.includes(journey(n))), step2 = !!jn;
+  app.innerHTML = step2 ? `${previewNote()}${action.replace(journey(jn), journey(jn) + msgHtml())}<p class="sub" style="margin-top:18px">Signed in as ${esc(p.name)} · <button class="linkish" type="button" id="showAcct">My plan details</button></p><div id="acctMore" hidden>` +
    `<div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
     <div><b>${poolLabel}</b><span>Models in your pool${ps.cap ? ` (max ${ps.cap})` : ""}</span></div>
     <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
     <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div></div>${renewBox(ps)}</div>
    ${reqs ? `<h3 style="margin-top:30px">Your 3D models</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>` : ""}
-   <div class="row" style="margin-top:26px"><button class="btn ghost small" id="editKyc">Edit my details</button><button class="btn ghost small" id="out">Sign out</button></div>`
+   <div class="row" style="margin-top:26px">${admin ? "" : `<button class="btn ghost small" id="editKyc">Edit my details</button>`}<button class="btn ghost small" id="out">Sign out</button></div>`
   : `${previewNote()}<h2>Namaste, ${esc(first)}</h2>${msgHtml()}
    <div class="stats"><div><b>${planLabel}</b><span>Your plan</span></div>
     <div><b>${poolLabel}</b><span>Models in your pool${ps.cap ? ` (max ${ps.cap})` : ""}</span></div>
@@ -307,7 +398,7 @@ function dashView() {
    ${action}
    ${reqs ? `<h3 style="margin-top:30px">Your 3D models</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>
      ${ps.keep ? `<p class="sub" style="font-size:14px;margin-top:10px">Your models are saved until <b>${fmtDate(ps.keep)}</b>${ps.state === "none" ? "" : ` (${C.keepYears} years after your plan ends; renewing resets this)`}. <a href="readme.html">Plan rules</a></p>` : ""}` : ""}
-   <div class="row" style="margin-top:26px"><button class="btn ghost small" id="editKyc">Edit my details</button><button class="btn ghost small" id="out">Sign out</button></div>`;
+   <div class="row" style="margin-top:26px">${admin ? "" : `<button class="btn ghost small" id="editKyc">Edit my details</button>`}<button class="btn ghost small" id="out">Sign out</button></div>`;
 
   app.querySelectorAll("button[data-plan]").forEach(b => b.onclick = () => { want = b.dataset.plan; S.msg = null; dashView(); });
   const cr = $("#cancelRenew");
@@ -322,7 +413,7 @@ function dashView() {
   if (rr) rr.onclick = () => busy(rr, async () => { await S.store.setAutoRenew(S.user.uid, true, S.data.sub); say("ok", "Auto-renewal is back on."); await load(); });
   const ud = $("#useDemo"); if (ud) ud.onclick = e => { e.preventDefault(); want = "demo"; dashView(); };
   $("#out").onclick = () => S.store.signOut();
-  $("#editKyc").onclick = () => { S.kyc = { ...p }; S.kycStep = 0; S.editKyc = true; S.msg = null; kycView(); };
+  if ($("#editKyc")) $("#editKyc").onclick = () => { S.kyc = { ...p }; S.kycStep = 0; S.editKyc = true; S.msg = null; kycView(); };
   const pf = app.querySelector("form.paid");
   if (pf) pf.onsubmit = e => {
     e.preventDefault(); const ref = String(new FormData(pf).get("ref")).trim();
@@ -330,6 +421,8 @@ function dashView() {
     busy(e.submitter, async () => { await S.store.payment(S.user.uid, S.user.email, pf.dataset.plan, ref);
       say("ok", "Thank you! We'll check the payment and activate your plan within a few working hours."); dashView(); });
   };
+  const lv = $("#live");
+  if (lv) { startLive(lv); requestAnimationFrame(() => lv.scrollIntoView({ block: "center", behavior: "smooth" })); }
   const sa = $("#showAcct"); if (sa) sa.onclick = () => { const m = $("#acctMore"); m.hidden = !m.hidden; };
   const rf = $("#reqForm");
   let up = null;
@@ -349,8 +442,8 @@ function dashView() {
       let img;
       try { img = await shrinkImage(file); }
       catch { say("err", "We couldn't read this image. iPhone HEIC photos aren't supported yet: please upload a JPG or PNG, or a screenshot of the plan."); dashView(); return; }
-      await S.store.request(S.user.uid, kind, { title, home: String(f.get("home")).trim(), notes: String(f.get("notes")).trim() }, img);
-      want = ""; if (kind === "demo") S.msg = null; else say("ok", "Request received. We'll update you on WhatsApp.");
+      S.live = await S.store.request(S.user.uid, kind, { title, home: String(f.get("home")).trim(), notes: String(f.get("notes")).trim() }, img);
+      want = ""; S.msg = null;
       await load();
     });
   };
@@ -368,7 +461,7 @@ async function load() {
     const due = dueGrants(S.data.sub, S.data.pool, C);       // add this month's top-ups to the pool
     if (due.length) { await S.store.claim(S.user.uid, due); S.data = await S.store.state(S.user.uid); }
   }
-  catch (e) { console.warn(e); S.data = { profile: null, sub: null, demo: null, pool: null, requests: [] }; if (S.user.verified) say("err", "Could not load your account. Please refresh the page."); }
+  catch (e) { console.warn(e); S.data = { failed: true, profile: null, sub: null, demo: null, pool: null, requests: [] }; }
   if (S.data.profile && !S.editKyc) S.kyc = { ...S.data.profile };
   render();
 }
@@ -377,7 +470,10 @@ function render() {
   if (!S.user) return authView();
   if (!S.user.verified) return verifyView();
   if (!S.data) { app.innerHTML = "<p>Loading your account…</p>"; return; }
-  if (!S.data.profile || S.editKyc) return kycView();
+  // never show the KYC form again just because the account didn't load (KYC is asked only once)
+  if (S.data.failed) { app.innerHTML = `<div class="msg err">We couldn't load your account. Please check your internet connection and try again.</div><div class="row"><button class="btn" type="button" id="reload">Try again</button></div>`;
+    $("#reload").onclick = () => { S.data = null; render(); load(); }; return; }
+  if ((!S.data.profile && !isAdmin()) || S.editKyc) return kycView();
   dashView();
 }
 

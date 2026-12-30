@@ -1,4 +1,4 @@
-import { capOf, topUp } from "./pool.js?v=202612300224";
+import { capOf, topUp } from "./pool.js?v=202612301218";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
@@ -84,13 +84,20 @@ async function firebaseStore(cfg) {
       let fileId = "";
       if (img) fileId = (await F.addDoc(F.collection(db, "files"), { uid, img, created: now() })).id;
       const body = { uid, kind, m, title: data.title, notes: data.notes || "", home: data.home || "", fileId, status: "new", link: "", created: now() };
-      if (kind === "demo") return F.setDoc(d("requests", "demo_" + uid), body);
+      if (kind === "demo") { await F.setDoc(d("requests", "demo_" + uid), body); return "demo_" + uid; }
+      if (kind === "test") return (await F.addDoc(F.collection(db, "requests"), body)).id;   // admin only: no pool, no limit
       const pool = await get(d("pools", uid));
-      const b = F.writeBatch(db);
+      const b = F.writeBatch(db), ref = F.doc(F.collection(db, "requests"));
       b.update(d("pools", uid), { credits: pool.credits - 1, used: pool.used + 1 });
-      b.set(F.doc(F.collection(db, "requests")), body);
+      b.set(ref, body);
       await b.commit();
+      return ref.id;
     },
+    // live updates while the cloud engine works on a request (the loading bar follows engine.stage)
+    watchRequest(rid, cb) {
+      return F.onSnapshot(d("requests", rid), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => { console.warn(e); cb(undefined); });
+    },
+    retryDemo: uid => F.deleteDoc(d("requests", "demo_" + uid)),   // only allowed after the engine gave the demo back
     payment: (uid, email, plan, ref) => F.addDoc(F.collection(db, "payments"), { uid, email, plan, ref, status: "new", created: now() }),
 
     /* admin */
@@ -153,10 +160,10 @@ async function firebaseStore(cfg) {
     async approve(rid, mid, link) {
       const b = F.writeBatch(db);
       b.update(d("models", mid), { approved: true });
-      b.update(d("requests", rid), { status: "delivered", link });
+      b.update(d("requests", rid), { status: "delivered", link, checked: true });
       await b.commit();
     },
-    retryEngine: rid => F.updateDoc(d("requests", rid), { status: "new", engine: F.deleteField() }),
+    retryEngine: rid => F.updateDoc(d("requests", rid), { status: "new", engine: F.deleteField(), studioRetry: true }),   // studio retries skip the try limit
     async refundModel(rid, uid) {            // a plan we could not deliver gives its model back to the pool
       const pool = await get(d("pools", uid)), b = F.writeBatch(db);
       if (pool) b.update(d("pools", uid), { credits: pool.credits + 1, used: Math.max(0, pool.used - 1) });
@@ -172,6 +179,21 @@ function previewStore(cfg) {
   const load = () => JSON.parse(localStorage.getItem(KEY) || '{"accounts":{},"users":{},"phones":{},"requests":{},"usage":{},"subs":{},"pools":{},"payments":{},"files":{},"me":null}');
   const save = db => localStorage.setItem(KEY, JSON.stringify(db));
   const id = () => Math.random().toString(36).slice(2, 12);
+  // Preview only: pretend to be the cloud engine (?sim=unreadable or ?sim=fail to test those paths)
+  function simulateEngine(rid) {
+    const sim = new URLSearchParams(location.search).get("sim") || "ok", put = f => { const db = load(); if (db.requests[rid]) { f(db.requests[rid], db); save(db); } };
+    const at = (ms, f) => setTimeout(() => put(f), ms);
+    at(3000, r => { r.status = "working"; r.engine = { state: "running", stage: "starting" }; });
+    at(4000, r => { r.engine.stage = "reading"; });
+    if (sim !== "ok") return at(7000, r => { r.engine = { state: sim === "fail" ? "failed" : "unreadable", reason: sim === "fail" ? "test failure" : "This image doesn't look like a floor plan." }; r.status = "returned"; });
+    at(8000, r => { r.engine.stage = "checking"; });
+    at(11000, r => { r.engine.stage = "building"; });
+    setTimeout(async () => {
+      const plan = await (await fetch("3d/sample-plan.json")).text(), mid = "m" + id();
+      put((r, db) => { db.models = db.models || {}; db.models[mid] = { uid: r.uid, rid, title: r.title, plan, approved: false, aiDraft: true };
+        Object.assign(r, { status: "delivered", link: "view.html?m=" + mid, engine: { state: "draft", auto: true, modelId: mid, rooms: 8, confidence: "high" } }); });
+    }, 12500);
+  }
   const listeners = new Set();
   const cur = () => { const db = load(); return db.me && db.accounts[db.me] ? db.accounts[db.me].user : null; };
   const emit = () => listeners.forEach(cb => cb(cur()));
@@ -236,17 +258,28 @@ function previewStore(cfg) {
     },
     async request(uid, kind, data, img) {
       verifiedUser(); const db = load(), m = monthKey();
-      if (!db.users[uid] || !db.users[uid].kycDone) fail("permission-denied");
+      const admin = cfg.adminEmails.includes(verifiedUser().email);
+      if (kind === "test" ? !admin : (!db.users[uid] || !db.users[uid].kycDone)) fail("permission-denied");
       let fileId = ""; if (img) { fileId = id(); db.files[fileId] = { uid, img }; }
       const body = { uid, kind, m, title: data.title, notes: data.notes || "", home: data.home || "", fileId, status: "new", link: "", created: Date.now() };
-      if (kind === "demo") { if (db.requests["demo_" + uid]) fail("permission-denied"); db.requests["demo_" + uid] = body; }
+      let rid;
+      if (kind === "demo") { rid = "demo_" + uid; if (db.requests[rid]) fail("permission-denied"); db.requests[rid] = body; }
+      else if (kind === "test") { rid = id(); db.requests[rid] = body; }
       else {
         const s = db.subs[uid], p = db.pools[uid];
         if (!s || new Date(s.until) <= new Date() || !p || p.credits < 1) fail("permission-denied");
-        p.credits--; p.used++; db.requests[id()] = body;
+        p.credits--; p.used++; rid = id(); db.requests[rid] = body;
       }
       save(db);
+      simulateEngine(rid);
+      return rid;
     },
+    watchRequest(rid, cb) {
+      let last = "";
+      const tick = () => { const r = load().requests[rid], j = JSON.stringify(r || null); if (j !== last) { last = j; cb(r ? { id: rid, ...revive(r) } : null); } };
+      tick(); const t = setInterval(tick, 400); return () => clearInterval(t);
+    },
+    async retryDemo(uid) { const db = load(), r = db.requests["demo_" + uid]; if (!r || r.status !== "returned") fail("permission-denied"); delete db.requests["demo_" + uid]; save(db); },
     async payment(uid, email, plan, ref) { const db = load(); db.payments[id()] = { uid, email, plan, ref, status: "new", created: Date.now() }; save(db); },
 
     async adminLoad() {
@@ -281,11 +314,11 @@ function previewStore(cfg) {
     async file(fid) { return (load().files[fid] || {}).img || ""; },
     async model(mid) {
       const m = (load().models || {})[mid], u = cur();
-      if (!m || (!m.approved && !(u && u.verified && cfg.adminEmails.includes(u.email)))) fail("permission-denied");
+      if (!m || (!m.approved && !(u && (m.uid === u.uid || (u.verified && cfg.adminEmails.includes(u.email)))))) fail("permission-denied");
       return { id: mid, ...m };
     },
-    async approve(rid, mid, link) { const db = load(); db.models[mid].approved = true; Object.assign(db.requests[rid], { status: "delivered", link }); save(db); },
-    async retryEngine(rid) { const db = load(); db.requests[rid].status = "new"; delete db.requests[rid].engine; save(db); },
+    async approve(rid, mid, link) { const db = load(); db.models[mid].approved = true; Object.assign(db.requests[rid], { status: "delivered", link, checked: true }); save(db); },
+    async retryEngine(rid) { const db = load(); db.requests[rid].status = "new"; db.requests[rid].studioRetry = true; delete db.requests[rid].engine; save(db); },
     async refundModel(rid, uid) { const db = load(), p = db.pools[uid]; if (p) { p.credits = p.credits + 1; p.used = Math.max(0, p.used - 1); }
       Object.assign(db.requests[rid], { refunded: true, status: "delivered", title: "Not delivered: model returned" }); save(db); }
   };

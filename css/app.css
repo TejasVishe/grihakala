@@ -135,4 +135,15 @@ dialog img{max-height:76vh;width:auto;margin:0 auto 12px;border-radius:8px}
 .btn.go.ready{box-shadow:0 0 0 4px rgba(196,85,58,.22);animation:goPulse 1.6s ease-in-out 3}
 @keyframes goPulse{50%{box-shadow:0 0 0 9px rgba(196,85,58,.12)}}
 @media (prefers-reduced-motion:reduce){.btn.go.ready{animation:none}}
-
+.live{margin:6px 0 18px;padding:18px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.lv-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:10px}
+.lv-head span{font:700 20px Mulish,sans-serif;color:var(--acc)}
+.lv-bar{height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.lv-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc));background-size:200% 100%;animation:lvMove 1.6s linear infinite;transition:width .25s}
+@keyframes lvMove{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.lv-bar i{animation:none}}
+.lv-note{margin:10px 0 0}
+.ready .preview{position:relative;border-radius:16px;overflow:hidden;background:#111;aspect-ratio:16/10;max-height:70vh}
+.ready iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media (max-width:600px){.ready .preview{aspect-ratio:3/4}}
+.journey li.locked{opacity:.6;cursor:not-allowed;user-select:none}

@@ -56,12 +56,14 @@ service cloud.firestore {
       allow create, update: if isAdmin() && phone.matches('^[6-9][0-9]{9}$') && request.resource.data.keys().hasOnly(['uid']);
     }
 
-    function validReq(d) {
+    function reqShape(d) {
       return d.keys().hasOnly(['uid','kind','m','title','notes','home','fileId','status','link','created'])
         && d.uid == request.auth.uid && d.status == 'new' && d.link == '' && d.created == request.time
         && d.m == nowMonth() && str(d.title, 1, 120) && str(d.notes, 0, 2000) && str(d.home, 0, 300)
-        && d.fileId is string
-        && exists(path('users', request.auth.uid)) && get(path('users', request.auth.uid)).data.kycDone == true;
+        && d.fileId is string;
+    }
+    function validReq(d) {
+      return reqShape(d) && exists(path('users', request.auth.uid)) && get(path('users', request.auth.uid)).data.kycDone == true;
     }
     function sub(uid) { return get(path('subscriptions', uid)).data; }
     function subActive(uid) { return exists(path('subscriptions', uid)) && sub(uid).until > request.time; }
@@ -74,10 +76,15 @@ service cloud.firestore {
     match /requests/{rid} {
       allow get: if ownOrMissing() || isAdmin();
       allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
-      allow create: if verified() && validReq(request.resource.data) && (
+      allow create: if (verified() && validReq(request.resource.data) && (
                        (rid == 'demo_' + request.auth.uid && request.resource.data.kind == 'demo')
-                    || (request.resource.data.kind == 'plan' && planOk()));
-      allow update, delete: if isAdmin();
+                    || (request.resource.data.kind == 'plan' && planOk())))
+                    // the studio admin: unlimited free test plans, no KYC, no pool (Read me rule 37)
+                    || (isAdmin() && reqShape(request.resource.data) && request.resource.data.kind == 'test');
+      allow update: if isAdmin();
+      // a free demo the engine handed back (unreadable sketch or engine error) can be deleted and tried again
+      allow delete: if isAdmin() || (signedIn() && rid == 'demo_' + request.auth.uid
+                    && resource.data.uid == request.auth.uid && resource.data.status == 'returned');
     }
 
     // Model pool: unused models that carry forward, up to the cap saved on the subscription
@@ -138,9 +145,10 @@ service cloud.firestore {
     }
 
     // Floor-plan images (compressed in the browser, under 900 KB each).
-    // 3D engine (studio laptop, admin SDK): drafts the owner reviews; customers open them after approval
+    // 3D engine (cloud function, admin SDK): the customer sees their AI draft at once (Read me rule 26);
+    // "Mark as checked" in admin.html sets approved
     match /models/{mid} {
-      allow get: if resource.data.approved == true || isAdmin();
+      allow get: if resource.data.approved == true || isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow list: if isAdmin();
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved']);
       allow create, delete: if isAdmin();

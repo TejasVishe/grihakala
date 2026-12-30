@@ -1,5 +1,5 @@
-import { createStore, cleanPhone } from "./store.js?v=202612300224";
-import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202612300224";
+import { createStore, cleanPhone } from "./store.js?v=202612301218";
+import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202612301218";
 
 const C = window.GR_CONFIG, root = document.getElementById("admin"), $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -154,14 +154,16 @@ function leadsCsv() {
 function engineCell(r) {
   const e = r.engine, cost = (D.costs || []).find(c => c.id === r.id);
   const usd = cost && cost.usd ? ` · Claude cost $${Number(cost.usd).toFixed(2)} (≈₹${Math.round(cost.usd * (C.usdToInr || 86))})` : "";
-  if (!e) return r.fileId && r.status === "new" ? `<div class="engine"><span class="badge new">Waiting for the engine</span> <span class="sub">Starts when the studio laptop's engine is running.</span></div>` : "";
+  if (!e) return r.fileId && r.status === "new" ? `<div class="engine"><span class="badge new">Waiting for the engine</span> <span class="sub">The cloud engine starts within seconds.</span></div>` : "";
   const list = (t, a) => a && a.length ? `<p class="sub" style="margin:6px 0 2px"><b>${t}</b></p><ul class="sub" style="margin:0;padding-left:18px">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  if (e.state === "running") return `<div class="engine"><span class="badge new">⚙️ Engine is reading the sketch…</span></div>`;
-  if (e.state === "draft") return `<div class="engine"><span class="badge ${r.status === "delivered" ? "done" : "new"}">${r.status === "delivered" ? "3D plan delivered" : "Draft ready for your review"}</span>
+  if (e.state === "running") return `<div class="engine"><span class="badge new">⚙️ Engine: ${esc({ starting: "starting", reading: "Claude is reading the sketch", checking: "checking the plan", building: "building the 3D model" }[e.stage] || "working")}…</span></div>`;
+  if (e.state === "waiting") return `<div class="engine"><span class="badge new">Waiting: ${esc(e.reason || "")}</span> <span class="sub">Press Run engine again to make it now.</span>
+    <div class="row" style="margin-top:8px"><button class="btn small ghost" data-retry="${esc(r.id)}" type="button">Run engine again</button></div></div>`;
+  if (e.state === "draft") return `<div class="engine"><span class="badge ${r.status === "delivered" ? "done" : "new"}">${e.auto ? "AI draft shown to the customer" : r.status === "delivered" ? "3D plan delivered" : "Draft ready for your review"}</span>
     <span class="sub">${esc(e.rooms)} rooms · confidence ${esc(e.confidence || "?")}${usd}</span>
     <div class="row" style="margin-top:8px"><a class="btn small ghost" href="view.html?m=${encodeURIComponent(e.modelId)}" target="_blank" rel="noopener">Preview 3D</a>
      ${e.topFileId ? `<button class="btn small ghost" data-file="${esc(e.topFileId)}" type="button">Top view</button>` : ""}
-     ${r.status !== "delivered" ? `<button class="btn small" data-approve="${esc(r.id)}" data-model="${esc(e.modelId)}" type="button">Approve &amp; deliver</button>` : ""}
+     ${r.status !== "delivered" || (e.auto && !r.checked) ? `<button class="btn small" data-approve="${esc(r.id)}" data-model="${esc(e.modelId)}" type="button">${e.auto ? "Mark as checked" : "Approve &amp; deliver"}</button>` : ""}
      <button class="btn small ghost" data-retry="${esc(r.id)}" type="button">Run engine again</button></div>
     <details style="margin-top:6px"><summary class="sub">What the engine assumed</summary>${list("Questions to confirm with the customer", e.questions)}${list("Assumptions", e.assumptions)}${list("Geometry warnings", e.warnings)}</details></div>`;
   return `<div class="engine"><span class="badge">${e.state === "unreadable" ? "Engine couldn't read this sketch" : "Engine failed"}</span> <span class="sub">${esc(e.reason || "")}${usd}</span>
@@ -183,7 +185,7 @@ function draw() {
   if (tab === "dashboard") body = dashboard();
   if (tab === "requests") body = reqs.length ? `<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Request</th><th>Status</th><th>Deliver</th></tr></thead><tbody>${reqs.map(r => `
     <tr><td>${who(r.uid)}<br>${waLink(r.uid)}</td>
-    <td><b>${esc(r.title)}</b> <span class="badge">${r.kind === "demo" ? "Free demo" : "Plan"}</span><br><span class="sub">${fmt(r.created)}${r.home ? " · " + esc(r.home) : ""}</span>
+    <td><b>${esc(r.title)}</b> <span class="badge">${r.kind === "demo" ? "Free demo" : r.kind === "test" ? "Admin test" : "Plan"}</span><br><span class="sub">${fmt(r.created)}${r.home ? " · " + esc(r.home) : ""}</span>
      ${r.notes ? `<p style="margin:6px 0 0;font-size:14px">${esc(r.notes)}</p>` : ""}${r.fileId ? `<button class="btn small ghost" data-file="${esc(r.fileId)}" type="button" style="margin-top:8px">View floor plan</button>` : `<br><span class="sub">No floor plan uploaded</span>`}${engineCell(r)}</td>
     <td><select data-status="${esc(r.id)}" aria-label="Status">${["new", "working", "delivered"].map(s => `<option value="${s}" ${r.status === s ? "selected" : ""}>${{ new: "Received", working: "In progress", delivered: "Delivered" }[s]}</option>`).join("")}</select></td>
     <td><form class="deliver" data-id="${esc(r.id)}"><input name="link" type="url" placeholder="Link to the 3D model" value="${esc(r.link)}"><button class="btn small" type="submit" style="margin-top:6px">Save link</button></form></td></tr>`).join("")}</tbody></table></div>` : "<p>No requests yet.</p>";
