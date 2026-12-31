@@ -146,7 +146,11 @@
   @keyframes ringIn { from { opacity: 0; transform: rotate(34deg); } to { opacity: 1; transform: none; } }
   #catalog.anim { animation: wheelIn .34s cubic-bezier(.2,.85,.25,1) both; will-change: transform, opacity; }
   #catalog.anim .wl { animation: ringIn .38s cubic-bezier(.2,.85,.25,1.06) both; animation-delay: calc(var(--d) * 55ms + 90ms); will-change: transform, opacity; }
-  @media (prefers-reduced-motion: reduce) { #catalog.anim, #catalog.anim .wl, #catalog .cpop.on { animation: none; } #catalog .wedge .w, #catalog .chip { transition: none; } }
+  @keyframes wheelOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.45) rotate(16deg); } }
+  @keyframes ringOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: rotate(34deg); } }
+  #catalog.closing { animation: wheelOut .3s cubic-bezier(.5,0,.75,.2) .12s both; pointer-events: none; will-change: transform, opacity; }
+  #catalog.closing .wl { animation: ringOut .24s cubic-bezier(.55,0,.8,.3) both; animation-delay: calc((4 - var(--d)) * 32ms); will-change: transform, opacity; }
+  @media (prefers-reduced-motion: reduce) { #catalog.anim, #catalog.anim .wl, #catalog.closing, #catalog.closing .wl, #catalog .cpop.on { animation: none; } #catalog .wedge .w, #catalog .chip { transition: none; } }
   #catGrid .crumb { font-size: 10px; color: var(--mut); text-transform: uppercase; letter-spacing: .5px; margin: 8px 2px 2px; }
   #catGrid .cat { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 10px 2px 6px; }
   #catGrid .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -5233,18 +5237,27 @@ addEventListener('keydown', e => {
   else if (e.code === 'Escape') select(null);
 });
 var catAnimT = 0, catPop = '', thumbsHeld = false, REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var catCloseT = 0;
+const catIsOpen = () => ed.catalog.style.display === 'block' && !ed.catalog.classList.contains('closing');
 function toggleCatalog(v) {
-  const el = ed.catalog, was = el.style.display === 'block';
-  if (v && !was) { thumbsHeld = true; renderCatalog(); }                // build first, then open; thumbnails wait until the wheel has opened
-  el.style.display = v ? 'block' : 'none'; document.body.classList.toggle('catOpen', !!v);
+  const el = ed.catalog, shown = el.style.display === 'block', closing = el.classList.contains('closing'), was = shown && !closing;
+  if (v && closing) { clearTimeout(catCloseT); el.classList.remove('closing'); }   // reopened while it was closing
   if (v && !was) {
+    if (!shown) { thumbsHeld = true; renderCatalog(); }                  // build first, then open; thumbnails wait until the wheel has opened
+    el.style.display = 'block';
     el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); clearTimeout(catAnimT);
     catAnimT = setTimeout(() => { el.classList.remove('anim'); thumbsHeld = false; kickThumbs(); }, REDUCED_MOTION ? 0 : 700);
   }
-  if (!v && catPop) openPop(catPop);
+  if (!v && was) {                                                       // the opening in reverse: pictures, caption, rings, then the whole wheel folds into the corner
+    hideWTip(); if (catPop) openPop(catPop);
+    clearTimeout(catAnimT); el.classList.remove('anim'); thumbsHeld = false;
+    if (REDUCED_MOTION) el.style.display = 'none';
+    else { void el.offsetWidth; el.classList.add('closing'); catCloseT = setTimeout(() => { el.classList.remove('closing'); el.style.display = 'none'; }, 440); }
+  }
+  document.body.classList.toggle('catOpen', !!v);
   ed.add.classList.toggle('on', !!v); if (v && $('colorPanel').style.display === 'block') { $('colorPanel').style.display = 'none'; $('colBtn').classList.remove('on'); }
 }
-ed.add.onclick = () => toggleCatalog(ed.catalog.style.display !== 'block');
+ed.add.onclick = () => toggleCatalog(!catIsOpen());
 /* styled catalogue: [category, name, kind, width, depth, extra args] — every type exists in all 6 styles */
 const CAT_TYPES = [
   ['Chairs', 'Dining chair', 'sChair', 18, 20], ['Chairs', 'Wooden ladder-back chair', 'sLadderChair', 18, 19], ['Chairs', 'Windsor spindle chair', 'sWindsor', 20, 19],
@@ -5544,7 +5557,7 @@ function drawThumb(job) {
   thumbPending.delete(job.key); setThumb(job.key, url);
   fetch(url).then(r => r.blob()).then(b => thumbDB().then(db => { if (db) try { db.transaction('t', 'readwrite').objectStore('t').put({ v: thumbVer(), b }, job.key); } catch (e) {} })).catch(() => {});
 }
-addEventListener('keydown', e => { if (e.code !== 'Escape' || ed.catalog.style.display !== 'block') return; if (catPop) openPop(catPop); else if (!selected) toggleCatalog(false); });
+addEventListener('keydown', e => { if (e.code !== 'Escape' || !catIsOpen()) return; if (catPop) openPop(catPop); else if (!selected) toggleCatalog(false); });
 function kickThumbs() { if (!thumbRun && !thumbsHeld && (thumbQueue.length || thumbBg.length)) thumbRun = requestAnimationFrame(pumpThumbs); }
 function pumpThumbs() {
   thumbRun = 0; if (thumbsHeld) return;
@@ -6323,7 +6336,7 @@ function resize() {
   const bh = $('bar').getBoundingClientRect().height;          // keep hints and the move pad above the toolbar
   $('hint').style.bottom = $('help').style.bottom = (bh + 20) + 'px';
   $('pad').style.bottom = (bh + 24) + 'px'; $('tourBar').style.bottom = (bh + 20) + 'px';
-  if (ed.catalog.style.display === 'block') renderCatalog();
+  if (catIsOpen()) renderCatalog();
 }
 addEventListener('resize', resize); resize();
 

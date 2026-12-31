@@ -1,4 +1,4 @@
-import { capOf, topUp } from "./pool.js?v=202612311224";
+import { capOf, topUp } from "./pool.js?v=202612311228";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
