@@ -456,6 +456,21 @@ const TEX = {
 TEX.plaster = canvasTex(noiseDraw(236, 16, 9000, 2), 256);
 TEX.moss = canvasTex((g, s) => { g.fillStyle = '#3c5521'; g.fillRect(0, 0, s, s); for (let i = 0; i < 9000; i++) { const c = 55 + Math.random() * 80, y = Math.random() < .25; g.fillStyle = y ? `rgb(${c * .95 | 0},${c * 1.15 | 0},${c * .3 | 0})` : `rgb(${c * .5 | 0},${c | 0},${c * .3 | 0})`; g.beginPath(); g.arc(Math.random() * s, Math.random() * s, .6 + Math.random() * 1.6, 0, 7); g.fill(); } }, 256);
 TEX.moss.repeat.set(4, 4);
+TEX.cane = canvasTex((g, s) => {                                       // woven cane: open octagonal weave
+  const c = s / 8; g.fillStyle = gray(222); g.fillRect(0, 0, s, s);
+  g.lineWidth = c * .22; g.strokeStyle = 'rgba(255,255,255,.55)';
+  for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, s); g.stroke(); g.beginPath(); g.moveTo(0, i * c); g.lineTo(s, i * c); g.stroke(); }
+  g.strokeStyle = 'rgba(90,60,30,.35)'; g.lineWidth = c * .16;
+  for (let i = -8; i <= 16; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c + s, s); g.stroke(); g.beginPath(); g.moveTo(i * c, s); g.lineTo(i * c + s, 0); g.stroke(); }
+  g.fillStyle = 'rgba(25,15,5,.8)'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.beginPath(); g.arc((i + .5) * c, (j + .5) * c, c * .2, 0, 7); g.fill(); }
+}, 128);
+TEX.cane.repeat.set(3, 3);
+TEX.boucle = canvasTex((g, s) => { g.fillStyle = gray(236); g.fillRect(0, 0, s, s); for (let i = 0; i < 2600; i++) { g.fillStyle = gray(222 + Math.random() * 26); g.beginPath(); g.arc(Math.random() * s, Math.random() * s, 1.5 + Math.random() * 2, 0, 7); g.fill(); } }, 256);
+TEX.trav = canvasTex((g, s) => {                                       // travertine: soft bands and small pits
+  g.fillStyle = gray(228); g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(120,100,70,${.05 + Math.random() * .08})`; g.fillRect(0, Math.random() * s, s, 1 + Math.random() * 4); }
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(90,70,45,${.25 + Math.random() * .3})`; g.beginPath(); g.ellipse(Math.random() * s, Math.random() * s, 1 + Math.random() * 4, .6 + Math.random() * 1.2, 0, 0, 7); g.fill(); }
+}, 256);
 TEX.halo = canvasTex((g, s) => { const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, '#8c8c8c'); gr.addColorStop(.7, '#262626'); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }, 128);
 TEX.wash = canvasTex((g, s) => { const gr = g.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.2, '#a0a0a0'); gr.addColorStop(.55, '#303030'); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }, 128);
 for (const t of [TEX.halo, TEX.wash]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
@@ -633,6 +648,11 @@ const M = {
   acDisp: std({ color: '#9fe3ff', emissive: '#56c8ff', emissiveIntensity: 1.2 }),
   pool: new THREE.MeshBasicMaterial({ map: TEX.halo, color: '#ffb35c', transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false }),
 };
+Object.assign(M, {
+  cane: std({ map: TEX.cane, color: '#c99a60', roughness: .8 }), boucle: std({ map: TEX.boucle, color: '#ebe4d6', roughness: 1 }),
+  leather: std({ map: TEX.fabric, color: '#4a2722', roughness: .45 }), trav: std({ map: TEX.trav, color: '#dccdb2', roughness: .6 }),
+  vein: std({ color: '#8f877c', roughness: .3 }),
+});
 const STYLES = {
   'Modern': { wall: '#ecebe8', floorMap: 'tile', floor: '#d3d1cc', wood: '#4a4847', woodDark: '#232325', fabric: '#5b6472', fabric2: '#8f98a4',
     sheet: '#f6f6f6', accent: '#c9a15a', rug: '#9ea4ab', cabinet: '#f2f2f0', counter: '#2c2c2e', kitchenFloor: '#cfcfcd', bathFloor: '#dedede', door: '#d9d6d0', balcony: '#b9b7b2', bg: '#cfd8e3' },
@@ -4260,8 +4280,370 @@ function sCeilLight(x1, y1, x2, y2, back = 'S', st = 'modern', variant = 'downli
   }
 }
 
+/* ---------- living room · batch 1 (each one drawn from a Pinterest reference; colours are the picture's own, the same in every style) ---------- */
+const LIV2_BASE = { main: '#a9784c', fabric: '#e6dccb', accent: '#c9a15a', metal: '#26282b', stone: '#ece8e2', cane: '#c99a60', lower: '#d8ccb6', niche: '#a9784c', ceramic: '#e2d1b3' };
+const LIV2_COLORS = {
+  crescent: { main: '#d9cfbf', fabric: '#ebe4d6' }, cloud: { main: '#d8cdbb', fabric: '#ece5d8' }, ushape: { main: '#5a5e63', fabric: '#c4c5c6', metal: '#2b2d30' },
+  teak: { main: '#7a3a1c', fabric: '#d9c8a8', accent: '#b38a5e', metal: '#b5893b' }, camelback: { main: '#9a6a42', fabric: '#1e6079' }, floorlow: { main: '#c9a273', fabric: '#e8dfcf', accent: '#cfc3ae' },
+  cane: { main: '#a8542a', fabric: '#ece2cf', accent: '#d9cdb4', cane: '#cf9555' }, swivel: { main: '#a87a52', fabric: '#ece6d9' }, scallop: { main: '#c9a15a', fabric: '#76aecb', accent: '#c9a15a' },
+  slipper: { main: '#5e3d26', fabric: '#6f7a3e' }, sling: { main: '#8a4f30', fabric: '#4a2722' }, ottoman: { main: '#4a3426', fabric: '#e6dccb', accent: '#c9a15a' },
+  drum: { stone: '#eeeae3', accent: '#c9a15a' }, pebble: { main: '#7a4a2a' }, lifttop: { main: '#8a5a36', metal: '#9aa0a6' }, caneside: { main: '#7b4a2b', cane: '#c99a60' }, pedestal: { stone: '#dccdb2' },
+  flutedpill: { main: '#ece7dd', stone: '#efebe5' }, archcane: { main: '#6e4228', cane: '#c9a06a', accent: '#c9a15a' }, marblewall: { main: '#a9784c', stone: '#ece8e2' }, library: { main: '#b8875a' },
+  archglass: { main: '#3e2a1e', accent: '#c9a15a' }, cubegrid: { main: '#f1eee8', cane: '#9b6c3d' }, hexa: { main: '#9a6a3e' }, curvecorner: { main: '#e8dfcf' },
+  barcab: { main: '#1f1d1c', stone: '#2e2b28', accent: '#c9a15a' }, barcart: { main: '#c9a14a', accent: '#c9a14a' }, canesideboard: { main: '#d2b48c', cane: '#dcc39a' },
+  curio: { main: '#8a5a36', accent: '#c9a15a' }, tree: { main: '#7a4a2a' }, lowshelf: { main: '#6e4a33' },
+};
+const IMG_KINDS = new Set(['sSofa2', 'sChair2', 'sTable2', 'sTv2', 'sShelf2']);
+const liv2Colors = v => ({ ...LIV2_BASE, ...(LIV2_COLORS[v] || {}) });
+/* plan shapes are drawn in (u, v) and stored as (u, -v) so they extrude upwards with the helpers below */
+function planShape(pts) { const s = new THREE.Shape(); pts.forEach(([u, v], i) => i ? s.lineTo(u, -v) : s.moveTo(u, -v)); s.closePath(); return s; }
+const rrPlan = (u1, v1, u2, v2, r) => rrShape(u1, -v2, u2, -v1, r);
+function ovalPlan(cu, cv, ru, rv, rot = 0) { const s = new THREE.Shape(); s.absellipse(cu, -cv, ru, rv, 0, Math.PI * 2, false, rot); return s; }
+/** a plan shape extruded from z1 to z2 (soft edges = bevel) */
+function pShape(f, shape, z1, z2, mat, bevel = .4, seg = 24) {
+  const b = Math.min(bevel, (z2 - z1) * .45);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(.05, z2 - z1 - 2 * b), bevelEnabled: b > .02, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: seg });
+  g.translate(0, 0, z1 + b); g.rotateX(-Math.PI / 2); uvScale(g, 1 / 30); return onWall(f, g, mat);
+}
+/** curved band around (cu, cv): a = 0 points to the back (smaller v) */
+function arcBand(cu, cv, Ro, Ri, a1, a2, n = 32) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = a1 + (a2 - a1) * i / n; pts.push([cu + Ro * Math.sin(a), cv - Ro * Math.cos(a)]); }
+  for (let i = n; i >= 0; i--) { const a = a1 + (a2 - a1) * i / n; pts.push([cu + Ri * Math.sin(a), cv - Ri * Math.cos(a)]); }
+  return planShape(pts);
+}
+function scallopShape(u1, z1, u2, z2, n) { const s = new THREE.Shape(), r = (u2 - u1) / (2 * n), zs = z2 - r; s.moveTo(u1, z1); s.lineTo(u2, z1); s.lineTo(u2, zs); for (let i = n - 1; i >= 0; i--) s.absarc(u1 + r * (2 * i + 1), zs, r, 0, Math.PI, false); s.lineTo(u1, z1); return s; }
+function hexRing(cu, cz, R, t) {                 // flat-top hexagon frame (flat bottom to stand things on)
+  const s = new THREE.Shape(), h = new THREE.Path();
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, c = Math.cos(a), sn = Math.sin(a); if (k) { s.lineTo(cu + R * c, cz + R * sn); h.lineTo(cu + (R - t) * c, cz + (R - t) * sn); } else { s.moveTo(cu + R * c, cz + R * sn); h.moveTo(cu + (R - t) * c, cz + (R - t) * sn); } }
+  s.closePath(); h.closePath(); s.holes.push(h); return s;
+}
+const taperLeg = (f, u, v, z1, z2, r1, r2, mat = M.wood) => f.cyl(u, v, r1, z1, z2, mat, 10, r2);
+function bottle(f, u, v, z, mat, h = 8) { f.cyl(u, v, 1.15, z, z + h, mat, 12); f.cyl(u, v, .42, z + h, z + h + 3, mat, 8); }
+
+function sSofa2(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'crescent') {
+  const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L;
+  if (v === 'crescent') {                      // cream boucle sofa curving round the coffee table, low plinth, loose back pillows
+    const t = Math.min(34, L - 4), so = Math.max(6, L - t), Ro = ((W / 2) ** 2 + so * so) / (2 * so), ph = Math.asin(Math.min(1, W / 2 / Ro)), cu = W / 2;
+    pShape(f, arcBand(cu, Ro, Ro - 2.5, Ro - t + 2.5, -ph * .96, ph * .96), 0, 3, M.woodDark, .2);
+    pShape(f, arcBand(cu, Ro, Ro - 1, Ro - t + 1, -ph * .99, ph * .99), 3, 16, M.boucle, 2.2, 32);
+    pShape(f, arcBand(cu, Ro, Ro - 1, Ro - 10, -ph * .99, ph * .99), 15, 30, M.boucle, 3, 32);
+    pShape(f, arcBand(cu, Ro, Ro - 10.5, Ro - t + 2, -ph * .97, ph * .97), 15.5, 20, M.boucle, 2, 32);
+    const n = Math.max(3, Math.round(W / 30));
+    for (let i = 0; i < n; i++) { const a = -ph * .72 + i * ph * 1.44 / (n - 1), R = Ro - 13; f.sph(cu + R * Math.sin(a), Ro - R * Math.cos(a), 25.5, 6.8, M.boucle, .78); }
+  } else if (v === 'cloud') {                  // deep puffy modules: fat round arms, soft back, cushions you sink into
+    const aw = 11, n = Math.max(2, Math.round((W - 2 * aw) / 28)), cw = (W - 2 * aw) / n;
+    f(3, 3, W - 3, L - 3, 0, 2, M.woodDark);
+    pShape(f, rrPlan(aw - 3, 1, W - aw + 3, 13, 5), 2, 32, M.boucle, 4.5);
+    for (let i = 0; i < n; i++) { const a = aw + i * cw; pShape(f, rrPlan(a + .5, 10, a + cw - .5, L - 1.2, 5), 2, 19, M.boucle, 4.5); }
+    for (const a of [0, W - aw]) pShape(f, rrPlan(a + 1, 1, a + aw - 1, L - 1, 5), 2, 25, M.boucle, 4.5);
+    f.sph(aw + 9, 16, 26, 6.5, M.boucle, .8); f.sph(W - aw - 9, 16, 26, 6.5, M.boucle, .8);
+  } else if (v === 'ushape') {                 // three runs round the room: low grey sectional with track arms and loose cushions
+    const d = Math.min(36, W * .33, L * .42), bw = 7, base = 3;
+    f(2, 2, W - 2, d - 2, 0, base, M.black); f(2, d - 2, d - 2, L - 2, 0, base, M.black); f(W - d + 2, d - 2, W - 2, L - 2, 0, base, M.black);
+    f(0, 0, W, d, base, 15, M.fabric); f(0, d, d, L, base, 15, M.fabric); f(W - d, d, W, L, base, 15, M.fabric);
+    f(0, 0, W, bw, 15, 30, M.fabric); f(0, bw, bw, L, 15, 30, M.fabric); f(W - bw, bw, W, L, 15, 30, M.fabric);
+    f(bw, L - 5, d, L, 15, 23, M.fabric); f(W - d, L - 5, W - bw, L, 15, 23, M.fabric);
+    const n = Math.max(2, Math.round((W - 2 * bw) / 30)), cw = (W - 2 * bw) / n;
+    for (let i = 0; i < n; i++) { const a = bw + i * cw; f(a + .3, bw, a + cw - .3, d, 15, 19, M.fabric2); f(a + .8, bw, a + cw - .8, bw + 5, 19, 29, M.fabric2); }
+    const n2 = Math.max(1, Math.round((L - 5 - d) / 28)), ch = (L - 5 - d) / n2;
+    for (let i = 0; i < n2; i++) { const a = d + i * ch; for (const [u1, u2, bu1, bu2] of [[bw, d, bw, bw + 5], [W - d, W - bw, W - bw - 5, W - bw]]) { f(u1, a + .3, u2, a + ch - .3, 15, 19, M.fabric2); f(bu1, a + .8, bu2, a + ch - .8, 19, 29, M.fabric2); } }
+    f(bw + 3, bw + 4, bw + 15, bw + 8, 19, 30, M.fabric); f(W - bw - 15, bw + 4, W - bw - 3, bw + 8, 19, 30, M.fabric);
+  } else if (v === 'teak') {                   // carved Indian teak frame, crown on the back, scroll arms, beige seat, floral cushions
+    const aw = 4.5, bt = 3;
+    for (const [u, w] of [[2.5, 2.5], [W - 2.5, 2.5], [2.5, L - 2.5], [W - 2.5, L - 2.5]]) { f.cyl(u, w, 1.8, 0, 2.5, M.wood, 12, 2.3); f(u - 1.4, w - 1.4, u + 1.4, w + 1.4, 2.5, 9, M.wood); }
+    f(0, 0, W, L, 9, 13, M.wood); f(aw, L - 1, W - aw, L, 5, 9, M.wood);
+    for (let u = aw + 4; u < W - aw - 2; u += 7) { wArcLine(f, u, 9, 2.4, Math.PI, Math.PI * 2, .55, L + .2, M.woodDark); f.sph(u, L + .3, 7, .9, M.woodDark); }
+    for (let u = 6; u < W - 4; u += 6) f.sph(u, L + .3, 11, .8, M.woodDark);
+    for (const a of [0, W - aw]) { f(a, 0, a + aw, L, 13, 25, M.wood); f.rod(a + aw / 2, 1, 26, a + aw / 2, L - 1, 26, aw / 2 + .4, M.wood, 12); f.sph(a + aw / 2, L - 1, 26, aw / 2 + 1.1, M.woodDark); }
+    f(0, 0, W, bt, 13, 38, M.wood);
+    wShape(f, semiShape(W / 2, 38, W * .17), 0, bt, M.wood, .3, true, 28);
+    wShape(f, discShape(W / 2, 41, 3.6), bt, bt + .8, M.woodDark, .2, true, 24);
+    for (const s of [-1, 1]) { wArcLine(f, W / 2 + s * 8, 40, 3, 0, Math.PI * 2, .5, bt + .3, M.woodDark); wArcLine(f, W / 2 + s * 15, 38.5, 2.6, 0, Math.PI, .5, bt + .3, M.woodDark); }
+    f(aw, bt, W - aw, L - .5, 13, 18.5, M.fabric); f(aw + 1, bt, W - aw - 1, bt + 3, 18.5, 35.5, M.fabric);
+    const n = Math.max(2, Math.round((W - 2 * aw) / 24)), cw = (W - 2 * aw) / n;
+    for (let i = 0; i < n; i++) { const a = aw + i * cw; f(a + 2, bt + 3, a + cw - 2, bt + 7, 18.5, 32, M.accent); }
+  } else if (v === 'camelback') {              // teal velvet, humped back with deep tufting, rolled arms, turned legs
+    const aw = 6;
+    for (const [u, w] of [[2.5, 2.5], [W - 2.5, 2.5], [2.5, L - 2.5], [W - 2.5, L - 2.5]]) legAt(f, u, w, 0, 5, 'classic', M.wood);
+    f(0, 0, W, L, 5, 16, M.velvet);
+    const sh = new THREE.Shape(); sh.moveTo(0, 14); sh.lineTo(W, 14);
+    for (let i = 0; i <= 30; i++) { const u = W - W * i / 30, t = (u / W - .5) * 2; sh.lineTo(u, 25 + 9 * Math.cos(t * Math.PI / 2) ** 2); }
+    sh.lineTo(0, 14); wShape(f, sh, 0, 8, M.velvet, 1.4, true, 8);
+    for (const a of [0, W - aw]) { f(a, 6, a + aw, L, 16, 23, M.velvet); f.rod(a + aw / 2, 6, 23.5, a + aw / 2, L, 23.5, aw / 2 + 1.1, M.velvet, 16); }
+    f(aw, 8, W - aw, L - .5, 16, 20.5, M.velvet);
+    for (let u = aw + 3; u < W - aw - 2; u += 5) for (let z = 22; z < 31; z += 4.5) { const top = 25 + 9 * Math.cos(((u / W) - .5) * Math.PI) ** 2; if (z < top - 2.5) f.sph(u + ((z - 22) % 9 ? 2.5 : 0), 8.1, z, .5, M.fabric2); }
+  } else {                                     // 'floorlow' · Japandi: low oak platform, cream cushions, low oak back rail
+    f(0, 0, W, L, 0, 7, M.wood);
+    f(0, 0, W, 3, 7, 19, M.wood); for (const a of [0, W - 3]) f(a, 0, a + 3, L, 7, 14, M.wood);
+    const n = Math.max(2, Math.round((W - 6) / 30)), cw = (W - 6) / n;
+    for (let i = 0; i < n; i++) { const a = 3 + i * cw; pShape(f, rrPlan(a + .6, 3.6, a + cw - .6, L - 1.2, 2.5), 7, 13, M.fabric, 1.6); pShape(f, rrPlan(a + 1.2, 3.6, a + cw - 1.2, 9, 2.5), 13, 27, M.fabric2, 2); }
+    pShape(f, rrPlan(8, 9.5, 20, 13, 1.5), 13, 23, M.accent, 1.5); pShape(f, rrPlan(W - 20, 9.5, W - 8, 13, 1.5), 13, 23, M.accent, 1.5);
+  }
+}
+
+function sChair2(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'cane') {
+  const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L;
+  if (v === 'cane') {                          // teak frame, woven cane side and back panels, cream cushion
+    const sh = 16, aw = 3, fm = M.wood;
+    for (const [u, w] of [[1.5, 1.5], [W - 1.5, 1.5], [1.5, L - 1.5], [W - 1.5, L - 1.5]]) f(u - 1, w - 1, u + 1, w + 1, 0, sh - 2, fm);
+    f(0, 0, W, L, sh - 3, sh - 1, fm);
+    for (const a of [0, W - aw]) {
+      f(a, L - 2.5, a + aw, L, sh - 1, 24, fm); f(a, 0, a + aw, 2.5, sh - 1, 24, fm); f(a - .5, 0, a + aw + .5, L + .5, 24, 25.6, fm);
+      f(a + .7, 2.5, a + aw - .7, L - 2.5, sh - 1, 24, M.cane);
+    }
+    f(aw, 0, W - aw, 2.2, 30, 32.5, fm); f(aw, 0, aw + 1.5, 2.2, sh - 1, 30, fm); f(W - aw - 1.5, 0, W - aw, 2.2, sh - 1, 30, fm);
+    f(aw + 1.5, .5, W - aw - 1.5, 1.7, sh - 1, 30, M.cane);
+    pShape(f, rrPlan(aw + .3, 2.4, W - aw - .3, L - .8, 2), sh - 1, sh + 3.5, M.fabric, 1.4);
+    pShape(f, rrPlan(aw + 4, 2.3, W - aw - 4, 6.5, 2), sh + 3.5, sh + 13, M.accent, 1.8);
+  } else if (v === 'swivel') {                 // low pebble-shaped boucle seat with a wrap-round back on a round wooden swivel base
+    const [cx, cy] = f.xy(W / 2, L / 2), r = Math.min(W, L) / 2;
+    cyl(cx, cy, r * .6, 0, 2.5, M.wood, 36);
+    pShape(f, discShape(W / 2, -L / 2, r - 3.5), 2.5, 15, M.boucle, 3.5, 40);
+    pShape(f, arcBand(W / 2, L / 2, r - 3.5, r - 11, -1.95, 1.95), 13.5, 27, M.boucle, 3.6, 40);
+    pShape(f, discShape(W / 2, -(L / 2 + 2), r - 9), 14, 19, M.boucle, 2.4, 40);
+  } else if (v === 'scallop') {                // blue velvet shell back with channel lobes, round seat, splayed gold legs
+    for (const [u, w, du, dv] of [[4, 4, -1, -1], [W - 4, 4, 1, -1], [4, L - 4, -1, 1], [W - 4, L - 4, 1, 1]]) f.rod(u, w, 11.5, u + du * 2.5, w + dv * 2.5, 0, .5, M.gold, 10);
+    pShape(f, rrPlan(2.5, 4, W - 2.5, L - 1.5, 9), 11, 18, M.velvet, 2.6);
+    wShape(f, scallopShape(1.5, 15, W - 1.5, 37, 5), 1.5, 7, M.velvet, 1.8, true, 20);
+    for (let i = 1; i < 5; i++) { const u = 1.5 + i * (W - 3) / 5; f.rod(u, 7.1, 18.5, u, 7.1, 33, .3, M.fabric2, 6); }
+  } else if (v === 'slipper') {                // armless olive boucle seat and rounded back on splayed walnut legs
+    for (const [u, w, du, dv] of [[4.5, 4.5, -1, -1], [W - 4.5, 4.5, 1, -1], [4.5, L - 4.5, -1, 1], [W - 4.5, L - 4.5, 1, 1]]) f.rod(u, w, 11, u + du * 2.6, w + dv * 2.6, 0, .75, M.wood, 10);
+    f(4, 4, W - 4, L - 4, 9.5, 11.5, M.wood);
+    pShape(f, rrPlan(1.5, 4, W - 1.5, L - 1, 6), 11.5, 19, M.boucle, 3);
+    wShape(f, rrShape(1.5, 17, W - 1.5, 36, [2, 2, 9, 9]), 1.5, 8.5, M.boucle, 3, true, 20);
+  } else if (v === 'sling') {                  // folding wooden frame with a woven leather sling seat and back
+    const fm = M.wood;
+    for (const u of [1, W - 1]) { f.rod(u, L - 2, 0, u, 6, 32, .9, fm, 10); f.rod(u, 3, 0, u, L - 4, 17, .9, fm, 10); }
+    f.rod(1, 6, 32, W - 1, 6, 32, .75, fm); f.rod(1, L - 3.5, 16.5, W - 1, L - 3.5, 16.5, .75, fm); f.rod(1, L - 2.6, 4, W - 1, L - 2.6, 4, .6, fm);
+    const path = [[L - 3.5, 16.5], [L - 9, 14], [15, 12.5], [11, 13.5], [8.6, 18], [7.3, 25], [6.4, 31.5]], seg = [];
+    for (let i = 0; i < path.length - 1; i++) { const [va, za] = path[i], [vb, zb] = path[i + 1], n = Math.max(1, Math.round(Math.hypot(vb - va, zb - za) / 2.6)); for (let k = 0; k < n; k++) seg.push([va + (vb - va) * k / n, za + (zb - za) * k / n, va + (vb - va) * (k + 1) / n, za + (zb - za) * (k + 1) / n]); }
+    seg.forEach(([va, za, vb, zb], k) => { if (k % 2 === 0) fSlab(f, 2, W - 2, va, za, vb, zb, .55, M.leather); });
+    for (let i = 0; i < 5; i++) { const u = 2.2 + (W - 4.4) * (i + .5) / 5; seg.forEach(([va, za, vb, zb], k) => { if ((k + i) % 2) fSlab(f, u - 1.4, u + 1.4, va, za, vb, zb, .45, M.leather); }); }
+  } else {                                     // 'ottoman' · button-tufted armchair with a matching ottoman, tapered legs with brass caps
+    const cl = Math.min(32, L * .58), z0 = 6;
+    const legs = (a, b, c, d) => { for (const [u, w] of [[a, c], [b, c], [a, d], [b, d]]) { taperLeg(f, u, w, 0, z0, .55, 1, M.wood); f.cyl(u, w, .62, 0, 1.3, M.gold, 10); } };
+    legs(2, W - 2, 2, cl - 2);
+    f(0, 0, W, cl, z0, 17, M.boucle); f(0, 0, W, 7, 17, 34, M.boucle);
+    for (const a of [0, W - 4.5]) f(a, 7, a + 4.5, cl, 17, 24, M.boucle);
+    pShape(f, rrPlan(4.8, 7.2, W - 4.8, cl - .6, 1.5), 17, 20.5, M.boucle, 1.2);
+    for (let u = 7; u < W - 6; u += 4.5) for (const z of [23, 27.5, 32]) f.sph(u + (z === 27.5 ? 2.2 : 0), 7.1, z, .42, M.fabric2);
+    const o1 = cl + 4; legs(3, W - 3, o1 + 1.5, L - 1.5);
+    f(1.5, o1, W - 1.5, L, z0, 16, M.boucle); pShape(f, rrPlan(1.8, o1 + .3, W - 1.8, L - .3, 1.5), 16, 18.5, M.boucle, 1.1);
+    for (let u = 6; u < W - 4; u += 5) for (let w = o1 + 4; w < L - 2; w += 5) f.sph(u, w, 18.6, .42, M.fabric2);
+  }
+}
+
+function sTable2(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'drum') {
+  const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L, [cx, cy] = f.xy(W / 2, L / 2), r = Math.min(W, L) / 2;
+  if (v === 'drum') {                          // white marble drum with vertical fluting on a brass ring
+    const h = 16, rf = r * .8, n = Math.round(2 * Math.PI * rf / 1.6);
+    cyl(cx, cy, r * .84, 0, 1.4, M.gold, 40); cyl(cx, cy, rf, 1.4, h - 1.6, M.marble, 40);
+    for (let k = 0; k < n; k++) { const a = k * Math.PI * 2 / n; cyl(cx + Math.cos(a) * rf, cy + Math.sin(a) * rf, .75, 1.4, h - 1.6, M.marble, 8); }
+    cyl(cx, cy, r, h - 1.6, h, M.marble, 56);
+    ptVase(f, W * .35, L * .4, h, 2.2, 7, M.ceramic); f(W * .55, L * .45, W * .55 + 8, L * .45 + 6, h, h + 1.2, M.box); f(W * .56, L * .46, W * .56 + 7, L * .46 + 5, h + 1.2, h + 2, M.accent);
+  } else if (v === 'pebble') {                 // three stacked organic walnut slabs
+    for (const [cu, cv, ru, rv, rot, z1, z2] of [[W * .5, L * .5, W * .48, L * .45, .15, 0, 5.2], [W * .47, L * .53, W * .43, L * .41, -.3, 5.2, 10.6], [W * .53, L * .48, W * .37, L * .38, .45, 10.6, 16]])
+      pShape(f, ovalPlan(cu, cv, ru - 1.6, rv - 1.6, rot), z1, z2, M.wood, 1.6, 48);
+    ptVase(f, W * .5, L * .45, 16, 2.4, 8, M.pot); f.sph(W * .5, L * .45, 25, 3, M.flower2, .8);
+  } else if (v === 'lifttop') {                // walnut box table whose top lifts up and forward, storage well underneath
+    for (const [u, w] of [[2, 2], [W - 2, 2], [2, L - 2], [W - 2, L - 2]]) taperLeg(f, u, w, 0, 4, .6, 1, M.wood);
+    f(0, 0, W, L, 4, 15.5, M.wood); f(1, L, W - 1, L + .2, 9.6, 9.9, M.woodDark);
+    f(-.3, -.3, W + .3, L * .45, 15.5, 17, M.wood);
+    f(1.5, L * .45, W - 1.5, L - 1.5, 14, 14.4, M.woodDark); books(f, 4, W * .5, L * .5, L - 3, 14.4, 3);
+    f(-.3, L * .42, W + .3, L + .3, 21.5, 23, M.wood);
+    for (const u of [4, W - 4]) { f.rod(u, L * .5, 14.5, u, L * .62, 21.5, .45, M.metal); f.rod(u, L * .8, 14.5, u, L * .66, 21.5, .45, M.metal); }
+    f(W * .3, L * .5, W * .3 + 13, L * .5 + 9, 23, 23.4, M.metal); fSlab(f, W * .3, W * .3 + 13, L * .5 + .3, 23.4, L * .5 - 1.6, 31.5, .4, M.metal);
+    f.cyl(W * .78, L * .7, 1.5, 23, 26.5, M.mug, 14);
+  } else if (v === 'caneside') {               // round walnut top, four slim splayed legs, woven cane shelf below
+    const h = 24;
+    cyl(cx, cy, r, h - 1.5, h, M.wood, 44);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; rod(cx + Math.cos(a) * (r - 2.6), cy + Math.sin(a) * (r - 2.6), h - 1.5, cx + Math.cos(a) * (r - 1.2), cy + Math.sin(a) * (r - 1.2), 0, .7, M.wood, 10); }
+    cyl(cx, cy, r - 1.9, 8.5, 8.9, M.cane, 40); ringSegs(cx, cy, r - 1.7, 0, Math.PI * 2, 30, 8.2, 9.6, .8, M.wood);
+    f.cyl(W * .4, L * .45, 1.6, h, h + 3.5, M.mug, 14);
+  } else {                                     // 'pedestal' · travertine top on a waisted travertine column
+    const h = 21;
+    cyl(cx, cy, r * .66, 0, 1.4, M.trav, 40); cyl(cx, cy, r * .62, 1.4, h * .5, M.trav, 40, r * .5); cyl(cx, cy, r * .5, h * .5, h - 2, M.trav, 40, r * .6);
+    cyl(cx, cy, r, h - 2, h, M.trav, 56);
+    ptVase(f, W * .5, L * .5, h, 2, 6, M.ceramic);
+  }
+}
+
+function sTv2(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'flutedpill') {
+  const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L;
+  if (v === 'flutedpill') {                    // cream fluted console with fully rounded ends, stone top, TV on the wall above
+    const D = Math.min(L, 18), r = D / 2 - .05, cL = 1 + r, cR = W - 1 - r;
+    pShape(f, rrPlan(3, 1.5, W - 3, D - 1.5, r - 2), 0, 3, M.woodDark, .2);
+    pShape(f, rrPlan(1, 0, W - 1, D, r), 3, 21, M.cabinet, .3, 32);
+    for (let u = cL; u <= cR; u += 1.5) f.cyl(u, D + .1, .55, 3.4, 20.6, M.cabinet, 8);
+    for (const [c, s] of [[cL, -1], [cR, 1]]) for (let a = 1.5 / r; a < Math.PI; a += 1.5 / r) f.cyl(c + s * (r + .1) * Math.sin(a), D / 2 + (r + .1) * Math.cos(a), .55, 3.4, 20.6, M.cabinet, 8);
+    pShape(f, rrPlan(.6, -.2, W - .6, D + .5, r + .4), 21, 22.6, M.marble, .3, 32);
+    tvScreen(f, W / 2, 54, Math.min(60, W * .62), 0);
+    ptVase(f, W * .18, D / 2, 22.6, 2.8, 10, M.ceramic); wPlant(f, W * .86, D / 2, 22.6, .9, 'bush', M.ceramic);
+    f(W * .66, D * .35, W * .66 + 9, D * .35 + 6, 22.6, 24, M.box); f(W * .67, D * .38, W * .67 + 8, D * .38 + 5, 24, 25, M.accent);
+  } else if (v === 'archcane') {               // walnut console, doors with arched cane panels, short tapered legs
+    const h = 25, z0 = 6;
+    for (const [u, w] of [[2.5, 2.5], [W - 2.5, 2.5], [2.5, L - 2.5], [W - 2.5, L - 2.5]]) taperLeg(f, u, w, 0, z0, .7, 1.1, M.wood);
+    f(0, 0, W, L - .6, z0, h, M.wood); f(-.4, -.4, W + .4, L + .3, h, h + 1.4, M.wood);
+    const n = Math.max(2, Math.round(W / 18));
+    for (let k = 0; k < n; k++) {
+      const a = k * W / n, b = (k + 1) * W / n;
+      f(a + .2, L - .6, b - .2, L, z0 + .6, h - .6, M.wood);
+      wShape(f, archShape(a + 2.2, z0 + 2.4, b - 2.2, h - 2.4), L, L + .25, M.cane, .05, false, 28);
+      f.sph(k % 2 ? a + 1.4 : b - 1.4, L + .4, (z0 + h) / 2, .5, M.gold);
+    }
+    tvScreen(f, W / 2, 52, Math.min(58, W * .78), 0);
+    f.cyl(W * .26, L / 2, 3.6, h + 1.4, h + 3, M.ceramic, 22, 5); ptVase(f, W * .78, L / 2, h + 1.4, 2.6, 9, M.pot);
+  } else if (v === 'marblewall') {             // book-matched marble slab behind the TV, wood fluting either side, floating marble console
+    const top = Math.min(H - .5, 119.5), D = Math.max(8, Math.min(14, L - 1)), a = W * .22, b = W * .78;
+    f(0, 0, W, 1, 0, top, M.soffit);
+    f(a, 1, b, 2.2, 0, top - 3, M.marble);
+    for (const s of [-1, 1]) for (const [z1, dz, len] of [[14, 18, .75], [40, 12, .95], [66, 20, .6], [92, 10, .85]]) { wLine(f, W / 2, z1, W / 2 + s * (b - a) / 2 * len, z1 + dz, .16, 2.25, M.vein); wLine(f, W / 2 + s * (b - a) / 2 * len * .5, z1 + dz * .5, W / 2 + s * (b - a) / 2 * len * .7, z1 + dz * 1.4, .1, 2.25, M.vein); }
+    wLine(f, W / 2, 0, W / 2, top - 3, .08, 2.25, M.vein);
+    for (const [p, q] of [[0, a], [b, W]]) for (let u = p; u < q - .5; u += 2.2) f(u + .2, 1, u + 1.5, 2.4, 0, top - 3, M.wood);
+    wGlow(f, W / 2 - 40, 32, W / 2 + 40, 86, 2.3, 'halo'); tvScreen(f, W / 2, 58, Math.min(62, (b - a) * .72), 2.2);
+    f(a - 8, 0, b + 8, D, 9, 18, M.marble); f(a - 6, D - 2, b + 6, D - 1.4, 8.85, 9, M.cove, false); wGlow(f, a - 8, 0, b + 8, 9, .05, 'down'); floorGlow(f, a - 10, b + 10, 0, D + 2);
+    ptVase(f, a, D / 2, 18, 3, 11, M.ceramic); tvDecor(f, b - 6, D / 2, 18, 2); f.cyl(W / 2 + 18, D / 2, 4, 18, 19.5, M.woodDark, 20, 5);
+  } else {                                     // 'library' · TV wall framed by full-height bookshelves with a bridge shelf above the TV
+    const top = Math.min(H - .5, 119.5), D = Math.max(10, Math.min(14, L - 1)), sw = Math.min(30, W * .24), a = sw, b = W - sw;
+    f(0, 0, W, 1, 0, top, M.soffit);
+    for (const [u1, u2] of [[0, sw], [b, W]]) {
+      f(u1, 1, u1 + 1.2, D, 0, top - 3, M.wood); f(u2 - 1.2, 1, u2, D, 0, top - 3, M.wood); f(u1, 1, u2, 2, 0, top - 3, M.woodDark); f(u1, 1, u2, D, top - 4.5, top - 3, M.wood);
+      f(u1 + 1.2, 2, u2 - 1.2, D - .8, 0, 26, M.wood); kDoor(f, u1 + 1.2, (u1 + u2) / 2, 1, 25.5, 'modern', 0, D); kDoor(f, (u1 + u2) / 2, u2 - 1.2, 1, 25.5, 'modern', 1, D);
+      let k = 0; for (let z = 26; z < top - 14; z += 14, k++) { f(u1 + 1.2, 2, u2 - 1.2, D, z, z + 1, M.wood); if (k % 3 === 2) { ptVase(f, (u1 + u2) / 2, D / 2, z + 1, 2.4, 8, M.ceramic); } else books(f, u1 + 2.2, u2 - 2.2, 2.5, D - 1.5, z + 1, 10); }
+    }
+    f(a, 1, b, 2, 0, top - 3, M.wood); f(a + 4, 2, b - 4, 2.6, 32, 86, M.woodDark);
+    tvScreen(f, W / 2, 59, Math.min(60, (b - a) * .7), 2.6);
+    f(a, 1, b, D, 92, 93.5, M.wood); f(a + 1, D - 1.4, b - 1, D - .8, 91.85, 92, M.cove, false); wGlow(f, a, 70, b, 92, 2.1, 'down');
+    books(f, a + 4, W / 2 - 6, 2.5, D - 1.5, 93.5, 10); books(f, W / 2 + 8, b - 4, 2.5, D - 1.5, 93.5, 10); ptVase(f, W / 2 + 2, D / 2, 93.5, 2.4, 8, M.ceramic);
+    tvConsole(f, a, b, 8, 22, D, M.wood, { n: 3 }); ptVase(f, a + 8, D / 2, 22, 2.4, 8, M.ceramic); books(f, b - 14, b - 4, 3, D - 3, 22, 6);
+  }
+}
+
+function sShelf2(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'archglass') {
+  const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L;
+  if (v === 'archglass') {                     // dark walnut arch-topped cabinet, glass doors, lit glass shelves with plates and bowls
+    const h = 84, t = 1.6, D = L, zs = h - W / 2;
+    f(1, 1, W - 1, D - 1, 0, 4, M.woodDark);
+    wShape(f, archShape(0, 4, W, h), 0, 1, M.wood, .1, true, 32);
+    const ring = archShape(0, 4, W, h); ring.holes.push(archInto(new THREE.Path(), t, 4 + t, W - t, h - t)); wShape(f, ring, 1, D, M.wood, .2, true, 32);
+    wGlow(f, t, 4 + t, W - t, h - t, 1.1, 'halo');
+    [22, 36, 50, 63].forEach((z, k) => {
+      f(t, 1, W - t, D - 1.5, z, z + .6, M.glass, false); f(t + .5, D - 2.4, W - t - .5, D - 1.8, z - .15, z, M.cove, false);
+      if (k % 2 === 0) for (let u = 6; u < W - 4; u += 8) f.rod(u, 2, z + 4.8, u, 2.6, z + 4.8, 4.2, M.ceramic, 24);
+      else for (let u = 6; u < W - 4; u += 8) f.cyl(u, D / 2, 2.6, z + .6, z + 3.2, M.ceramic, 16, 3.4);
+    });
+    for (let u = 6; u < W - 4; u += 6) f.cyl(u, D / 2, 1.6, 4 + t, 4 + t + 5, M.ceramic, 12, 2);
+    wShape(f, archShape(t, 4 + t, W - t, h - t), D - .5, D - .2, M.glass, 0, false, 32);
+    f(W / 2 - .5, D - .7, W / 2 + .5, D, 4 + t, zs, M.wood);
+    for (const s of [-1, 1]) f(W / 2 + s * 1.6 - .3, D, W / 2 + s * 1.6 + .3, D + .7, 38, 48, M.gold);
+  } else if (v === 'cubegrid') {               // white cube grid, woven baskets in alternate cubes, books and a vase in the rest
+    const n = 3, h = Math.min(60, Math.max(36, W)), t = .9, cw = (W - t) / n, ch = (h - t) / n;
+    f(0, 0, W, .6, 0, h, M.wood);
+    for (let i = 0; i <= n; i++) { f(i * cw, 0, i * cw + t, L, 0, h, M.wood); f(0, 0, W, L, i * ch, i * ch + t, M.wood); }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const u1 = c * cw + t, u2 = (c + 1) * cw, z1 = r * ch + t, z2 = (r + 1) * ch, k = r * n + c;
+      if (k % 2 === 0) { f(u1 + .5, 1, u2 - .5, L - .3, z1, z2 - 1.2, M.cane); f((u1 + u2) / 2 - 2, L - .3, (u1 + u2) / 2 + 2, L - .2, z2 - 4.6, z2 - 3, M.black); }
+      else if (k === 3) ptVase(f, (u1 + u2) / 2, L / 2, z1, 2.4, 8, M.ceramic);
+      else books(f, u1 + 1, u2 - 1, 1.5, L - 1.5, z1, ch - 3);
+    }
+  } else if (v === 'hexa') {                   // cluster of flat-top hexagon wall shelves with a plant, candle and books
+    const R = Math.min(9, W / 5.2), t = 1.1, D = L, cu = W / 2, z0 = 46, a = .866;
+    [[cu - 1.5 * R, z0], [cu, z0 + a * R], [cu + 1.5 * R, z0], [cu - 1.5 * R, z0 + 2 * a * R], [cu + 1.5 * R, z0 + 2 * a * R]].forEach(([hu, hz], k) => {
+      wShape(f, hexRing(hu, hz, R, t), 0, D, M.wood, .15, true, 6);
+      const zb = hz - (R - t) * a;
+      if (k === 0) wPlant(f, hu, D / 2, zb, .8, 'bush', M.ceramic);
+      else if (k === 1) { f.cyl(hu, D / 2, 1.5, zb, zb + 3.5, M.mug, 14); f.sph(hu, D / 2, zb + 4, .45, M.bulb, 1.6); }
+      else if (k === 2) books(f, hu - R * .45, hu + R * .45, 1.5, D - 1.5, zb, R * .9);
+      else if (k === 3) ptVase(f, hu, D / 2, zb, 1.8, 6, M.pot);
+      else wPlant(f, hu, D / 2, zb, .7, 'trail', M.ceramic);
+    });
+  } else if (v === 'curvecorner') {            // quarter-round corner shelves between two back panels
+    const r = Math.min(W, L) - .5, h = 72, q = [[0, 0]];
+    for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI / 2; q.push([r * Math.cos(a), r * Math.sin(a)]); }
+    f(0, 0, W, .8, 0, h, M.wood); f(0, 0, .8, L, 0, h, M.wood);
+    [0, 14, 28, 42, 56, 70].forEach((z, k) => {
+      pShape(f, planShape(q), z, z + 1.2, M.wood, .2, 24);
+      if (z > 60) return;
+      if (k % 3 === 0) ptVase(f, r * .5, r * .32, z + 1.2, 2.2, 8, M.ceramic);
+      else if (k % 3 === 1) { books(f, 2, r * .45, 2, 7, z + 1.2, 9); f.cyl(r * .55, r * .55, 1.6, z + 1.2, z + 5, M.pot, 12); }
+      else { f.cyl(r * .4, r * .4, 2.2, z + 1.2, z + 3, M.ceramic, 16, 2.8); ptVase(f, r * .7, r * .2, z + 1.2, 1.4, 5, M.ceramic); }
+    });
+  } else if (v === 'barcab') {                 // black bar cabinet: lit bottle shelves and glass rack above, wine lattice and fluted doors below
+    const h = 84, D = L, zc = 36;
+    f(0, 0, 1.5, D, 0, h, M.wood); f(W - 1.5, 0, W, D, 0, h, M.wood); f(0, 0, W, D, h - 2, h, M.wood); f(1.5, 0, W - 1.5, 1, 0, h, M.wood);
+    f(1.5, 1, W - 1.5, D - 1, 0, 3, M.woodDark); f(1.5, 1, W - 1.5, D - 1, 3, zc - 1, M.wood);
+    const wa = 1.5, wb = W * .45, ws = 5;
+    for (let s = wa - (zc - 4); s < wb + 1; s += ws) { const p1 = Math.max(wa, s), z1 = 3 + (p1 - s), p2 = Math.min(wb, s + (zc - 4)), z2 = 3 + (p2 - s); if (p2 > p1) { f.rod(p1, D - 1, z1, p2, D - 1, z2, .32, M.gold, 6); f.rod(wa + wb - p1, D - 1, z1, wa + wb - p2, D - 1, z2, .32, M.gold, 6); } }
+    for (let u = wa + 2.5; u < wb - 1; u += ws) for (let z = 5.5; z < zc - 3; z += ws) f.rod(u, D - 7, z, u, D - 1.4, z, 1.2, M.black, 10);
+    f(wb, D - 1, W - 1.5, D, 3, zc - 1, M.wood); for (let u = wb + .6; u < W - 2; u += 1.3) f(u, D, u + .7, D + .3, 3.5, zc - 1.5, M.wood);
+    f((wb + W) / 2 - .9, D + .3, (wb + W) / 2 - .4, D + .8, 14, 24, M.gold); f((wb + W) / 2 + .4, D + .3, (wb + W) / 2 + .9, D + .8, 14, 24, M.gold);
+    f(-.3, 0, W + .3, D + .5, zc - 1, zc + .5, M.marble);
+    wGlow(f, 1.5, zc, W - 1.5, h - 2, 1.2, 'halo');
+    const BM = [M.copper, M.leaf, M.black, M.gold];
+    for (const z of [zc + 15, zc + 29]) { f(1.5, 1, W - 1.5, D - 3, z, z + .5, M.glass, false); f(1.5, D - 3.3, W - 1.5, D - 2.8, z - .4, z + .5, M.gold); f(2, D - 4.2, W - 2, D - 3.6, z - .15, z, M.cove, false); }
+    [zc + .5, zc + 15.5].forEach((z, j) => { for (let u = 4, k = j; u < W - 3; u += 4.2, k++) bottle(f, u, D / 2 - 1, z, BM[k % 4], 7 + (k % 3)); });
+    f(4, 3, W - 4, 9, h - 3, h - 2.4, M.gold);
+    for (let u = 6; u < W - 5; u += 3.4) for (const w of [4.5, 7.5]) { f.cyl(u, w, 1.1, h - 8.5, h - 6, M.glass, 10, .25); f.rod(u, w, h - 6, u, w, h - 3, .12, M.glass, 4); }
+    for (let u = 5; u < W - 4; u += 7) f.cyl(u, D / 2, 1.1, zc + 29.5, zc + 33, M.ceramic, 10, 1.3);
+  } else if (v === 'barcart') {                // brass bar cart: two glass trays, big wheels at one end, loaded with bottles and glasses
+    const h = 34, fm = M.gold, a = 5;
+    for (const [u, w] of [[a, 1.5], [W - 1.5, 1.5], [a, L - 1.5], [W - 1.5, L - 1.5]]) f.rod(u, w, u === a ? 3 : 0, u, w, h, .45, fm, 10);
+    f.rod(1.2, 2, h, 1.2, L - 2, h, .45, fm); f.rod(1.2, 2, h, a, 1.5, h - 2, .4, fm); f.rod(1.2, L - 2, h, a, L - 1.5, h - 2, .4, fm);
+    for (const w of [1.5, L - 1.5]) { f.rod(a, w - .5, 3, a, w + .5, 3, 3, M.black, 22); f.rod(a, w - .6, 3, a, w + .6, 3, 1, fm, 12); }
+    for (const z of [8, 24]) { f(a, 1.5, W - 1.5, L - 1.5, z, z + .5, M.glass, false); for (const [p, q, r, s] of [[a, W - 1.5, 1.2, 1.8], [a, W - 1.5, L - 1.8, L - 1.2], [a - .3, a + .3, 1.5, L - 1.5], [W - 1.8, W - 1.2, 1.5, L - 1.5]]) f(p, r, q, s, z, z + 1.6, fm); }
+    bottle(f, a + 4, L * .35, 24.5, M.copper); bottle(f, a + 7.5, L * .65, 24.5, M.leaf, 9); f.cyl(W - 8, L / 2, 2.8, 24.5, 30, fm, 18, 3.2);
+    for (let u = a + 4; u < W - 4; u += 4) f.cyl(u, L * .45, 1.2, 8.5, 12, M.glass, 10, 1.4);
+    f.cyl(W - 7, L * .6, 3.5, 8.5, 9.5, M.ceramic, 18, 4);
+  } else if (v === 'canesideboard') {          // light oak sideboard with cane-panel doors, art leaning on top
+    const h = 30, z0 = 3, n = Math.max(3, Math.round(W / 16));
+    f(2, 2, W - 2, L - 2, 0, z0, M.woodDark); f(0, 0, W, L - .6, z0, h, M.wood); f(-.3, -.3, W + .3, L + .3, h, h + 1.2, M.wood);
+    for (let k = 0; k < n; k++) {
+      const a = k * W / n, b = (k + 1) * W / n;
+      f(a + .2, L - .6, b - .2, L, z0 + .5, h - .5, M.wood);
+      wShape(f, rrShape(a + 1.8, z0 + 2, b - 1.8, h - 2, [1, 1, 5, 5]), L, L + .22, M.cane, .04, false, 20);
+      f.sph(k % 2 ? a + 1.1 : b - 1.1, L + .35, (z0 + h) / 2, .55, M.woodDark);
+    }
+    ptVase(f, W * .18, L / 2, h + 1.2, 3, 12, M.ceramic);
+    for (let i = 0; i < 5; i++) f.rod(W * .18, L / 2, h + 12, W * .18 + (rnd() - .5) * 10, L / 2, h + 20 + rnd() * 8, .14, M.woodDark, 4);
+    fSlab(f, W * .5, W * .82, 1.6, h + 1.2, .6, h + 26, 1, M.plaster); f.cyl(W * .9, L / 2, 3, h + 1.2, h + 2.4, M.ceramic, 18, 3.8);
+  } else if (v === 'curio') {                  // tall glass curio: wood top and base, glass all round, lit glass shelves with figurines
+    const h = 76, t = 1.2;
+    f(0, 0, W, L, 0, 6, M.wood); f(0, 0, W, L, h - 4, h, M.wood);
+    for (const [u, w] of [[0, 0], [W - t, 0], [0, L - t], [W - t, L - t]]) f(u, w, u + t, w + t, 6, h - 4, M.wood);
+    f(t, .2, W - t, .5, 6, h - 4, M.mirror); f(.2, t, .5, L - t, 6, h - 4, M.glass, false); f(W - .5, t, W - .2, L - t, 6, h - 4, M.glass, false); f(t, L - .5, W - t, L - .2, 6, h - 4, M.glass, false);
+    wGlow(f, 0, 6, W, h - 4, .6, 'halo');
+    [6, 20, 34, 48, 62].forEach((z, k) => {
+      if (k) f(t, t, W - t, L - t, z, z + .5, M.glass, false);
+      f.cyl(W / 2, L / 2, .8, (k < 4 ? z + 14 : h - 4) - .25, k < 4 ? z + 14 : h - 4, M.led, 10);
+      const zt = z + .5;
+      if (k % 4 === 0) { f.cyl(W / 2, L / 2, 1.6, zt, zt + 1, M.ceramic, 14); f.sph(W / 2, L / 2, zt + 4, 2.4, M.ceramic, 1.3); f.sph(W / 2, L / 2, zt + 7.5, 1.4, M.ceramic); }
+      else if (k % 4 === 1) { f.cyl(W * .35, L / 2, 1.4, zt, zt + 1, M.gold, 12); f.sph(W * .35, L / 2, zt + 3.5, 2.5, M.gold); wPlant(f, W * .7, L / 2, zt, .7, 'bush', M.ceramic); }
+      else if (k % 4 === 2) { ptVase(f, W * .4, L / 2, zt, 2, 7, M.ceramic); f.cyl(W * .72, L / 2, .9, zt, zt + 4, M.gold, 10); }
+      else { f.rod(W * .3, L / 2, zt + 3, W * .7, L / 2, zt + 3, 2.4, M.ceramic, 14); f.sph(W * .5, L / 2, zt + 7, 1.6, M.gold); }
+    });
+  } else if (v === 'tree') {                   // walnut tree: tapered trunk, branches holding lit shelves of books
+    const cu = W / 2, D = Math.min(L, 12), vm = D / 2;
+    f.cyl(cu, vm, 4.4, 0, 40, M.wood, 16, 3);
+    for (const s of [-1, 1]) f.rod(cu, vm, 5, cu + s * 9, vm, .6, 1.4, M.wood, 10);
+    const br = [[cu, 39, cu - 14, 58, 2.6], [cu - 14, 58, cu - 24, 80, 1.8], [cu - 14, 58, cu - 27, 64, 1.5], [cu, 39, cu + 13, 62, 2.6], [cu + 13, 62, cu + 25, 82, 1.8], [cu + 13, 62, cu + 27, 55, 1.5], [cu, 39, cu + 1, 72, 2.2], [cu + 1, 72, cu - 5, 84, 1.5]];
+    for (const [u1, z1, u2, z2, r] of br) { f.rod(u1, vm, z1, u2, vm, z2, r, M.wood, 10); f.sph(u2, vm, z2, r, M.wood); }
+    for (const [a, b, z] of [[cu - 27, cu - 9, 52], [cu + 6, cu + 27, 46], [cu - 26, cu - 8, 70], [cu + 9, cu + 28, 72], [cu - 12, cu + 12, 28], [cu - 14, cu + 6, 82]]) {
+      f(a, 0, b, D, z, z + 1, M.wood); f(a + .5, D - 1.2, b - .5, D - .7, z - .15, z, M.cove, false); wGlow(f, a - 4, z - 12, b + 4, z + 2, .08, 'halo');
+      if (z < 80) books(f, a + 1.5, b - 1.5, 2, D - 2, z + 1, 9);
+    }
+  } else {                                     // 'lowshelf' · long low walnut bookcase under a window, books below and decor on top
+    const h = 30, n = Math.max(3, Math.round(W / 18)), cw = W / n, t = 1, zm = h / 2;
+    f(0, 0, W, .6, 0, h, M.woodDark); f(0, 0, W, L, 0, 2, M.wood); f(-.3, -.3, W + .3, L + .3, h - 1.3, h, M.wood); f(0, 0, W, L, zm, zm + 1, M.wood);
+    for (let k = 0; k <= n; k++) { const u = Math.min(W - t, Math.max(0, k * cw - t / 2)); f(u, 0, u + t, L, 0, h - 1.3, M.wood); }
+    for (let k = 0; k < n; k++) { const a = k * cw + t, b = (k + 1) * cw - t; books(f, a + .5, b - .5, 1.5, L - 1.5, 2, 11); if (k % 2) ptVase(f, (a + b) / 2, L / 2, zm + 1, 2, 7, M.ceramic); else books(f, a + .5, b - .5, 1.5, L - 1.5, zm + 1, 11); }
+    for (let i = 0; i < 3; i++) f(W * .5 - 5 + i * .3, L * .25, W * .5 + 5 - i * .3, L * .75, h + i * 1.2, h + i * 1.2 + 1.1, i % 2 ? M.accent : M.box);
+    ptPlant(f, W * .12, L / 2, h, 1); ptLamp(f, W * .85, L / 2, h, M.wood);
+  }
+}
+
 /* ---- every piece of furniture is one movable item: { kind, args } (+ pos / rot once moved) ---- */
-const BUILDERS = { sFloorMirror, sMirrorDresser, sMandirWall, sKitLoft, sAC, sACOut, sDrape, sLoft, sCeilLight, sTvFeature, sWallPanel, sPlantShelf, sPartition, sShapeDining, sPantry, sLadderChair, sWindsor, sRocker, sRecliner, sReclinerSofa, sWingback, sBarrel, sEgg, sPapasan, sBeanBag, sOfficeChair, sDirector, sBarStool, sBench, sChaise, sSwingChair, sJhoola, sSectional, sChesterfield, sFuton, sDiwan, sDaybed, sRoundTable, sGlassTable, sNesting, sTrunk, sCTable, sBenchDining, sWallDining, sBarTable, sFloorDining, sStorageBed, sCanopyBed, sBunkBed, sKidsBed, sFloorBed, sDresser, sChest, sSlidingWardrobe, sTvWall, sLadderShelf, sDisplay, sSideboard, sShoeRack, sWallShelves, sLDesk, sHutchDesk, sWallDesk, sArcLamp, sPendant, sChandelier, sFan, sMirror, sArt, sCurtain, sTallPlant, sPlantStand, sScreen, sBistro, sLounger, sGreenWall, sBathtub, sKitchen, sChair, sStool, sSofa, sTable, sDesk, sDining, sRoundDining, sBed, sNight, sWardrobe, sTvUnit, sBookcase, sLamp, sRug, sMandir, doorLeaf, windowSet, railing, bed, nightstand, wardrobe, sofa, armchair, table, chair, tvUnit, counter, fridge, wc, vanity, shower, desk, plant, shelf, rug, planter, floorLamp, pendant, crate };
+const BUILDERS = { sSofa2, sChair2, sTable2, sTv2, sShelf2, sFloorMirror, sMirrorDresser, sMandirWall, sKitLoft, sAC, sACOut, sDrape, sLoft, sCeilLight, sTvFeature, sWallPanel, sPlantShelf, sPartition, sShapeDining, sPantry, sLadderChair, sWindsor, sRocker, sRecliner, sReclinerSofa, sWingback, sBarrel, sEgg, sPapasan, sBeanBag, sOfficeChair, sDirector, sBarStool, sBench, sChaise, sSwingChair, sJhoola, sSectional, sChesterfield, sFuton, sDiwan, sDaybed, sRoundTable, sGlassTable, sNesting, sTrunk, sCTable, sBenchDining, sWallDining, sBarTable, sFloorDining, sStorageBed, sCanopyBed, sBunkBed, sKidsBed, sFloorBed, sDresser, sChest, sSlidingWardrobe, sTvWall, sLadderShelf, sDisplay, sSideboard, sShoeRack, sWallShelves, sLDesk, sHutchDesk, sWallDesk, sArcLamp, sPendant, sChandelier, sFan, sMirror, sArt, sCurtain, sTallPlant, sPlantStand, sScreen, sBistro, sLounger, sGreenWall, sBathtub, sKitchen, sChair, sStool, sSofa, sTable, sDesk, sDining, sRoundDining, sBed, sNight, sWardrobe, sTvUnit, sBookcase, sLamp, sRug, sMandir, doorLeaf, windowSet, railing, bed, nightstand, wardrobe, sofa, armchair, table, chair, tvUnit, counter, fridge, wc, vanity, shower, desk, plant, shelf, rug, planter, floorLamp, pendant, crate };
 const DEFAULT_LAYOUT = (PLAN.blank ? [] : [
   // Bedroom 1
   ['bed', [0, 170, 80, 230, 'W']], ['nightstand', [0, 148, 18, 166, 'W']], ['nightstand', [0, 234, 18, 252, 'W']],
@@ -4335,15 +4717,15 @@ const KIND_NAMES = { doorLeaf: 'Door', windowSet: 'Window glass', railing: 'Balc
 
 const items = [];
 /* kinds whose first four args are the footprint rectangle (x1, y1, x2, y2): these can be resized */
-const RESIZE_KINDS = new Set(['sFloorMirror', 'sMirrorDresser', 'sMandirWall', 'sKitLoft', 'sAC', 'sACOut', 'sDrape', 'sLoft', 'sCeilLight', 'sTvFeature', 'sWallPanel', 'sPlantShelf', 'sPartition', 'sShapeDining', 'sPantry', 'bed', 'nightstand', 'wardrobe', 'sofa', 'armchair', 'table', 'tvUnit', 'counter', 'fridge', 'wc', 'vanity', 'shower', 'desk', 'shelf', 'rug', 'planter', 'crate',
+const RESIZE_KINDS = new Set(['sSofa2', 'sChair2', 'sTable2', 'sTv2', 'sShelf2', 'sFloorMirror', 'sMirrorDresser', 'sMandirWall', 'sKitLoft', 'sAC', 'sACOut', 'sDrape', 'sLoft', 'sCeilLight', 'sTvFeature', 'sWallPanel', 'sPlantShelf', 'sPartition', 'sShapeDining', 'sPantry', 'bed', 'nightstand', 'wardrobe', 'sofa', 'armchair', 'table', 'tvUnit', 'counter', 'fridge', 'wc', 'vanity', 'shower', 'desk', 'shelf', 'rug', 'planter', 'crate',
   'sLadderChair', 'sWindsor', 'sRocker', 'sRecliner', 'sReclinerSofa', 'sWingback', 'sBarrel', 'sEgg', 'sPapasan', 'sBeanBag', 'sOfficeChair', 'sDirector', 'sBarStool', 'sBench', 'sChaise', 'sSwingChair', 'sJhoola', 'sSectional', 'sChesterfield', 'sFuton', 'sDiwan', 'sDaybed', 'sRoundTable', 'sGlassTable', 'sNesting', 'sTrunk', 'sCTable', 'sBenchDining', 'sWallDining', 'sBarTable', 'sFloorDining', 'sStorageBed', 'sCanopyBed', 'sBunkBed', 'sKidsBed', 'sFloorBed', 'sDresser', 'sChest', 'sSlidingWardrobe', 'sTvWall', 'sLadderShelf', 'sDisplay', 'sSideboard', 'sShoeRack', 'sWallShelves', 'sLDesk', 'sHutchDesk', 'sWallDesk', 'sArcLamp', 'sPendant', 'sChandelier', 'sFan', 'sMirror', 'sArt', 'sCurtain', 'sTallPlant', 'sPlantStand', 'sScreen', 'sBistro', 'sLounger', 'sGreenWall', 'sBathtub',
   'sKitchen', 'sChair', 'sStool', 'sSofa', 'sTable', 'sDesk', 'sDining', 'sRoundDining', 'sBed', 'sNight', 'sWardrobe', 'sTvUnit', 'sBookcase', 'sLamp', 'sRug', 'sMandir']);
 /* per-piece colours: each base material belongs to a colour slot; a piece can override any slot */
-const SLOT_LABELS = { ceramic: 'Ceramic (WC, basin, tub)', main: 'Main / body', lower: 'Lower cabinets', niche: 'Niche / wood frame', fabric: 'Fabric', accent: 'Accent', metal: 'Metal', stone: 'Stone / top', art: 'Motif / artwork' };
+const SLOT_LABELS = { ceramic: 'Ceramic (WC, basin, tub)', main: 'Main / body', lower: 'Lower cabinets', niche: 'Niche / wood frame', fabric: 'Fabric', accent: 'Accent', metal: 'Metal', stone: 'Stone / top', art: 'Motif / artwork', cane: 'Cane / rattan' };
 const MAT_SLOT = { cabLow: ['lower', 1], niche: ['niche', 1], glow: ['niche', 1], glowFlat: ['niche', 1], wood: ['main', 1], woodDark: ['main', .6], cabinet: ['main', 1], door: ['main', 1], mainDoor: ['main', 1],
   fabric: ['fabric', 1], fabric2: ['fabric', 1.15], rug: ['fabric', 1], accent: ['accent', 1], gold: ['accent', 1],
   fmetal: ['metal', 1], metal: ['metal', 1], fridge: ['metal', 1], fridgeDoor: ['metal', 1.08], frame: ['metal', 1],
-  ceramic: ['ceramic', 1], marble: ['stone', 1], counter: ['stone', 1], acBody: ['main', 1], acGrille: ['metal', 1], drape: ['fabric', 1], velvet: ['fabric', 1], silk: ['fabric', 1], stripeC: ['fabric', 1], blockC: ['fabric', 1], bambooC: ['fabric', 1], ombre: ['fabric', 1], sheerC: ['lower', 1], drapeBand: ['accent', 1], petal: ['art', 1], plaster: ['main', 1], plaster2: ['lower', 1], gyp: ['main', 1], trim: ['metal', 1] };
+  ceramic: ['ceramic', 1], marble: ['stone', 1], counter: ['stone', 1], acBody: ['main', 1], acGrille: ['metal', 1], drape: ['fabric', 1], velvet: ['fabric', 1], silk: ['fabric', 1], stripeC: ['fabric', 1], blockC: ['fabric', 1], bambooC: ['fabric', 1], ombre: ['fabric', 1], sheerC: ['lower', 1], drapeBand: ['accent', 1], petal: ['art', 1], plaster: ['main', 1], plaster2: ['lower', 1], gyp: ['main', 1], trim: ['metal', 1], cane: ['cane', 1], boucle: ['fabric', 1], leather: ['fabric', 1], trav: ['stone', 1] };
 const MAT_KEY = new Map(Object.entries(M).map(([k, m]) => [m, k]));
 const tintCache = new Map(), WHITE = new THREE.Color('#ffffff');
 function tinted(key, hex, fac) {
@@ -5445,6 +5827,37 @@ const CAT_TYPES = [
   ['Balcony', 'Bistro set', 'sBistro', 62, 26], ['Balcony', 'Sun lounger', 'sLounger', 26, 72], ['Balcony', 'Hanging swing chair', 'sSwingChair', 40, 46],
   ['Balcony', 'Jhoola (swing seat)', 'sJhoola', 48, 26], ['Balcony', 'Vertical garden', 'sGreenWall', 48, 6], ['Balcony', 'Bench', 'sBench', 48, 16], ['Balcony', 'Bean bag', 'sBeanBag', 34, 34],
   ['Bathroom', 'Bathtub', 'sBathtub', 30, 60], ['Bathroom', 'WC', 'wc', 16, 26], ['Bathroom', 'Vanity', 'vanity', 24, 20], ['Bathroom', 'Shower', 'shower', 36, 36],
+  ['Living room', 'Curved crescent sofa · boucle', 'sSofa2', 110, 44, ['crescent']],
+  ['Living room', 'Cloud modular sofa · boucle', 'sSofa2', 100, 40, ['cloud']],
+  ['Living room', 'U-shaped sectional · grey', 'sSofa2', 120, 96, ['ushape']],
+  ['Living room', 'Carved teak sofa · floral cushions', 'sSofa2', 84, 34, ['teak']],
+  ['Living room', 'Tufted camelback sofa · teal velvet', 'sSofa2', 80, 34, ['camelback']],
+  ['Living room', 'Japandi low floor sofa · oak plinth', 'sSofa2', 96, 38, ['floorlow']],
+  ['Living room', 'Cane panel armchair · teak', 'sChair2', 30, 30, ['cane']],
+  ['Living room', 'Swivel boucle pebble chair', 'sChair2', 32, 32, ['swivel']],
+  ['Living room', 'Scallop shell chair · blue velvet', 'sChair2', 30, 30, ['scallop']],
+  ['Living room', 'Armless slipper chair · olive boucle', 'sChair2', 26, 30, ['slipper']],
+  ['Living room', 'Woven leather sling chair', 'sChair2', 26, 32, ['sling']],
+  ['Living room', 'Tufted armchair + ottoman', 'sChair2', 30, 56, ['ottoman']],
+  ['Living room', 'Fluted marble drum coffee table', 'sTable2', 36, 36, ['drum']],
+  ['Living room', 'Stacked pebble coffee table · walnut', 'sTable2', 38, 30, ['pebble']],
+  ['Living room', 'Lift-top storage coffee table', 'sTable2', 44, 22, ['lifttop']],
+  ['Living room', 'Round side table · cane shelf', 'sTable2', 20, 20, ['caneside']],
+  ['Living room', 'Travertine pedestal side table', 'sTable2', 18, 18, ['pedestal']],
+  ['Living room', 'TV console · fluted pill ends', 'sTv2', 84, 18, ['flutedpill']],
+  ['Living room', 'TV console · arched cane doors', 'sTv2', 72, 16, ['archcane']],
+  ['Living room', 'TV wall · book-matched marble', 'sTv2', 120, 16, ['marblewall']],
+  ['Living room', 'TV wall · library shelves', 'sTv2', 132, 16, ['library']],
+  ['Living room', 'Arched glass display cabinet', 'sShelf2', 36, 16, ['archglass']],
+  ['Living room', 'Cube grid bookcase · baskets', 'sShelf2', 44, 14, ['cubegrid']],
+  ['Living room', 'Hexagon wall shelves', 'sShelf2', 40, 8, ['hexa']],
+  ['Living room', 'Curved corner shelf', 'sShelf2', 24, 24, ['curvecorner']],
+  ['Living room', 'Home bar cabinet · wine rack', 'sShelf2', 48, 18, ['barcab']],
+  ['Living room', 'Brass bar cart', 'sShelf2', 32, 18, ['barcart']],
+  ['Living room', 'Cane-door sideboard', 'sShelf2', 64, 18, ['canesideboard']],
+  ['Living room', 'Lit glass curio tower', 'sShelf2', 20, 16, ['curio']],
+  ['Living room', 'Tree bookshelf', 'sShelf2', 60, 12, ['tree']],
+  ['Living room', 'Low under-window bookshelf', 'sShelf2', 72, 12, ['lowshelf']],
 ];
 const ftIn = n => { n = Math.round(n); return `${Math.floor(n / 12)}'${n % 12}"`; };
 // dark browns hide a piece's edges in the 3D view, so new pieces use a wood brown instead (metal trims keep their colour)
@@ -5461,6 +5874,7 @@ function whiteBeige(c) {
   return L > .86 && Math.max(r, g, b) - Math.min(r, g, b) < 34 ? '#dcc8a6' : c;
 }
 function defaultColors(kind, st, v) {
+  if (IMG_KINDS.has(kind)) return liv2Colors(v);                     // batch-1 designs keep the colours of their reference picture
   const c = defaultColorsRaw(kind, st, v);
   for (const k in c) { if (k !== 'metal') c[k] = woodBrown(c[k]); c[k] = whiteBeige(c[k]); }
   c.ceramic = '#e2d1b3';                                                // WC, basin and bathtub ceramic (only pieces that have it use it)
@@ -5683,6 +6097,11 @@ const wIcon = (key, size, cls = '') => `<svg class="wi${cls}" viewBox="0 0 24 24
 function placeOf([, name, kind, , , ex = []]) {
   const v = ex[0], K2 = (g, sub) => [g, sub];
   switch (kind) {
+    case 'sSofa2': return K2('living', 'Sofas & sectionals');
+    case 'sChair2': return K2('living', 'Accent chairs & loungers');
+    case 'sTable2': return K2('living', 'Coffee & side tables');
+    case 'sTv2': return K2('living', 'TV units & TV walls');
+    case 'sShelf2': return K2('living', 'Shelves & display');
     case 'sSofa': return name.startsWith('Lounge') ? K2('living', 'Accent chairs & loungers') : K2('living', 'Sofas & sectionals');
     case 'sSectional': case 'sChesterfield': case 'sReclinerSofa': case 'sFuton': case 'sDiwan': case 'sDaybed': return K2('living', 'Sofas & sectionals');
     case 'sRocker': case 'sRecliner': case 'sWingback': case 'sBarrel': case 'sEgg': case 'sPapasan': case 'sBeanBag': case 'sChaise': return K2('living', 'Accent chairs & loungers');
@@ -6051,6 +6470,7 @@ ed.catalog.addEventListener('wheel', e => {                            // mouse 
 
 /* colour panel */
 const PALETTE = {
+  cane: ['#e3c99c', '#dcc39a', '#cfa26a', '#c99a60', '#b8864f', '#9b6c3d', '#7a5236', '#3a3633', '#f4f1ea'],
   main: ['#f4f1ea', '#efe9df', '#e2cfae', '#c8a878', '#b88a5f', '#8a5a3b', '#6b3e26', '#5a3a24', '#3a3633', '#1c1c1e', '#7d8c7a', '#2f4b7c', '#a8232a', '#d9d6d0'],
   fabric: ['#f2efe8', '#d8cfbd', '#cfd2d4', '#8f98a4', '#5b6472', '#2f3640', '#b8862b', '#7a2e2e', '#a8232a', '#3f5e4a', '#2f4b7c', '#d77a61', '#8a5a3b', '#e8b4b8'],
   accent: ['#d4a017', '#c9a15a', '#b08d57', '#c06c2b', '#d77a61', '#a8232a', '#2f4b7c', '#3f5e4a', '#2f2f2f', '#ffffff'],
@@ -6060,7 +6480,7 @@ const PALETTE = {
   art: ['#e7b9b2', '#efb7a4', '#d88f8a', '#f2c6c2', '#c97b84', '#e8b4b8', '#f1e6c8', '#d4a017', '#c9a15a', '#ffffff', '#7d8c7a', '#a8232a'],
   stone: ['#f6f3ee', '#ebe9e5', '#d8d2c4', '#bfb8aa', '#8a8a88', '#3c3c3c', '#1c1c1e', '#e8d6c0', '#6e7b6c', '#2f4b7c'],
 };
-const SLOT_BASE = { art: 'petal', lower: 'cabLow', niche: 'niche', main: 'wood', fabric: 'fabric', accent: 'accent', metal: 'fmetal', stone: 'marble' };
+const SLOT_BASE = { art: 'petal', lower: 'cabLow', niche: 'niche', main: 'wood', fabric: 'fabric', accent: 'accent', metal: 'fmetal', stone: 'marble', cane: 'cane' };
 function toggleColor(v) { $('colorPanel').style.display = v ? 'block' : 'none'; $('colBtn').classList.toggle('on', v); if (v) { toggleCatalog(false); renderColors(); } }
 function setSlotColor(slot, hex) {
   if (!selected) return; const sp = selected.userData.spec;
