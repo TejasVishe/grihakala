@@ -1,5 +1,5 @@
 // Opens a 3D plan made by the studio engine: view.html?m=<model id>
-import { createStore } from "./store.js?v=202612311815";
+import { createStore } from "./store.js?v=202612311842";
 
 const C = window.GR_CONFIG, box = document.getElementById("msg");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
