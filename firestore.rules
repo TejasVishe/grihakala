@@ -22,14 +22,15 @@ service cloud.firestore {
     function ownOrMissing() { return signedIn() && (resource == null || resource.data.uid == request.auth.uid); }
 
     function validKyc(d, uid) { return kycFields(d) && d.email == request.auth.token.email; }
+    // Read me rule 39: KYC asks 4 questions (name, mobile, city, home type); PIN and carpet area are optional
     function kycFields(d) {
       return d.keys().hasOnly(['name','phone','whatsapp','email','city','pin','bhk','area','purpose','possession',
                                'possessionBy','society','rooms','style','budget','vastu','source','consent',
                                'updates','wantsStudio','addedBy','kycDone','created','updated'])
         && str(d.name, 2, 80) && d.phone is string && d.phone.matches('^[6-9][0-9]{9}$')
         && str(d.email, 5, 120)
-        && str(d.city, 2, 60) && d.pin is string && d.pin.matches('^[1-9][0-9]{5}$')
-        && str(d.bhk, 2, 40) && d.area is number && d.area >= 100 && d.area <= 20000
+        && str(d.city, 2, 60) && (!('pin' in d) || d.pin == '' || (d.pin is string && d.pin.matches('^[1-9][0-9]{5}$')))
+        && str(d.bhk, 2, 40) && (!('area' in d) || d.area == 0 || (d.area is number && d.area >= 100 && d.area <= 20000))
         && d.consent == true && d.kycDone == true && d.updated == request.time;
     }
 

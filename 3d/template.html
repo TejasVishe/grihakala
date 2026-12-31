@@ -95,22 +95,30 @@
   #catalog .wl svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   #catalog .wedge { cursor: pointer; outline: none; pointer-events: auto; }
   #catalog .wedge .w { transition: transform .22s cubic-bezier(.2,.9,.3,1.2); }
-  #catalog .wedge path { stroke: #18191d; stroke-width: 2.5; stroke-linejoin: round; transition: filter .15s; }
+  #catalog .wedge .sec { stroke: #18191d; stroke-width: 2.5; stroke-linejoin: round; transition: filter .15s; }
+  #catalog .wi { fill: none; stroke: #1d140a; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; overflow: visible; }
+  #catalog .wi .f { fill: #1d140a; stroke: none; } #catalog .wi .h { fill: #1d140a; fill-opacity: .22; stroke: none; }
+  #catalog .wedge .wi { filter: drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
+  #wTip { position: absolute; left: 0; top: 0; z-index: 12; pointer-events: none; transform: translate(-50%, -100%); white-space: nowrap; padding: 6px 11px; border-radius: 9px;
+    background: #101114; color: #fff; border: 1px solid var(--acc); font-size: 13px; font-weight: 600; letter-spacing: .2px; box-shadow: 0 6px 16px rgba(0,0,0,.45); opacity: 0; transition: opacity .1s; }
+  #wTip.on { opacity: 1; } #wTip .n { display: inline; font-size: 12px; color: var(--acc); font-weight: 500; margin: 0 0 0 7px; }
   #catalog .wedge text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   #catalog .wedge:hover .w, #catalog .wedge:focus-visible .w { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)); }
-  #catalog .wedge:hover path, #catalog .wedge:focus-visible path { filter: brightness(1.1); }
+  #catalog .wedge:hover .sec, #catalog .wedge:focus-visible .sec { filter: brightness(1.12); }
   #catalog .wedge.on .w { transform: translate(var(--dx), var(--dy)); }
-  #catalog .wedge.on path { stroke: #fff; stroke-width: 2; }
+  #catalog .wedge.on .sec { stroke: #fff; stroke-width: 2.5; }
   #catalog.dim .rooms, #catalog.dim .subs { opacity: .3; }
   #catalog .hubbg { fill: rgba(255,255,255,.06); } #catalog .track { fill: rgba(255,255,255,.035); }
   #catalog .lab { fill: var(--fg); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; dominant-baseline: middle; } #catalog .lab .m { fill: var(--mut); font-weight: 400; }
-  #catalog .hb, #catalog .pg { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.1); color: var(--fg);
-    font: inherit; font-size: 15px; line-height: 32px; text-align: center; cursor: pointer; pointer-events: auto; transition: background .15s, transform .15s; }
-  #catalog .hb:hover, #catalog .pg:hover { background: rgba(255,255,255,.2); transform: scale(1.06); }
-  #catalog .hb.on { background: var(--acc); color: #241a0c; }
-  #catalog .pg { width: 28px; height: 28px; margin: -14px 0 0 -14px; line-height: 28px; background: rgba(224,180,106,.2); color: var(--acc); font-size: 16px; }
+  #catalog .hb, #catalog .pg { position: absolute; width: var(--s, 36px); height: var(--s, 36px); margin: calc(var(--s, 36px) / -2) 0 0 calc(var(--s, 36px) / -2); border-radius: 50%; border: 0; padding: 0;
+    background: #f4ead6; box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; transition: background .15s, transform .15s; }
+  #catalog .hb .wi, #catalog .pg .wi { width: 58%; height: 58%; }
+  #catalog .hb:hover, #catalog .hb:focus-visible, #catalog .pg:hover, #catalog .pg:focus-visible { background: #fff; transform: scale(1.08); outline: none; box-shadow: 0 0 0 2.5px var(--acc), 0 4px 10px rgba(0,0,0,.4); }
+  #catalog .hb.on { background: var(--acc); }
+  #catalog .hb.x { background: #3a3c44; } #catalog .hb.x .wi { stroke: #fff; } #catalog .hb.x:hover, #catalog .hb.x:focus-visible { background: #c4553f; }
+  #catalog .pg { background: var(--acc); }
   #catalog .chip { position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
-    background: radial-gradient(circle at 50% 38%, #fbfaf7, #ddd7cc); box-shadow: 0 0 0 2px rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.3); overflow: hidden;
+    background: radial-gradient(circle at 50% 36%, #f9fafb, #d9dee5); box-shadow: 0 0 0 2px rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.3); overflow: hidden;
     display: flex; align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; }
   #catalog .chip img { width: 90%; height: 90%; object-fit: contain; opacity: 0; transition: opacity .3s; } #catalog .chip img.ok { opacity: 1; }
   #catalog .chip:hover, #catalog .chip:focus-visible { transform: scale(1.09); box-shadow: 0 0 0 2.5px var(--acc), 0 6px 14px rgba(0,0,0,.35); outline: none; z-index: 2; }
@@ -4316,11 +4324,11 @@ const RESIZE_KINDS = new Set(['sFloorMirror', 'sMirrorDresser', 'sMandirWall', '
   'sLadderChair', 'sWindsor', 'sRocker', 'sRecliner', 'sReclinerSofa', 'sWingback', 'sBarrel', 'sEgg', 'sPapasan', 'sBeanBag', 'sOfficeChair', 'sDirector', 'sBarStool', 'sBench', 'sChaise', 'sSwingChair', 'sJhoola', 'sSectional', 'sChesterfield', 'sFuton', 'sDiwan', 'sDaybed', 'sRoundTable', 'sGlassTable', 'sNesting', 'sTrunk', 'sCTable', 'sBenchDining', 'sWallDining', 'sBarTable', 'sFloorDining', 'sStorageBed', 'sCanopyBed', 'sBunkBed', 'sKidsBed', 'sFloorBed', 'sDresser', 'sChest', 'sSlidingWardrobe', 'sTvWall', 'sLadderShelf', 'sDisplay', 'sSideboard', 'sShoeRack', 'sWallShelves', 'sLDesk', 'sHutchDesk', 'sWallDesk', 'sArcLamp', 'sPendant', 'sChandelier', 'sFan', 'sMirror', 'sArt', 'sCurtain', 'sTallPlant', 'sPlantStand', 'sScreen', 'sBistro', 'sLounger', 'sGreenWall', 'sBathtub',
   'sKitchen', 'sChair', 'sStool', 'sSofa', 'sTable', 'sDesk', 'sDining', 'sRoundDining', 'sBed', 'sNight', 'sWardrobe', 'sTvUnit', 'sBookcase', 'sLamp', 'sRug', 'sMandir']);
 /* per-piece colours: each base material belongs to a colour slot; a piece can override any slot */
-const SLOT_LABELS = { main: 'Main / body', lower: 'Lower cabinets', niche: 'Niche / wood frame', fabric: 'Fabric', accent: 'Accent', metal: 'Metal', stone: 'Stone / top', art: 'Motif / artwork' };
+const SLOT_LABELS = { ceramic: 'Ceramic (WC, basin, tub)', main: 'Main / body', lower: 'Lower cabinets', niche: 'Niche / wood frame', fabric: 'Fabric', accent: 'Accent', metal: 'Metal', stone: 'Stone / top', art: 'Motif / artwork' };
 const MAT_SLOT = { cabLow: ['lower', 1], niche: ['niche', 1], glow: ['niche', 1], glowFlat: ['niche', 1], wood: ['main', 1], woodDark: ['main', .6], cabinet: ['main', 1], door: ['main', 1], mainDoor: ['main', 1],
   fabric: ['fabric', 1], fabric2: ['fabric', 1.15], rug: ['fabric', 1], accent: ['accent', 1], gold: ['accent', 1],
   fmetal: ['metal', 1], metal: ['metal', 1], fridge: ['metal', 1], fridgeDoor: ['metal', 1.08], frame: ['metal', 1],
-  marble: ['stone', 1], counter: ['stone', 1], acBody: ['main', 1], acGrille: ['metal', 1], drape: ['fabric', 1], velvet: ['fabric', 1], silk: ['fabric', 1], stripeC: ['fabric', 1], blockC: ['fabric', 1], bambooC: ['fabric', 1], ombre: ['fabric', 1], sheerC: ['lower', 1], drapeBand: ['accent', 1], petal: ['art', 1], plaster: ['main', 1], plaster2: ['lower', 1], gyp: ['main', 1], trim: ['metal', 1] };
+  ceramic: ['ceramic', 1], marble: ['stone', 1], counter: ['stone', 1], acBody: ['main', 1], acGrille: ['metal', 1], drape: ['fabric', 1], velvet: ['fabric', 1], silk: ['fabric', 1], stripeC: ['fabric', 1], blockC: ['fabric', 1], bambooC: ['fabric', 1], ombre: ['fabric', 1], sheerC: ['lower', 1], drapeBand: ['accent', 1], petal: ['art', 1], plaster: ['main', 1], plaster2: ['lower', 1], gyp: ['main', 1], trim: ['metal', 1] };
 const MAT_KEY = new Map(Object.entries(M).map(([k, m]) => [m, k]));
 const tintCache = new Map(), WHITE = new THREE.Color('#ffffff');
 function tinted(key, hex, fac) {
@@ -4399,8 +4407,8 @@ const layoutData = () => items.map(g => { const sp = g.userData.spec, o = { kind
 let storageOK = false;
 try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); storageOK = true; } catch (e) {}
 let lastChange = 0;
-var tourStops = null, tourCustom = false, tourSpeed = 1, kitLoftDone = false;          // the tour (set up with the guided tour below) is saved with the layout
-const layoutObj = t => ({ t, items: layoutData(), tour: tourState(), kitLoft: kitLoftDone });
+var tourStops = null, tourCustom = false, tourSpeed = 1, kitLoftDone = false, woodFixDone = false, beigeFixDone = false;          // the tour (set up with the guided tour below) is saved with the layout
+const layoutObj = t => ({ t, items: layoutData(), tour: tourState(), kitLoft: kitLoftDone, woodFix: woodFixDone, beigeFix: beigeFixDone });
 function saveLayout() {
   lastChange = Date.now();
   if (VIEW_ONLY) return;                                          // clients' changes are never stored
@@ -4426,7 +4434,20 @@ if (Array.isArray(savedLayout) && savedLayout.length) {
       if (bi >= 0 && bd < 60) { sp.args = missing.splice(bi, 1)[0]; delete sp.pos; delete sp.rot; }
     }
   }
+  /* once: dark brown pieces become wood brown so their edges show (colours only; positions, sizes and designs stay as they are) */
+  woodFixDone = !!(pick && pick.woodFix); let woodFixed = 0;
+  if (!woodFixDone) for (const sp of savedLayout) if (sp.colors) for (const k in sp.colors) if (k !== 'metal') { const c = woodBrown(sp.colors[k]); if (c !== sp.colors[k]) { sp.colors[k] = c; woodFixed++; } }
+  woodFixDone = true;
+  /* once: white pieces become beige so they stand out (colours only); WC, basin and bathtub ceramic too */
+  beigeFixDone = !!(pick && pick.beigeFix);
+  if (!beigeFixDone) for (const sp of savedLayout) if (sp.colors) for (const k in sp.colors) { const c = whiteBeige(sp.colors[k]); if (c !== sp.colors[k]) { sp.colors[k] = c; woodFixed++; } }
   loadLayout(savedLayout);
+  if (!beigeFixDone) for (const g of items) {
+    const sp = g.userData.spec; if (!sp || (sp.colors && sp.colors.ceramic) || !slotsOf(g).has('ceramic')) continue;
+    sp.colors = { ...(sp.colors || {}), ceramic: '#e2d1b3' }; applyColors(g); woodFixed++;
+  }
+  beigeFixDone = true;
+  if (woodFixed) setTimeout(saveLayout, 0);
   /* once: matching lofts above the kitchen wall cabinets and the tall unit (the owner can recolour, swap or delete them) */
   kitLoftDone = !!(pick && pick.kitLoft) || items.some(g => g.userData.spec.kind === 'sKitLoft');
   if (!kitLoftDone) {
@@ -5402,7 +5423,26 @@ const CAT_TYPES = [
   ['Bathroom', 'Bathtub', 'sBathtub', 30, 60], ['Bathroom', 'WC', 'wc', 16, 26], ['Bathroom', 'Vanity', 'vanity', 24, 20], ['Bathroom', 'Shower', 'shower', 36, 36],
 ];
 const ftIn = n => { n = Math.round(n); return `${Math.floor(n / 12)}'${n % 12}"`; };
+// dark browns hide a piece's edges in the 3D view, so new pieces use a wood brown instead (metal trims keep their colour)
+function woodBrown(c) {
+  const WOOD_MID = '#a9784c', WOOD_DEEP = '#94633d';
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return c;
+  const [r, g, b] = m.slice(1).map(h => parseInt(h, 16)), L = (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
+  return L < .3 && r >= g && g >= b && r - b >= 6 ? (L < .2 ? WOOD_DEEP : WOOD_MID) : c;
+}
+// white pieces vanish against the white picture circles and walls, so new pieces use beige instead
+function whiteBeige(c) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return c;
+  const [r, g, b] = m.slice(1).map(h => parseInt(h, 16)), L = (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
+  return L > .86 && Math.max(r, g, b) - Math.min(r, g, b) < 34 ? '#dcc8a6' : c;
+}
 function defaultColors(kind, st, v) {
+  const c = defaultColorsRaw(kind, st, v);
+  for (const k in c) { if (k !== 'metal') c[k] = woodBrown(c[k]); c[k] = whiteBeige(c[k]); }
+  c.ceramic = '#e2d1b3';                                                // WC, basin and bathtub ceramic (only pieces that have it use it)
+  return c;
+}
+function defaultColorsRaw(kind, st, v) {
   return { ...STYLE_COLORS[st], ...(kind === 'sMandir' ? MANDIR_COLORS[st] : {}), ...(kind === 'sMandirWall' ? MANDIR2_COLORS[v] || {} : {}), ...(kind === 'sPantry' ? PANTRY_COLORS[st] : {}),
     ...(kind === 'sPantry' && (v === 'nook' || v === 'archwall') ? { niche: st === 'scandi' ? '#c8a878' : st === 'japanese' ? '#a7835a' : '#6e4426' } : {}),
     ...(kind === 'sPartition' ? { ...(PARTITION_COLORS[v] || {}), ...(st === 'scandi' ? { niche: '#d9b98c' } : st === 'japanese' ? { niche: '#c8a878' } : {}) } : {}),
@@ -5429,12 +5469,17 @@ function catBtn(label, dots, onclick) {
   if (dots) { const d = document.createElement('span'); d.className = 'dots'; for (const c of dots) { const i = document.createElement('i'); i.style.background = c; d.appendChild(i); } b.appendChild(d); }
   b.appendChild(document.createTextNode(label)); b.onclick = onclick; return b;
 }
-/* small 3D picture of each type, drawn once per style with a separate little renderer */
-let thumbR = null; const thumbCache = new Map(), thumbQueue = [];
-function thumbOf(spec) {
+/* small 3D picture of each type, drawn once per style with a separate little renderer.
+   A picture comes from memory, then from this browser's picture store (IndexedDB, kept between visits and shared by every
+   plan on the site), and only then is drawn: the open page first, as many per frame as fit, then the rest of the catalogue
+   in the background while the pointer rests. */
+const THUMB_REV = 2;                                                     // raise to redraw every saved picture
+let thumbR = null; const thumbCache = new Map(), thumbQueue = [], thumbWait = new Map(), thumbPending = new Set();
+let thumbBg = [], thumbStoreReady = false, thumbRun = 0, thumbTick = 0, catMoveT = 0, thumbVerS = '';
+function thumbRender(spec) {
   if (!thumbR) {
     thumbR = { r: new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(32, 1, .1, 200) };
-    thumbR.r.setSize(160, 160, false); thumbR.r.outputColorSpace = renderer.outputColorSpace; thumbR.r.toneMapping = renderer.toneMapping;
+    thumbR.r.setSize(200, 200, false); thumbR.r.outputColorSpace = renderer.outputColorSpace; thumbR.r.toneMapping = renderer.toneMapping;
     thumbR.scene.add(new THREE.HemisphereLight('#ffffff', '#b9b2a6', 2.2)); const d = new THREE.DirectionalLight('#ffffff', 2.2); d.position.set(4, 9, -6); thumbR.scene.add(d);
   }
   const g = new THREE.Group(), lampN = lamps.length;
@@ -5445,19 +5490,75 @@ function thumbOf(spec) {
   const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()).length();
   thumbR.cam.position.copy(c).add(new THREE.Vector3(.55, spec.kind === 'sCeilLight' ? -.7 : .62, -1).normalize().multiplyScalar(sz * 1.55)); thumbR.cam.lookAt(c);
   thumbR.r.render(thumbR.scene, thumbR.cam);
-  const url = thumbR.r.domElement.toDataURL('image/png');
   thumbR.scene.remove(g); g.traverse(o => o.isMesh && o.geometry.dispose());
-  return url;
+  return thumbR.r.domElement;
+}
+function thumbOf(spec) { return thumbRender(spec).toDataURL('image/png'); }
+function thumbVer() {                                                   // changes whenever the furniture code or colours change
+  if (thumbVerS) return thumbVerS;
+  let src = [thumbRender, applyColors, defaultColors, defaultColorsRaw, woodBrown, whiteBeige, ...Object.values(BUILDERS)].map(String).join('');
+  try { src += JSON.stringify([STYLE_COLORS, MANDIR_COLORS, MANDIR2_COLORS, PANTRY_COLORS, PARTITION_COLORS, TVWALL_COLORS, CEIL_COLORS, PANEL_COLORS, PLANTSHELF_COLORS, KITLOFT_COLORS, MIRROR_COLORS, MDRESSER_COLORS, AC_COLORS, CURTAIN_COLORS]); } catch (e) {}
+  let h = 7; for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
+  return (thumbVerS = THUMB_REV + '-' + (h >>> 0).toString(36));
+}
+let thumbDBp = null;
+const thumbDB = () => thumbDBp || (thumbDBp = new Promise(res => {
+  try { const q = indexedDB.open('griharambha-thumbs', 1); q.onupgradeneeded = () => q.result.createObjectStore('t'); q.onsuccess = () => res(q.result); q.onerror = q.onblocked = () => res(null); }
+  catch (e) { res(null); }
+}));
+function setThumb(key, url) {
+  thumbCache.set(key, url);
+  const w = thumbWait.get(key); if (w) { thumbWait.delete(key); for (const img of w) if (img.isConnected) img.src = url; }
+}
+function loadThumbStore() {                                              // once: this version's saved pictures into memory; older versions are cleared
+  const ready = () => { thumbStoreReady = true; kickThumbs(); };
+  thumbDB().then(db => {
+    if (!db) return ready();
+    try {
+      const ver = thumbVer(), tx = db.transaction('t', 'readwrite');
+      tx.objectStore('t').openCursor().onsuccess = e => {
+        const c = e.target.result; if (!c) return;
+        if (!c.value || c.value.v !== ver) c.delete(); else if (!thumbCache.has(c.key)) setThumb(c.key, URL.createObjectURL(c.value.b));
+        c.continue();
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = ready;
+    } catch (e) { ready(); }
+  });
+  setTimeout(() => { if (!thumbStoreReady) ready(); }, 1500);           // never wait long for a slow store
+}
+function drawThumb(job) {
+  thumbPending.add(job.key);
+  let cv; try { cv = thumbRender(job.spec); } catch (e) { thumbPending.delete(job.key); setThumb(job.key, ''); return; }
+  const url = cv.toDataURL('image/webp', .9);                            // webp is small and quick; browsers without it give png
+  thumbPending.delete(job.key); setThumb(job.key, url);
+  fetch(url).then(r => r.blob()).then(b => thumbDB().then(db => { if (db) try { db.transaction('t', 'readwrite').objectStore('t').put({ v: thumbVer(), b }, job.key); } catch (e) {} })).catch(() => {});
 }
 addEventListener('keydown', e => { if (e.code !== 'Escape' || ed.catalog.style.display !== 'block') return; if (catPop) openPop(catPop); else if (!selected) toggleCatalog(false); });
-let thumbBusy = false;
-function kickThumbs() { if (thumbBusy || thumbsHeld || !thumbQueue.length) return; thumbBusy = true; (window.requestIdleCallback || (f => setTimeout(f, 24)))(pumpThumbs, { timeout: 250 }); }
-function pumpThumbs() {                                                // one small render per idle moment
-  thumbBusy = false; if (thumbsHeld) return;
-  let job; while ((job = thumbQueue.shift()) && !job.img.isConnected);
-  if (!job) return;
-  if (!thumbCache.has(job.key)) { try { thumbCache.set(job.key, thumbOf(job.spec)); } catch (e) { thumbCache.set(job.key, ''); } }
-  job.img.src = thumbCache.get(job.key) || ''; kickThumbs();
+function kickThumbs() { if (!thumbRun && !thumbsHeld && (thumbQueue.length || thumbBg.length)) thumbRun = requestAnimationFrame(pumpThumbs); }
+function pumpThumbs() {
+  thumbRun = 0; if (thumbsHeld) return;
+  if (!thumbStoreReady) { setTimeout(kickThumbs, 40); return; }
+  const t0 = performance.now(); let drew = 0;
+  while (thumbQueue.length && (!drew || performance.now() - t0 < 34)) {   // the open page: as many pictures per frame as fit
+    const job = thumbQueue.shift();
+    if (thumbCache.has(job.key)) { setThumb(job.key, thumbCache.get(job.key)); continue; }
+    if (thumbPending.has(job.key)) continue;
+    drawThumb(job); drew++;
+  }
+  if (!drew && !thumbQueue.length && thumbBg.length && ed.catalog.style.display === 'block' && !document.hidden
+      && performance.now() - catMoveT > 220 && ++thumbTick % 5 === 0) {  // then the rest of the catalogue, one picture every few frames while the pointer rests
+    let job; while ((job = thumbBg.shift()) && (thumbCache.has(job.key) || thumbPending.has(job.key)));
+    if (job) drawThumb(job);
+  }
+  if (thumbQueue.length || (thumbBg.length && ed.catalog.style.display === 'block')) kickThumbs();
+}
+function thumbBgList() {                                                 // what to prepare next: this sub-category, this room, then every room
+  const st = catTab; if (st === 'essentials') return [];
+  const out = [], seen = new Set(), add = rows => { for (const r of rows) { const it = pieceItem(r, st); if (!seen.has(it.key) && !thumbCache.has(it.key)) { seen.add(it.key); out.push({ key: it.key, spec: it.spec }); } } };
+  const gi = CAT_INDEX.get(catGroup) || new Map();
+  add(gi.get(catSub) || []); for (const rows of gi.values()) add(rows);
+  for (const [gk] of CAT_GROUPS) for (const rows of (CAT_INDEX.get(gk) || new Map()).values()) add(rows);
+  return out;
 }
 /* two-level catalogue: room / purpose groups, then sub-categories; every type sits in exactly one place */
 const CAT_GROUPS = [
@@ -5478,6 +5579,81 @@ const SUB_ICONS = { 'Sofas & sectionals': '🛋️', 'Accent chairs & loungers':
   'Bathroom fittings': '🛁', Desks: '💻', 'Office chairs': '🪑', 'Partitions & dividers': '🏛️', 'Shoe storage': '👟', 'Wall panelling': '🧱', 'Wall plant shelves': '🪴', 'False ceilings': '⬜', 'Ceiling lights': '🔆',
   'Pendants & chandeliers': '💡', 'Floor lamps': '🛋️', 'Ceiling fans': '🌀', 'AC · indoor units': '❄️', 'AC · outdoor units': '📦', 'Sheer curtains': '🪟', 'Layered drapes': '🪟', 'Tie-back drapes': '🎀', Blinds: '🪟',
   Mandirs: '🪔', 'Rugs & wall art': '🖼️', 'Indoor plants': '🪴', 'Balcony seating': '🪑', Greenery: '🌿' };
+/* wheel icons: one original line-icon set on a 24-unit grid (stroke icons; class f = solid detail, class h = soft tint) */
+const WICONS = {
+  // rooms
+  living: '<path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M12 6v5"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M5.5 18v2M18.5 18v2"/>',
+  bedroom: '<path d="M3 5v15M21 14v6M3 17h18"/><path d="M3 14h18"/><path d="M10 14v-3.5a1.5 1.5 0 0 1 1.5-1.5H18a3 3 0 0 1 3 3v2"/><rect x="4.5" y="10" width="4" height="4" rx="1.5"/>',
+  kitchen: '<path d="M4 10h16"/><path d="M5.5 10v6a4 4 0 0 0 4 4h5a4 4 0 0 0 4-4v-6"/><path d="M2.5 12.5h3M18.5 12.5h3"/><path d="M9.5 7.2c0-1.2 1-1.4 1-2.7M13.5 7.2c0-1.2 1-1.4 1-2.7"/>',
+  bath: '<path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M6 12V6.5a2.5 2.5 0 0 1 4.6-1.3"/><path d="M9.5 7.5l2.5-2.5"/><path d="M7 19l-1 2M17 19l1 2"/>',
+  study: '<rect x="5" y="4.5" width="14" height="10" rx="1.2"/><path d="M2.5 19h19"/><path d="M5 14.5 3 19M19 14.5 21 19"/><path d="M10 17h4"/>',
+  entry: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle class="f" cx="15" cy="12.5" r="1.2"/>',
+  walls: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9.3h18M3 14.7h18M9 4v5.3M15 4v5.3M6 9.3v5.4M12 9.3v5.4M18 9.3v5.4M9 14.7V20M15 14.7V20"/>',
+  climate: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.6.4.9 1 .9 1.6V16h5v-.5c0-.6.3-1.2.9-1.6A6 6 0 0 0 12 3z"/><path d="M10.5 9.5 12 11l1.5-1.5"/>',
+  windows: '<path d="M3 3.5h18"/><rect x="6" y="5.5" width="12" height="14" rx="1"/><path d="M12 5.5v14M6 12.5h12"/>',
+  mandir: '<path d="M3 14h18c-1 3.6-4.6 6-9 6s-8-2.4-9-6z"/><path class="f" d="M12 3.5c2.2 2.6 2.2 5.4 0 7.2-2.2-1.8-2.2-4.6 0-7.2z"/>',
+  outdoor: '<path d="M5 19C5 10.5 10 5 20 4c0 10-5.5 15-15 15z"/><path d="M5 19l9-9M10 14H7M14 10V7"/>',
+  // living room
+  'Sofas & sectionals': '<path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M12 6v5"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M5.5 18v2M18.5 18v2"/>',
+  'Accent chairs & loungers': '<path d="M7.5 11.5V6.5a3 3 0 0 1 3-3h3a3 3 0 0 1 3 3v5"/><path d="M4 12.5a2 2 0 0 1 2 2v.5h12v-.5a2 2 0 0 1 4 0v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a2 2 0 0 1 2-2z"/><path d="M5.5 18.5 4.5 21M18.5 18.5l1 2.5"/>',
+  'Coffee & side tables': '<path d="M3 11h18"/><path d="M5 11l1.2 9M19 11l-1.2 9M6.6 15h10.8"/><path d="M9.8 6.5h4.4V8a2.2 2.2 0 0 1-4.4 0z"/><path d="M11 4.8c0-.6.5-.7.5-1.3"/>',
+  'TV units & TV walls': '<rect x="5" y="3" width="14" height="9" rx="1"/><path d="M8.5 9.5 11 7l2 2 2.5-2.5"/><rect x="3" y="15" width="18" height="5.5" rx="1"/><path d="M12 15v5.5M8 17.7h1M15 17.7h1"/>',
+  'Shelves & display': '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 9h14M5 15h14"/><path d="M8 9V5.5M10.2 9V6M13 15v-3.5M16.5 15l-1.2-3.4"/><circle cx="9.5" cy="18" r="1.3"/>',
+  // bedroom
+  Beds: '<path d="M3 5v15M21 14v6M3 17h18"/><path d="M3 14h18"/><path d="M10 14v-3.5a1.5 1.5 0 0 1 1.5-1.5H18a3 3 0 0 1 3 3v2"/><rect x="4.5" y="10" width="4" height="4" rx="1.5"/>',
+  Wardrobes: '<rect x="5" y="3" width="14" height="17" rx="1"/><path d="M12 3v17M10 10.5v2.5M14 10.5v2.5M6.5 20v1.5M17.5 20v1.5"/>',
+  'Lofts over wardrobes': '<rect x="5" y="3" width="14" height="18" rx="1"/><rect class="h" x="5" y="3" width="14" height="5" rx="1"/><path d="M5 8h14M12 3v18M10 13v2.5M14 13v2.5"/>',
+  Dressers: '<rect x="3.5" y="12.5" width="17" height="7.5" rx="1"/><path d="M3.5 16.2h17M11 14.4h2M11 18.1h2M5 20v1.5M19 20v1.5"/><path d="M6.5 12.5V7.5a5.5 4.5 0 0 1 11 0v5"/><path d="M9.5 10.5l2.5-3M12 11l1.6-2"/>',
+  Mirrors: '<ellipse cx="12" cy="10" rx="5" ry="7.5"/><path d="M9.6 12.5l1.8-5.5M12 14.5l2.2-6"/><path d="M8.5 21.5l1.8-4.2M15.5 21.5l-1.8-4.2"/>',
+  'Bedside & chests': '<rect x="5" y="12" width="14" height="8.5" rx="1"/><path d="M5 16.2h14M11 14.1h2M11 18.4h2"/><path d="M9.3 9h5.4l-1.2-4.5h-3z"/><path d="M12 9v3"/>',
+  // kitchen & dining
+  'Kitchen units': '<rect x="3" y="11" width="18" height="9.5" rx="1"/><path d="M3 14h18M12 14v6.5M9.5 17h-1M15.5 17h-1"/><path d="M15 11V6.5a2 2 0 0 1 4 0v1"/><path d="M6 8.5h4"/>',
+  'Kitchen lofts': '<rect x="3" y="3" width="18" height="6.5" rx="1"/><path d="M9 3v6.5M15 3v6.5M7.2 7.3v-1M10.8 7.3v-1M16.8 7.3v-1"/><rect class="h" x="3" y="14.5" width="18" height="6" rx="1"/><path d="M3 14.5h18"/>',
+  Appliances: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 9h12M9 5v2M9 11.5v3.5"/>',
+  'Pantry & coffee bar': '<path d="M4.5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M15.5 11h1.5a2.5 2.5 0 0 1 0 5h-1.5"/><path d="M8 7.3c0-1.1 1-1.3 1-2.5M12 7.3c0-1.1 1-1.3 1-2.5"/><path d="M3.5 21.5h13"/>',
+  'Dining sets': '<path d="M7 10h10M12 10v8.5M9 18.5h6"/><path d="M3 4.5v14.5M3 13.5h3.5V19"/><path d="M21 4.5v14.5M21 13.5h-3.5V19"/>',
+  'Statement dining tables': '<path d="M2.5 12h19M5 12v8M19 12v8M5 15.5h14"/><path class="f" d="M12 2.5l1 2.4 2.5 1-2.5 1-1 2.6-1-2.6-2.5-1 2.5-1z"/>',
+  'Dining chairs, stools & benches': '<path d="M7.5 3v18M7.5 12.5h9V21M7.5 6.5h4M7.5 9.5h4"/>',
+  // bathroom
+  'Bathroom fittings': '<path d="M4 21V8.5a5 5 0 0 1 10 0"/><path d="M10.5 8.5h7"/><path d="M11.5 12v1.2M14 12v1.2M16.5 12v1.2M12.7 15.6v1.2M15.3 15.6v1.2M14 19v1.2"/>',
+  // study
+  Desks: '<path d="M2.5 11h19M4.5 11v9.5M19.5 11v9.5M13.5 11v9.5M13.5 15.5h6"/><path d="M6.5 11V8.5l3-3"/><path d="M8.2 3.8l3.5 3.5-1.9.7-2.3-2.3z"/>',
+  'Office chairs': '<path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5V11h-11V4.5A1.5 1.5 0 0 1 8 3z"/><path d="M4.5 13.5h15M4.5 10.5v3M19.5 10.5v3M12 13.5V18"/><path d="M7 21.2 12 18l5 3.2"/>',
+  // entrance & partitions
+  'Partitions & dividers': '<path d="M3.5 4.5 9 6.5v14l-5.5-2zM9 6.5l6-2v14l-6 2zM15 4.5l5.5 2v14l-5.5-2z"/>',
+  'Shoe storage': '<path d="M3 17V9.5l4 .5c1 2 3 3 5 3l7 1.3a2 2 0 0 1 2 2V17z"/><path d="M3 17h18v1.5H3zM8.8 11.6l1-1.5M11.3 12.6l1-1.5"/>',
+  // walls & ceiling
+  'Wall panelling': '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7.5 3v18M12 3v18M16.5 3v18"/>',
+  'Wall plant shelves': '<path d="M3 15h18M5 15v2.5M19 15v2.5"/><path d="M6.5 15l-.6-3.5h5.2L10.5 15"/><path d="M8.5 11.5c0-3-1.8-4.2-4-4.2 0 2.2 1.5 4.2 4 4.2zM8.5 11.5c0-3 1.6-4.9 4-5.4 0 3-1.6 4.9-4 5.4z"/><path d="M15.5 15V9.5M17.8 15v-4.5"/>',
+  'False ceilings': '<path d="M2.5 4h19M2.5 4v3.5h4.5V11h10V7.5h4.5V4"/><path d="M9 14 7.5 16.5M12 14v3M15 14l1.5 2.5"/>',
+  // lighting, fans & AC
+  'Ceiling lights': '<path d="M3 4h18"/><path d="M7 4a5 5 0 0 0 10 0"/><path d="M12 12v3M7.3 11 5.5 13.5M16.7 11l1.8 2.5M4.4 7.8 2.3 9.2M19.6 7.8l2.1 1.4"/>',
+  'Pendants & chandeliers': '<path d="M12 2v7"/><path d="M5.5 15.5a6.5 6.5 0 0 1 13 0z"/><path d="M10.3 18.5a1.7 1.7 0 0 0 3.4 0"/>',
+  'Floor lamps': '<path d="M8 3h8l2.2 6H5.8z"/><path d="M12 9v11.5M8 21h8"/>',
+  'Ceiling fans': '<circle cx="12" cy="12" r="2.2"/><path d="M11.2 9.9C10.3 6.3 11.3 3 13.8 3c2.6 0 2.5 4.3.4 7.3"/><path d="M14.1 12.9c3.6 1 5.8 3.6 4.6 5.8-1.3 2.2-5 .3-6.6-3"/><path d="M10.6 13.6c-2.6 2.7-5.9 3.4-7.1 1.2-1.3-2.2 2.3-4.5 5.9-4.4"/>',
+  'AC · indoor units': '<rect x="2.5" y="4.5" width="19" height="8" rx="2"/><path d="M5.5 9.5h13"/><path d="M8 15.5c-.6 1.5.6 2.5 0 4.5M12 15.5c-.6 1.5.6 2.5 0 4.5M16 15.5c-.6 1.5.6 2.5 0 4.5"/>',
+  'AC · outdoor units': '<rect x="2.5" y="4.5" width="19" height="13.5" rx="1.5"/><circle cx="9.5" cy="11.2" r="4.3"/><path d="M9.5 6.9v8.6M5.2 11.2h8.6"/><path d="M17.3 8v6.5M19.2 8v6.5"/><path d="M5 18v2.5M19 18v2.5"/>',
+  // windows & curtains
+  'Sheer curtains': '<path d="M3 3.5h18"/><path d="M5 3.5V21"/><path class="h" d="M5 3.5h14V21H5z"/><path d="M9 3.5c-1 6 1 11.5 0 17.5M13 3.5c1 6-1 11.5 0 17.5M17 3.5c-1 6 1 11.5 0 17.5M19 3.5V21"/>',
+  'Layered drapes': '<path d="M3 3.5h18"/><path class="h" d="M8.5 3.5h7V21h-7z"/><path d="M4 3.5V21h4.5c-.8-6 0-11.5.8-17.5zM20 3.5V21h-4.5c.8-6 0-11.5-.8-17.5z"/>',
+  'Tie-back drapes': '<path d="M3 3.5h18"/><path d="M4 3.5V21h3c0-4 1-7 3-8.5-1.4-3-2-6-2-9zM20 3.5V21h-3c0-4-1-7-3-8.5 1.4-3 2-6 2-9z"/><path d="M6 12.5h4M14 12.5h4"/>',
+  Blinds: '<path d="M3 3.5h18M4.5 6.5h15M4.5 9.5h15M4.5 12.5h15M4.5 15.5h15M4.5 18.5h15"/><path d="M19 3.5v17"/><circle class="f" cx="19" cy="21" r="1.1"/>',
+  // mandir & decor
+  Mandirs: '<path d="M12 2v2.2"/><path d="M7.5 10c0-3 2.2-5 4.5-6 2.3 1 4.5 3 4.5 6z"/><path d="M6 10h12v10H6z"/><path d="M10 20v-4.5a2 2 0 0 1 4 0V20"/><path d="M3.5 20h17"/>',
+  'Rugs & wall art': '<rect x="3" y="4" width="18" height="15" rx="1"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.6"/>',
+  'Indoor plants': '<path d="M7 14h10l-1.4 7H8.4z"/><path d="M12 14V8.5"/><path d="M12 9.5c-3 0-5-2-5-5 3 0 5 2 5 5zM12 11.5c0-3 2-5 5-5 0 3-2 5-5 5z"/>',
+  // balcony & outdoor
+  'Balcony seating': '<path d="M2.5 13h19M2.5 21h19M4.5 13v8M9.5 13v8M14.5 13v8M19.5 13v8"/><path d="M8 3.5v6.5h8.5v-2M8 7h6"/>',
+  Greenery: '<path d="M12 21V9.5"/><path d="M12 13c-4 0-6-3-6-7 4 0 6 3 6 7zM12 16.5c0-4 2.5-7 6.5-7 0 4-2.5 7-6.5 7zM12 9.5c-1.5-1.5-1.5-4 0-6.5 1.5 2.5 1.5 5 0 6.5z"/>',
+  // hub and pager
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  style: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.2 17 3 12 3z"/><circle class="f" cx="7.3" cy="11.5" r="1.4"/><circle class="f" cx="9.8" cy="7.2" r="1.4"/><circle class="f" cx="14.6" cy="7.2" r="1.4"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
+  more: '<circle class="f" cx="5.5" cy="12" r="1.9"/><circle class="f" cx="12" cy="12" r="1.9"/><circle class="f" cx="18.5" cy="12" r="1.9"/>',
+  prev: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5.5 2.8v4.4h4.4"/>',
+  next: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M18.5 2.8v4.4h-4.4"/>',
+};
+const wIcon = (key, size, cls = '') => `<svg class="wi${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${WICONS[key] || '<circle cx="12" cy="12" r="5"/>'}</svg>`;
 function placeOf([, name, kind, , , ex = []]) {
   const v = ex[0], K2 = (g, sub) => [g, sub];
   switch (kind) {
@@ -5558,22 +5734,39 @@ function wwedge(path, fill, icon, size, mid, label, on, pick, hover) {
   const g = wsvg('g', { class: 'wedge' + (on ? ' on' : ''), tabindex: '0', role: 'button', 'aria-label': label });
   g.style.setProperty('--dx', wfx(7 * Math.cos(mid.a)) + 'px'); g.style.setProperty('--dy', wfx(-7 * Math.sin(mid.a)) + 'px');
   const inn = wsvg('g', { class: 'w' }), p = wsvg('path', { d: path }); p.style.fill = fill;
-  const [x, y] = wpt(mid.r, mid.a), t = wsvg('text', { x: wfx(x), y: wfx(y) }); t.style.fontSize = size + 'px'; t.textContent = icon;
-  const tip = wsvg('title'); tip.textContent = label;
-  inn.append(p, t); g.append(tip, inn);
-  g.onclick = pick; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
-  g.onmouseenter = g.onfocus = () => hover(true); g.onmouseleave = g.onblur = () => hover(false);
+  p.setAttribute('class', 'sec');
+  const [x, y] = wpt(mid.r, mid.a), t = wsvg('g', { transform: `translate(${wfx(x - size / 2)} ${wfx(y - size / 2)})` }); t.innerHTML = wIcon(icon, size);
+  inn.append(p, t); g.append(inn);
+  const [tx, ty] = wpt(mid.r1 + 4, mid.a), tipOn = () => showWTip(label, tx, ty);
+  g.onclick = () => { pick(); if (wPtr === 'touch') { tipOn(); clearTimeout(wTipT); wTipT = setTimeout(hideWTip, 1400); } };
+  g.onpointerdown = e => { wPtr = e.pointerType; };
+  g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+  g.onmouseenter = g.onfocus = () => { hover(true); if (wPtr !== 'touch') tipOn(); }; g.onmouseleave = g.onblur = () => { hover(false); hideWTip(); };
   return g;
 }
+let wPtr = 'mouse', wTipT = 0;
+function showWTip(label, x, y) {                                       // instant name bubble over a wheel button, kept inside the panel
+  let t = $('wTip'); if (!t) { t = document.createElement('div'); t.id = 'wTip'; t.setAttribute('aria-hidden', 'true'); ed.catalog.appendChild(t); }
+  const m = /^(.*), (\d+ \w+)$/.exec(label); t.textContent = m ? m[1] : label;
+  if (m) { const sm = document.createElement('span'); sm.className = 'n'; sm.textContent = m[2]; t.appendChild(sm); }
+  clearTimeout(wTipT); const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = wfx(Math.max(w / 2 + 4, Math.min(CW.R - w / 2 - 4, x))) + 'px'; t.style.top = wfx(Math.max(h + 4, y)) + 'px'; t.classList.add('on');
+}
+function hideWTip() { const t = $('wTip'); if (t) t.classList.remove('on'); }
 function wheelGeom() {
   const barH = $('bar').getBoundingClientRect().height, catB = Math.round(barH + 22);
   const R = Math.round(Math.max(300, Math.min(620, innerWidth - 24, innerHeight - catB - 96)));
   const hub = Math.max(92, .2 * R), av = R - hub, g = { R, catB, hub };
-  g.ri = [hub + 6, hub + 6 + .15 * av]; g.ro = [g.ri[1] + 3, g.ri[1] + 3 + .15 * av];
-  g.sb = [g.ro[1] + 5, g.ro[1] + 5 + .14 * av]; g.lab = g.sb[1] + 13;
-  const b0 = g.sb[1] + 24, band = R - 6 - b0;
-  if (band >= 2 * 78 + 12) { g.t = Math.min(100, Math.floor((band - 12) / 2)); g.rows = [b0 + g.t / 2 + 2, b0 + g.t * 1.5 + 10]; }
-  else { g.t = Math.min(100, Math.floor(band - 8)); g.rows = [b0 + band / 2]; }
+  g.ri = [hub + 6, hub + 6 + .13 * av]; g.ro = [g.ri[1] + 3, g.ri[1] + 3 + .13 * av];
+  g.sb = [g.ro[1] + 5, g.ro[1] + 5 + .125 * av]; g.lab = g.sb[1] + 13;
+  const b0 = g.sb[1] + 28, top = R - 5, gap = 8;
+  g.rows = null;
+  for (let t = 160; t >= 104 && !g.rows; t -= 2) {                       // honeycomb: the outer row sits in the gaps of the inner row
+    const r1 = b0 + t / 2, D = 2 * Math.asin(Math.min(1, (t + gap) / (2 * r1)));
+    let d = t * .5; while (Math.sqrt(r1 * r1 + (r1 + d) ** 2 - 2 * r1 * (r1 + d) * Math.cos(D / 2)) < t + gap) d += 1;
+    if (r1 + d + t / 2 <= top) { g.t = t; g.rows = [r1, r1 + d]; g.D = D; }
+  }
+  if (!g.rows) { g.t = Math.round(Math.min(150, top - b0 - 2)); g.rows = [b0 + g.t / 2]; g.D = 2 * Math.asin(Math.min(1, (g.t + gap) / (2 * g.rows[0]))); }
   g.track = [b0 - 4, R - 2];
   return g;
 }
@@ -5603,23 +5796,25 @@ function buildHub() {
   const [L, sv] = wlayer('hubL', 0), R = CW.R, h = CW.hub;
   sv.appendChild(wsvg('path', { class: 'track', d: wsector(CW.track[0], CW.track[1], 90 * WDEG, 180 * WDEG) }));
   sv.appendChild(wsvg('path', { class: 'hubbg', d: `M ${R} ${R} L ${R} ${wfx(R - h)} A ${wfx(h)} ${wfx(h)} 0 0 0 ${wfx(R - h)} ${R} Z` }));
-  const hb = (txt, title, r, a, fn, pop) => {
-    const b = document.createElement('button'); b.className = 'hb'; b.textContent = txt; b.title = title; b.setAttribute('aria-label', title);
-    if (pop) b.dataset.pop = pop; const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = fn; L.appendChild(b);
+  const bs = Math.round(Math.min(40, Math.max(30, h * .3))), hr = h - bs / 2 - 9, cs = Math.max(26, Math.min(32, 2 * (hr - 24 - bs / 2 - 4)));
+  const hb = (ico, title, r, a, fn, pop, s = bs) => {
+    const b = document.createElement('button'); b.className = 'hb' + (ico === 'close' ? ' x' : ''); b.innerHTML = wIcon(ico, 24); b.setAttribute('aria-label', title); b.style.setProperty('--s', s + 'px');
+    if (pop) b.dataset.pop = pop; const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = fn;
+    b.onmouseenter = b.onfocus = () => showWTip(title, x, y - s / 2 - 6); b.onmouseleave = b.onblur = hideWTip; L.appendChild(b);
   };
-  const hr = h - 32;
-  hb('✕', 'Close', 26, 135 * WDEG, () => toggleCatalog(false));
-  hb('🎨', 'Style', hr, 100 * WDEG, () => openPop('style'), 'style');
-  hb('🔍', 'Search all furniture', hr, 135 * WDEG, () => openPop('search'), 'search');
-  hb('⋯', 'Save, share and reset', hr, 170 * WDEG, () => openPop('more'), 'more');
+  hb('close', 'Close the furniture wheel', 24, 135 * WDEG, () => toggleCatalog(false), '', cs);
+  hb('style', 'Furniture style', hr, 100 * WDEG, () => openPop('style'), 'style');
+  hb('search', 'Search all furniture', hr, 135 * WDEG, () => openPop('search'), 'search');
+  hb('more', 'Save, share and reset', hr, 170 * WDEG, () => openPop('more'), 'more');
   return L;
 }
+const wIconSize = (r0, r1, step) => Math.round(Math.max(18, Math.min(46, (r1 - r0) * .66, (r0 + r1) / 2 * step * .62)));
 function buildRooms() {
   const [L, sv] = wlayer('rooms', 1), list = wheelGroups(), inner = Math.ceil(list.length / 2 - .5);
   [[CW.ri, list.slice(0, inner)], [CW.ro, list.slice(inner)]].forEach(([[r0, r1], items]) => items.forEach((g, k) => {
     const step = 90 * WDEG / items.length, a1 = 90 * WDEG + k * step, a2 = a1 + step;
-    const w = wwedge(wsector(r0, r1, a1, a2), WHEEL_COLORS[g[0]] || '#e0b46a', g[1], Math.round(Math.min(21, Math.max(14, (r1 - r0) * .46))),
-      { r: (r0 + r1) / 2, a: (a1 + a2) / 2 }, `${g[2]}, ${g[4]} types`, g[0] === catGroup, () => pickRoom(g, w),
+    const w = wwedge(wsector(r0, r1, a1, a2), WHEEL_COLORS[g[0]] || '#e0b46a', g[0], wIconSize(r0, r1, step),
+      { r: (r0 + r1) / 2, r1, a: (a1 + a2) / 2 }, `${g[2]}, ${g[4]} types`, g[0] === catGroup, () => pickRoom(g, w),
       on => on ? setCatLabel(g[2], `${g[4]} types`) : setCatLabel(...catLabelBase));
     sv.appendChild(w);
   }));
@@ -5629,8 +5824,8 @@ function buildSubs() {
   const [L, sv] = wlayer('subs', 2), subs = subsOf(catGroup), base = WHEEL_COLORS[catGroup] || '#e0b46a', [r0, r1] = CW.sb, n = Math.max(1, subs.length);
   subs.forEach(([sub, rows], k) => {
     const step = 90 * WDEG / n, a1 = 90 * WDEG + k * step, a2 = a1 + step, pct = [100, 76, 90, 64, 84, 70, 95][k % 7];
-    const w = wwedge(wsector(r0, r1, a1, a2), `color-mix(in srgb, ${base} ${pct}%, #fff)`, SUB_ICONS[sub] || '•', Math.round(Math.min(20, Math.max(13, (r1 - r0) * .44))),
-      { r: (r0 + r1) / 2, a: (a1 + a2) / 2 }, `${sub}, ${rows.length} types`, sub === catSub && !catQuery.trim(), () => pickSub(sub, w),
+    const w = wwedge(wsector(r0, r1, a1, a2), `color-mix(in srgb, ${base} ${pct}%, #fff)`, sub, wIconSize(r0, r1, step),
+      { r: (r0 + r1) / 2, r1, a: (a1 + a2) / 2 }, `${sub}, ${rows.length} types`, sub === catSub && !catQuery.trim(), () => pickSub(sub, w),
       on => on ? setCatLabel(sub, `${rows.length} types`) : setCatLabel(...catLabelBase));
     sv.appendChild(w);
   });
@@ -5641,41 +5836,47 @@ function buildLabel() {
   sv.appendChild(wsvg('path', { id: 'catLabelPath', d: `M ${wfx(x0)} ${wfx(y0)} A ${wfx(r)} ${wfx(r)} 0 0 1 ${wfx(x1)} ${wfx(y1)}`, fill: 'none' }));
   const t = wsvg('text', { class: 'lab' }), tp = wsvg('textPath', { href: '#catLabelPath', startOffset: '50%', 'text-anchor': 'middle', id: 'catLabelText' });
   t.appendChild(tp); sv.appendChild(t);
-  const pg = (txt, title, a, dir) => {
-    const b = document.createElement('button'); b.className = 'pg'; b.textContent = txt; b.title = title; b.setAttribute('aria-label', title); b.dataset.dir = dir;
-    const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = () => turnPage(dir); L.appendChild(b);
+  const ps = CW.R < 420 ? 32 : 36;
+  const pg = (ico, title, a, dir) => {
+    const b = document.createElement('button'); b.className = 'pg'; b.innerHTML = wIcon(ico, 24); b.setAttribute('aria-label', title); b.dataset.dir = dir; b.style.setProperty('--s', ps + 'px');
+    const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = () => turnPage(dir);
+    b.onmouseenter = b.onfocus = () => showWTip(title, x, y - ps / 2 - 6); b.onmouseleave = b.onblur = hideWTip; L.appendChild(b);
   };
-  pg('↺', 'Previous pieces', 90 * WDEG + 18 / r, -1); pg('↻', 'More pieces', 180 * WDEG - 18 / r, 1);
+  pg('prev', 'Previous pieces', 90 * WDEG + 21 / r, -1); pg('next', 'More pieces', 180 * WDEG - 21 / r, 1);
   return L;
+}
+function wheelSpots() {                                               // picture centres in reading order along the arc
+  const [r1, r2] = CW.rows, D = CW.D, t = CW.t;
+  const span = r => [90 * WDEG + Math.asin(Math.min(1, (t / 2 + 4) / r)), 180 * WDEG - Math.asin(Math.min(1, (t / 2 + 4) / r))];
+  if (!r2) { const [a0, a1] = span(r1), n = Math.max(1, Math.floor((a1 - a0) / D) + 1), mid = (a0 + a1) / 2;
+    return Array.from({ length: n }, (_, k) => wpt(r1, mid + (k - (n - 1) / 2) * D)); }
+  const [a0, a1] = span(r2), [b0, b1] = span(r1), mid = (a0 + a1) / 2;
+  let n = Math.max(1, Math.floor((a1 - a0) / D) + 1);                    // outer row; the inner row sits between its pictures
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    out.push(wpt(r2, mid + (k - (n - 1) / 2) * D));
+    const ai = mid + (k + .5 - (n - 1) / 2) * D;
+    if (k < n - 1 && ai >= b0 && ai <= b1) out.push(wpt(r1, ai));
+  }
+  return out;
 }
 function buildPieces() {
   const L = document.createElement('div'); L.className = 'wl pieces'; L.style.setProperty('--d', 4); L.style.setProperty('--t', CW.t + 'px');
-  const info = catItems(), items = info.items; thumbQueue.length = 0;
-  const slots = CW.rows.map(r => Math.max(1, Math.floor((r * Math.PI / 2 - 12) / (CW.t + 8))));
-  const per = slots.reduce((x, y) => x + y, 0); catPages = Math.max(1, Math.ceil(items.length / per)); catPage = Math.min(catPage, catPages - 1);
-  const pg = items.slice(catPage * per, catPage * per + per);
-  let counts = slots.slice();
-  if (pg.length < per) {                                               // a short page spreads evenly over the rows
-    counts = slots.map(n => Math.round(pg.length * n / per));
-    let diff = pg.length - counts.reduce((x, y) => x + y, 0);
-    for (let i = counts.length - 1; diff; i = (i + counts.length - 1) % counts.length) {
-      if (diff > 0 && counts[i] < slots[i]) { counts[i]++; diff--; } else if (diff < 0 && counts[i] > 0) { counts[i]--; diff++; }
-    }
-  }
-  let idx = 0;
-  CW.rows.forEach((r, ri) => {
-    const n = counts[ri], m = 6 / r, a0 = 90 * WDEG + m, a1 = 180 * WDEG - m;
-    for (let k = 0; k < n; k++) {
-      const it = pg[idx++], a = a0 + (a1 - a0) * (k + .5) / n, [x, y] = wpt(r, a), b = document.createElement('button');
-      b.className = 'chip' + (it.spec ? '' : ' txt'); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.title = it.title; b.setAttribute('aria-label', 'Add ' + it.title);
+  const info = catItems(), items = info.items; thumbQueue.length = 0; thumbWait.clear();
+  const spots = wheelSpots(), per = spots.length;
+  catPages = Math.max(1, Math.ceil(items.length / per)); catPage = Math.min(catPage, catPages - 1);
+  const pg = items.slice(catPage * per, catPage * per + per), j0 = Math.floor((per - pg.length) / 2);
+  pg.forEach((it, i) => {
+    const [x, y] = spots[j0 + i], b = document.createElement('button');
+      b.className = 'chip' + (it.spec ? '' : ' txt'); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.setAttribute('aria-label', 'Add ' + it.title);
       if (it.spec) {
         const img = document.createElement('img'); img.alt = ''; img.onload = () => img.classList.add('ok');
-        if (thumbCache.has(it.key)) img.src = thumbCache.get(it.key); else thumbQueue.push({ key: it.key, spec: it.spec, img });
+        if (thumbCache.has(it.key)) img.src = thumbCache.get(it.key);
+        else { if (!thumbWait.has(it.key)) thumbWait.set(it.key, []); thumbWait.get(it.key).push(img); thumbQueue.push({ key: it.key, spec: it.spec }); }
         b.appendChild(img);
       } else b.textContent = it.text;
-      b.onclick = it.add; b.onmouseenter = b.onfocus = () => setCatLabel(it.title); b.onmouseleave = b.onblur = () => setCatLabel(...catLabelBase);
+      b.onclick = it.add; b.onmouseenter = b.onfocus = () => { setCatLabel(it.title); showWTip(it.title, x, y - CW.t / 2 - 6); }; b.onmouseleave = b.onblur = () => { setCatLabel(...catLabelBase); hideWTip(); };
       L.appendChild(b);
-    }
   });
   catLabelBase = [info.title, catPages > 1 ? `${items.length} ${info.unit} · ${catPage + 1}/${catPages}` : `${items.length} ${info.unit}`];
   return L;
@@ -5685,10 +5886,11 @@ function afterPieces() {
   ed.catalog.querySelectorAll('.pg').forEach(b => { b.style.display = catPages > 1 ? '' : 'none'; });
   ed.catalog.classList.toggle('dim', catTab === 'essentials' || !!catQuery.trim());
   ed.catalog.querySelectorAll('.hb[data-pop]').forEach(b => b.classList.toggle('on', b.dataset.pop === catPop || (b.dataset.pop === 'search' && !!catQuery.trim())));
-  kickThumbs();
+  thumbBg = thumbBgList(); kickThumbs();
 }
 function swingIn(el, deg, ms = 260) { if (!REDUCED_MOTION && el.animate) el.animate([{ transform: `rotate(${deg}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
 function swapPieces(dir) {
+  hideWTip();
   const old = $('wheelBox').querySelector('.pieces'), neu = buildPieces();
   if (old) old.replaceWith(neu); else $('wheelBox').appendChild(neu);
   if (dir) swingIn(neu, -dir * 14);
@@ -5724,18 +5926,24 @@ function renderCatalog() {                                             // (re)bu
   Object.assign(CW, wheelGeom());
   const el = ed.catalog; el.style.setProperty('--R', CW.R + 'px'); el.style.setProperty('--catB', CW.catB + 'px');
   if (!subsOf(catGroup).some(x => x[0] === catSub)) catSub = (subsOf(catGroup)[0] || [''])[0];
-  const box = $('wheelBox'); box.innerHTML = '';
+  const box = $('wheelBox'); box.innerHTML = ''; hideWTip();
   box.append(buildHub(), buildRooms(), buildSubs(), buildLabel(), buildPieces());
   renderStylePop(); afterPieces();
 }
 $('catSearch').oninput = () => { clearTimeout(catFindT); catFindT = setTimeout(() => { catQuery = $('catSearch').value; catPage = 0; swapPieces(0); }, 140); };
-(function prewarmThumbs() {                                           // draw the first pictures in idle time after load, so the first open is smooth
+(function prewarmThumbs() {                                           // saved pictures load at once; the first page and this room are drawn in idle time
+  loadThumbStore();
   if (VIEW_ONLY) return;
+  ed.catalog.addEventListener('pointermove', () => { catMoveT = performance.now(); }, { passive: true });
   const idle = window.requestIdleCallback || (f => setTimeout(f, 40));
   setTimeout(() => {
-    const jobs = catItems().items.filter(it => it.spec && !thumbCache.has(it.key));
-    const step = () => { if (thumbsHeld || ed.catalog.style.display === 'block') return; const it = jobs.shift(); if (!it) return;
-      if (!thumbCache.has(it.key)) { try { thumbCache.set(it.key, thumbOf(it.spec)); } catch (e) { thumbCache.set(it.key, ''); } } idle(step, { timeout: 600 }); };
+    const jobs = [...catItems().items.filter(it => it.spec).map(it => ({ key: it.key, spec: it.spec })), ...thumbBgList().slice(0, 40)];
+    const step = () => {
+      if (ed.catalog.style.display === 'block') return;                  // the open panel takes over
+      if (!thumbStoreReady) return idle(step, { timeout: 600 });
+      let job; while ((job = jobs.shift()) && (thumbCache.has(job.key) || thumbPending.has(job.key)));
+      if (!job) return; drawThumb(job); idle(step, { timeout: 900 });
+    };
     idle(step, { timeout: 600 });
   }, 2500);
 })();

@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612302111";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612302111";
-import { uploadField, wireUpload } from "./upload.js?v=202612302111";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612311132";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612311132";
+import { uploadField, wireUpload } from "./upload.js?v=202612311132";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -117,39 +117,19 @@ function verifyView() {
 /* ---------- KYC wizard ---------- */
 const CITIES = ["Kalyan", "Dombivli", "Thane", "Ulhasnagar", "Ambernath", "Badlapur", "Bhiwandi", "Mumbai", "Navi Mumbai", "Pune", "Other"];
 const chips = (name, opts, type = "radio") => `<div class="chips">${opts.map(o => `<label><input type="${type}" name="${name}" value="${esc(o)}"> ${esc(o)}</label>`).join("")}</div>`;
+// Read me rule 39: KYC is 4 quick questions on one screen, then straight to the upload step.
 const STEPS = [
-  { title: "About you", html: () => `
-    <label>Full name<input name="name" autocomplete="name" maxlength="80" required></label>
-    <label>Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile" required>
-     <span class="hint">One free demo per mobile number</span></label>
-    <label class="check full"><input type="checkbox" name="whatsapp" checked> This number is on WhatsApp (we share your 3D plan there)</label>
-    <label>Email<input name="email" type="email" readonly></label>
-    <label>City<select name="city" required><option value="">Choose your city</option>${CITIES.map(c => `<option>${c}</option>`).join("")}</select></label>
-    <label>PIN code<input name="pin" inputmode="numeric" maxlength="6" placeholder="421301" required></label>`,
+  { title: "4 quick questions", html: () => `
+    <label class="full">1. Your full name<input name="name" autocomplete="name" maxlength="80" required></label>
+    <label class="full">2. WhatsApp mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile" required>
+     <span class="hint">We send your 3D plan here. One free demo per mobile number.</span></label>
+    <label class="full">3. City<select name="city" required><option value="">Choose your city</option>${CITIES.map(c => `<option>${c}</option>`).join("")}</select></label>
+    <fieldset class="full"><legend>4. Home type</legend>${chips("bhk", ["1 BHK", "2 BHK", "3 BHK", "4+ BHK / Duplex", "Villa / Bungalow", "Office / Shop"])}</fieldset>
+    <label class="check full"><input type="checkbox" name="consent" required> I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use these details to prepare my 3D plan and contact me about it.</label>`,
     check: d => !d.name || d.name.trim().length < 2 ? "Please enter your full name." :
       !/^[6-9]\d{9}$/.test(d.phone) ? "Please enter a valid 10-digit Indian mobile number." :
-      !d.city ? "Please choose your city." : !/^[1-9]\d{5}$/.test(d.pin) ? "Please enter a valid 6-digit PIN code." : "" },
-  { title: "Your home", html: () => `
-    <fieldset class="full"><legend>Home type</legend>${chips("bhk", ["1 BHK", "2 BHK", "3 BHK", "4+ BHK / Duplex", "Villa / Bungalow", "Office / Shop"])}</fieldset>
-    <label>Carpet area (sq ft)<input name="area" type="number" inputmode="numeric" min="100" max="20000" placeholder="e.g. 750" required></label>
-    <label>Society or project name<input name="society" maxlength="80" placeholder="Optional"></label>
-    <fieldset class="full"><legend>Purpose</legend>${chips("purpose", ["Moving in", "Renovating", "Renting out", "Just exploring"])}</fieldset>
-    <fieldset class="full"><legend>Possession status</legend>${chips("possession", ["Ready to move", "Under construction", "Already living there"])}</fieldset>
-    <label class="full">Expected possession (if under construction)<input name="possessionBy" type="month"></label>`,
-    check: d => !d.bhk ? "Please choose your home type." : !(d.area >= 100 && d.area <= 20000) ? "Please enter the carpet area in sq ft (100 to 20,000)." :
-      !d.purpose ? "Please choose a purpose." : !d.possession ? "Please choose the possession status." : "" },
-  { title: "Your design", html: () => `
-    <fieldset class="full"><legend>Rooms to design <span class="hint">(choose all that apply)</span></legend>${chips("rooms", ["Full home", "Living room", "Kitchen", "Bedrooms", "Wardrobes", "Bathrooms", "Mandir", "Balcony", "Study / Office"], "checkbox")}</fieldset>
-    <fieldset class="full"><legend>Style you like</legend>${chips("style", ["Modern", "Contemporary Indian", "Minimal", "Classic / Luxury", "Japandi", "Not sure yet"])}</fieldset>
-    <fieldset class="full"><legend>Interior budget</legend>${chips("budget", ["Under ₹3 lakh", "₹3–6 lakh", "₹6–10 lakh", "₹10–15 lakh", "₹15 lakh+", "Not decided"])}</fieldset>
-    <fieldset class="full"><legend>Follow Vastu?</legend>${chips("vastu", ["Yes", "No", "Not sure"])}</fieldset>`,
-    check: d => !d.rooms.length ? "Please choose at least one room." : !d.style ? "Please choose a style." : !d.budget ? "Please choose a budget range." : "" },
-  { title: "Confirm", html: () => `
-    <fieldset class="full"><legend>Would you like Griharambha to design and do your full home interior?</legend>${chips("wantsStudio", ["Yes, I'm interested", "Maybe later", "No, only the 3D plan"])}</fieldset>
-    <label class="full">How did you hear about us?<select name="source"><option value="">Choose (optional)</option><option>Google search</option><option>Instagram</option><option>Facebook</option><option>WhatsApp</option><option>Friend or family</option><option>Builder or society</option><option>Other</option></select></label>
-    <label class="check full"><input type="checkbox" name="consent" required> I confirm these details are correct, and I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use them to prepare my 3D plan and contact me about it.</label>
-    <label class="check full"><input type="checkbox" name="updates"> Send me design tips and offers on WhatsApp (optional, stop anytime)</label>`,
-    check: d => !d.wantsStudio ? "Please tell us if you'd like our full interior service." : !d.consent ? "Please tick the box to agree before continuing." : "" }
+      !d.city ? "Please choose your city." : !d.bhk ? "Please choose your home type." :
+      !d.consent ? "Please tick the box to agree before continuing." : "" }
 ];
 
 function readStep(form) {
@@ -177,11 +157,10 @@ function fillStep(form) {
 function kycView() {
   const i = S.kycStep, st = STEPS[i];
   S.kyc.email = S.user.email; if (!S.kyc.name) S.kyc.name = S.user.name;
-  app.innerHTML = `${previewNote()}${S.editKyc ? "" : journey(0)}<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div>
-   <p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p><h2>${st.title}</h2>${msgHtml()}
+  app.innerHTML = `${previewNote()}${S.editKyc ? "" : journey(0)}${STEPS.length > 1 ? `<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div><p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p>` : `<p class="sub" style="margin:0">${S.editKyc ? "Your details" : "Takes about 30 seconds · then upload your plan"}</p>`}<h2>${S.editKyc ? "Edit your details" : st.title}</h2>${msgHtml()}
    <form id="kyc" class="fgrid" novalidate>${st.html()}
     <div class="full row">${i ? `<button class="btn ghost" type="button" id="back">Back</button>` : ""}
-     <button class="btn" type="submit">${i === STEPS.length - 1 ? (S.editKyc ? "Save changes" : "Submit KYC") : "Continue"}</button>
+     <button class="btn" type="submit">${i === STEPS.length - 1 ? (S.editKyc ? "Save changes" : "Continue to upload →") : "Continue"}</button>
      ${S.editKyc ? `<button class="btn ghost small" type="button" id="cancelKyc">Cancel</button>` : ""}</div></form>`;
   const form = $("#kyc"); fillStep(form);
   const back = $("#back"); if (back) back.onclick = () => { S.kyc = readStep(form); S.kycStep--; S.msg = null; kycView(); };
@@ -192,9 +171,9 @@ function kycView() {
     S.msg = null;
     if (i < STEPS.length - 1) { S.kycStep++; kycView(); app.scrollIntoView({ block: "start" }); return; }
     busy(e.submitter, async () => {
-      const keep = ["name", "phone", "whatsapp", "email", "city", "pin", "bhk", "area", "purpose", "possession", "possessionBy", "society", "rooms", "style", "budget", "vastu", "source", "consent", "updates", "wantsStudio"];
-      const data = Object.fromEntries(keep.map(k => [k, d[k] ?? (k === "rooms" ? [] : typeof d[k] === "boolean" ? false : "")]));
-      data.whatsapp = !!d.whatsapp; data.updates = !!d.updates; data.consent = !!d.consent;
+      const keep = ["name", "phone", "email", "city", "bhk"];
+      const data = Object.fromEntries(keep.map(k => [k, d[k] ?? ""]));
+      data.whatsapp = true; data.consent = !!d.consent;
       try { await S.store.saveKyc(S.user.uid, data, !S.data.profile); }
       catch (err) { if (err.code === "permission-denied") { say("err", "This mobile number is already registered with another account. Please sign in with that account, or WhatsApp us for help."); S.kycStep = 0; kycView(); return; } throw err; }
       const wasEdit = S.editKyc; S.editKyc = false; S.jump = !wasEdit;
