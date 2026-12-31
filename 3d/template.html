@@ -110,7 +110,10 @@
   #catalog .wedge:hover .w, #catalog .wedge:focus-visible .w { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)); }
   #catalog .wedge:hover .sec, #catalog .wedge:focus-visible .sec { filter: brightness(1.12); }
   #catalog .wedge.on .w { transform: translate(var(--dx), var(--dy)); }
-  #catalog .wedge.on .sec { stroke: #fff; stroke-width: 2.5; }
+  #catalog .wedge.on .sec { stroke: #ffc94d; stroke-width: 5.5; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 9px rgba(255,201,77,.75)); }
+  #catalog .wedge.on .wi { stroke-width: 2.3; }
+  #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .sec { filter: saturate(.72) brightness(.86); }
+  #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .wi { opacity: .8; }
   #catalog.dim .rooms, #catalog.dim .subs { opacity: .3; }
   #catalog .hubbg { fill: rgba(255,255,255,.06); } #catalog .track { fill: rgba(255,255,255,.035); }
   #catalog .lab { fill: var(--fg); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; dominant-baseline: middle; } #catalog .lab .m { fill: var(--mut); font-weight: 400; }
@@ -5819,6 +5822,7 @@ function buildHub() {
   return L;
 }
 const wIconSize = (r0, r1, step) => Math.round(Math.max(18, Math.min(46, (r1 - r0) * .66, (r0 + r1) / 2 * step * .62)));
+function wOnTop(sv) { const on = sv.querySelector('.wedge.on'); if (on) sv.appendChild(on); }
 function buildRooms() {
   const [L, sv] = wlayer('rooms', 1), list = wheelGroups(), inner = Math.ceil(list.length / 2 - .5);
   [[CW.ri, list.slice(0, inner)], [CW.ro, list.slice(inner)]].forEach(([[r0, r1], items]) => items.forEach((g, k) => {
@@ -5828,6 +5832,7 @@ function buildRooms() {
       () => {});
     sv.appendChild(w);
   }));
+  wOnTop(sv);
   return L;
 }
 function buildSubs() {
@@ -5839,6 +5844,7 @@ function buildSubs() {
       () => {});
     sv.appendChild(w);
   });
+  wOnTop(sv);
   return L;
 }
 function buildLabel() {
@@ -5945,13 +5951,13 @@ function pickRoom(g, w) {
   if (catTab === 'essentials') catTab = 'modern';
   catGroup = g[0]; catSub = (subsOf(g[0])[0] || [''])[0]; catPage = 0;
   if (catQuery) { catQuery = ''; $('catSearch').value = ''; }
-  w.closest('svg').querySelectorAll('.wedge').forEach(e => e.classList.toggle('on', e === w));
+  w.closest('svg').querySelectorAll('.wedge').forEach(e => e.classList.toggle('on', e === w)); w.parentNode.appendChild(w);
   const old = $('wheelBox').querySelector('.subs'), neu = buildSubs(); old.replaceWith(neu); swingIn(neu, 22, 300);
   renderStylePop(); swapPieces(1);
 }
 function pickSub(sub, w) {
   if (catQuery) { catQuery = ''; $('catSearch').value = ''; }
-  catSub = sub; catPage = 0; w.closest('svg').querySelectorAll('.wedge').forEach(e => e.classList.toggle('on', e === w)); swapPieces(1);
+  catSub = sub; catPage = 0; w.closest('svg').querySelectorAll('.wedge').forEach(e => e.classList.toggle('on', e === w)); w.parentNode.appendChild(w); swapPieces(1);
 }
 function renderStylePop() {
   const box = $('catStyle'); box.innerHTML = '';
