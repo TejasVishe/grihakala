@@ -94,6 +94,9 @@
   #catalog .wl { position: absolute; inset: 0; transform-origin: 100% 100%; pointer-events: none; transition: opacity .2s; }
   #catalog .wl > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   #catalog.wheel { touch-action: none; } #catalog .pieces.drag .chip { transition: none; }
+  #catalog .wl.pieces { overflow: hidden; border-radius: calc(100% - 22px) 22px 22px 22px; }
+  #catalog .chip.peek { opacity: .34; filter: grayscale(.35) blur(.3px); box-shadow: 0 0 0 2px rgba(255,255,255,.08); z-index: 0; }
+  #catalog .chip.peek:hover, #catalog .chip.peek:focus-visible { opacity: .62; transform: none; filter: none; }
   #catalog .wedge { cursor: pointer; outline: none; pointer-events: auto; }
   #catalog .wedge .w { transition: transform .22s cubic-bezier(.2,.9,.3,1.2); }
   #catalog .wedge .sec { stroke: #18191d; stroke-width: 2.5; stroke-linejoin: round; transition: filter .15s; }
@@ -5879,6 +5882,13 @@ function wheelSpots() {                                               // picture
   }
   return out;
 }
+function wheelPeeks() {                                               // [x, y, dir]: dir 1 = next page (bottom end), -1 = previous page (top end)
+  const [r1, r2] = CW.rows, D = CW.D, t = CW.t, R = CW.R;
+  const r = r2 ? r2 : r1, [a0, a1] = [90 * WDEG + Math.asin(Math.min(1, (t / 2 + 4) / r)), 180 * WDEG - Math.asin(Math.min(1, (t / 2 + 4) / r))];
+  const n = Math.max(1, Math.floor((a1 - a0) / D) + 1), mid = (a0 + a1) / 2, off = r2 ? n / 2 : (n + 1) / 2;
+  return [[-1, mid - off * D], [1, mid + off * D]].map(([dir, a]) => { const [x, y] = wpt(r1, a); return [x, y, dir, dir < 0 ? R - x : R - y]; })
+    .filter(p => p[3] > -t * .3).map(p => p.slice(0, 3));                  // keep it only if at least a fifth of it shows
+}
 function buildPieces() {
   const L = document.createElement('div'); L.className = 'wl pieces'; L.style.setProperty('--d', 4); L.style.setProperty('--t', CW.t + 'px');
   const info = catItems(), items = info.items; thumbQueue.length = 0; thumbWait.clear();
@@ -5897,6 +5907,21 @@ function buildPieces() {
       b.onclick = it.add; b.onmouseenter = b.onfocus = () => showWTip(it.title, x, y - CW.t / 2 - 6); b.onmouseleave = b.onblur = hideWTip;
       L.appendChild(b);
   });
+  if (catPages > 1) for (const [x, y, dir] of wheelPeeks()) {             // faded half circles: there are more pieces this way
+    const pi = (catPage + dir + catPages) % catPages, it = dir > 0 ? items[pi * per] : items[Math.min(items.length, pi * per + per) - 1];
+    if (!it) continue;
+    const b = document.createElement('button'), lab = dir > 0 ? 'More pieces' : 'Previous pieces';
+    b.className = 'chip peek' + (it.spec ? '' : ' txt'); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.setAttribute('aria-label', lab); b.tabIndex = -1;
+    if (it.spec) {
+      const img = document.createElement('img'); img.alt = ''; img.onload = () => img.classList.add('ok');
+      if (thumbCache.has(it.key)) img.src = thumbCache.get(it.key);
+      else { if (!thumbWait.has(it.key)) thumbWait.set(it.key, []); thumbWait.get(it.key).push(img); thumbQueue.push({ key: it.key, spec: it.spec }); }
+      b.appendChild(img);
+    } else b.textContent = it.text;
+    b.onclick = () => turnPage(dir);
+    b.onmouseenter = () => showWTip(lab, Math.max(CW.t / 2, Math.min(CW.R - CW.t / 2, x)), Math.max(30, Math.min(CW.R - 10, y - CW.t / 2 - 6))); b.onmouseleave = hideWTip;
+    L.prepend(b);
+  }
   catLabelBase = [info.title, catPages > 1 ? `${items.length} ${info.unit} · ${catPage + 1}/${catPages}` : `${items.length} ${info.unit}`];
   return L;
 }
