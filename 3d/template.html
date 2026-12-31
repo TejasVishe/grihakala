@@ -86,13 +86,14 @@
   #catSearch { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: var(--fg); font-size: 13px; margin: 2px 0 8px; }
   /* furniture panel = one quarter wheel, pivot at its bottom-right corner */
   #catalog.wheel { left: auto; top: auto; right: 12px; bottom: var(--catB, 72px); width: var(--R, 560px); height: var(--R, 560px); max-height: none; padding: 0; overflow: visible;
-    border-radius: 100% 0 0 0; background: rgba(24,26,31,.95); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 44px rgba(0,0,0,.38); transform-origin: 100% 100%; }
+    border-radius: calc(100% - 22px) 22px 22px 22px; background: rgba(24,26,31,.95); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 44px rgba(0,0,0,.38); transform-origin: 100% 100%; }
   body.catOpen #hint { display: none !important; }
   @media (max-width: 640px) { body.catOpen #zoom { display: none !important; } }
   #catalog .labL { z-index: 3; }
   #wheelBox { position: absolute; inset: 0; }
   #catalog .wl { position: absolute; inset: 0; transform-origin: 100% 100%; pointer-events: none; transition: opacity .2s; }
-  #catalog .wl svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #catalog .wl > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #catalog.wheel { touch-action: none; } #catalog .pieces.drag .chip { transition: none; }
   #catalog .wedge { cursor: pointer; outline: none; pointer-events: auto; }
   #catalog .wedge .w { transition: transform .22s cubic-bezier(.2,.9,.3,1.2); }
   #catalog .wedge .sec { stroke: #18191d; stroke-width: 2.5; stroke-linejoin: round; transition: filter .15s; }
@@ -112,11 +113,15 @@
   #catalog .lab { fill: var(--fg); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; dominant-baseline: middle; } #catalog .lab .m { fill: var(--mut); font-weight: 400; }
   #catalog .hb, #catalog .pg { position: absolute; width: var(--s, 36px); height: var(--s, 36px); margin: calc(var(--s, 36px) / -2) 0 0 calc(var(--s, 36px) / -2); border-radius: 50%; border: 0; padding: 0;
     background: #f4ead6; box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; transition: background .15s, transform .15s; }
-  #catalog .hb .wi, #catalog .pg .wi { width: 58%; height: 58%; }
+  #catalog .hb .wi, #catalog .pg .wi { position: static; flex: none; display: block; width: 58%; height: 58%; }
   #catalog .hb:hover, #catalog .hb:focus-visible, #catalog .pg:hover, #catalog .pg:focus-visible { background: #fff; transform: scale(1.08); outline: none; box-shadow: 0 0 0 2.5px var(--acc), 0 4px 10px rgba(0,0,0,.4); }
   #catalog .hb.on { background: var(--acc); }
   #catalog .hb.x { background: #3a3c44; } #catalog .hb.x .wi { stroke: #fff; } #catalog .hb.x:hover, #catalog .hb.x:focus-visible { background: #c4553f; }
-  #catalog .pg { background: var(--acc); }
+  #catalog .pg { background: var(--acc); } #catalog .pg .wi { transition: transform .2s; width: 64%; height: 64%; stroke-width: 2.6; }
+  #catalog .hb.pal { background: conic-gradient(from -90deg, #e4574f 0 45deg, #f08a3c 45deg 90deg, #f3c84a 90deg 135deg, #8cc56b 135deg 180deg, #4fb6a8 180deg 225deg, #4f8fe0 225deg 270deg, #8f6fd6 270deg 315deg, #d863a6 315deg 360deg); }
+  #catalog .hb.pal i { width: 34%; height: 34%; border-radius: 50%; background: #f4ead6; box-shadow: 0 0 0 1.5px rgba(0,0,0,.35); }
+  #catalog .hb.pal.on, #catalog .hb.pal:hover, #catalog .hb.pal:focus-visible { background: conic-gradient(from -90deg, #e4574f 0 45deg, #f08a3c 45deg 90deg, #f3c84a 90deg 135deg, #8cc56b 135deg 180deg, #4fb6a8 180deg 225deg, #4f8fe0 225deg 270deg, #8f6fd6 270deg 315deg, #d863a6 315deg 360deg); }
+  #catalog .hb.pal.on i { background: var(--acc); }
   #catalog .chip { position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto;
     background: radial-gradient(circle at 50% 36%, #f9fafb, #d9dee5); box-shadow: 0 0 0 2px rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.3); overflow: hidden;
     display: flex; align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; }
@@ -5650,6 +5655,8 @@ const WICONS = {
   style: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.2 17 3 12 3z"/><circle class="f" cx="7.3" cy="11.5" r="1.4"/><circle class="f" cx="9.8" cy="7.2" r="1.4"/><circle class="f" cx="14.6" cy="7.2" r="1.4"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
   more: '<circle class="f" cx="5.5" cy="12" r="1.9"/><circle class="f" cx="12" cy="12" r="1.9"/><circle class="f" cx="18.5" cy="12" r="1.9"/>',
+  left: '<path d="M18.5 12h-13M11 6.5 5.5 12l5.5 5.5"/>',
+  right: '<path d="M5.5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>',
   prev: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M5.5 2.8v4.4h4.4"/>',
   next: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M18.5 2.8v4.4h-4.4"/>',
 };
@@ -5794,18 +5801,18 @@ function catItems() {                                                  // what t
 }
 function buildHub() {
   const [L, sv] = wlayer('hubL', 0), R = CW.R, h = CW.hub;
-  sv.appendChild(wsvg('path', { class: 'track', d: wsector(CW.track[0], CW.track[1], 90 * WDEG, 180 * WDEG) }));
+  sv.appendChild(wsvg('path', { class: 'track', d: wsector(CW.track[0], CW.track[1] - 20, 90 * WDEG + 20 / CW.track[1], 180 * WDEG - 20 / CW.track[1]) }));
   sv.appendChild(wsvg('path', { class: 'hubbg', d: `M ${R} ${R} L ${R} ${wfx(R - h)} A ${wfx(h)} ${wfx(h)} 0 0 0 ${wfx(R - h)} ${R} Z` }));
-  const bs = Math.round(Math.min(40, Math.max(30, h * .3))), hr = h - bs / 2 - 9, cs = Math.max(26, Math.min(32, 2 * (hr - 24 - bs / 2 - 4)));
+  const bs = Math.round(Math.min(40, Math.max(28, h * .3))), hr = Math.max(h * .56, h - bs / 2 - 10), cs = Math.max(26, Math.min(32, 2 * (hr - 22 - bs / 2 - 5)));
   const hb = (ico, title, r, a, fn, pop, s = bs) => {
-    const b = document.createElement('button'); b.className = 'hb' + (ico === 'close' ? ' x' : ''); b.innerHTML = wIcon(ico, 24); b.setAttribute('aria-label', title); b.style.setProperty('--s', s + 'px');
+    const b = document.createElement('button'); b.className = 'hb' + (ico === 'close' ? ' x' : ico === 'style' ? ' pal' : ''); b.innerHTML = ico === 'style' ? '<i aria-hidden="true"></i>' : wIcon(ico, 24); b.setAttribute('aria-label', title); b.style.setProperty('--s', s + 'px');
     if (pop) b.dataset.pop = pop; const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = fn;
     b.onmouseenter = b.onfocus = () => showWTip(title, x, y - s / 2 - 6); b.onmouseleave = b.onblur = hideWTip; L.appendChild(b);
   };
-  hb('close', 'Close the furniture wheel', 24, 135 * WDEG, () => toggleCatalog(false), '', cs);
-  hb('style', 'Furniture style', hr, 100 * WDEG, () => openPop('style'), 'style');
+  hb('close', 'Close the furniture wheel', 30, 135 * WDEG, () => toggleCatalog(false), '', cs);
+  hb('style', 'Furniture style', hr, 108 * WDEG, () => openPop('style'), 'style');
   hb('search', 'Search all furniture', hr, 135 * WDEG, () => openPop('search'), 'search');
-  hb('more', 'Save, share and reset', hr, 170 * WDEG, () => openPop('more'), 'more');
+  hb('more', 'Save, share and reset', hr, 162 * WDEG, () => openPop('more'), 'more');
   return L;
 }
 const wIconSize = (r0, r1, step) => Math.round(Math.max(18, Math.min(46, (r1 - r0) * .66, (r0 + r1) / 2 * step * .62)));
@@ -5815,7 +5822,7 @@ function buildRooms() {
     const step = 90 * WDEG / items.length, a1 = 90 * WDEG + k * step, a2 = a1 + step;
     const w = wwedge(wsector(r0, r1, a1, a2), WHEEL_COLORS[g[0]] || '#e0b46a', g[0], wIconSize(r0, r1, step),
       { r: (r0 + r1) / 2, r1, a: (a1 + a2) / 2 }, `${g[2]}, ${g[4]} types`, g[0] === catGroup, () => pickRoom(g, w),
-      on => on ? setCatLabel(g[2], `${g[4]} types`) : setCatLabel(...catLabelBase));
+      () => {});
     sv.appendChild(w);
   }));
   return L;
@@ -5826,7 +5833,7 @@ function buildSubs() {
     const step = 90 * WDEG / n, a1 = 90 * WDEG + k * step, a2 = a1 + step, pct = [100, 76, 90, 64, 84, 70, 95][k % 7];
     const w = wwedge(wsector(r0, r1, a1, a2), `color-mix(in srgb, ${base} ${pct}%, #fff)`, sub, wIconSize(r0, r1, step),
       { r: (r0 + r1) / 2, r1, a: (a1 + a2) / 2 }, `${sub}, ${rows.length} types`, sub === catSub && !catQuery.trim(), () => pickSub(sub, w),
-      on => on ? setCatLabel(sub, `${rows.length} types`) : setCatLabel(...catLabelBase));
+      () => {});
     sv.appendChild(w);
   });
   return L;
@@ -5836,14 +5843,26 @@ function buildLabel() {
   sv.appendChild(wsvg('path', { id: 'catLabelPath', d: `M ${wfx(x0)} ${wfx(y0)} A ${wfx(r)} ${wfx(r)} 0 0 1 ${wfx(x1)} ${wfx(y1)}`, fill: 'none' }));
   const t = wsvg('text', { class: 'lab' }), tp = wsvg('textPath', { href: '#catLabelPath', startOffset: '50%', 'text-anchor': 'middle', id: 'catLabelText' });
   t.appendChild(tp); sv.appendChild(t);
-  const ps = CW.R < 420 ? 32 : 36;
+  const ps = CW.R < 420 ? 28 : 32;
   const pg = (ico, title, a, dir) => {
     const b = document.createElement('button'); b.className = 'pg'; b.innerHTML = wIcon(ico, 24); b.setAttribute('aria-label', title); b.dataset.dir = dir; b.style.setProperty('--s', ps + 'px');
     const [x, y] = wpt(r, a); b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px'; b.onclick = () => turnPage(dir);
     b.onmouseenter = b.onfocus = () => showWTip(title, x, y - ps / 2 - 6); b.onmouseleave = b.onblur = hideWTip; L.appendChild(b);
   };
-  pg('prev', 'Previous pieces', 90 * WDEG + 21 / r, -1); pg('next', 'More pieces', 180 * WDEG - 21 / r, 1);
+  pg('left', 'Previous pieces', 160 * WDEG, -1); pg('right', 'More pieces', 110 * WDEG, 1);
   return L;
+}
+function placePagers(tries = 0) {                                       // the arrows sit just before and after the caption, centred on the wheel
+  const t = $('catLabelText'), btns = ed.catalog.querySelectorAll('.pg'); if (!t || !btns.length) return;
+  let len = 0; try { len = t.getComputedTextLength(); } catch (e) {}
+  if (!len && tries < 6) return requestAnimationFrame(() => placePagers(tries + 1));
+  const r = CW.lab + 3, ps = CW.R < 420 ? 28 : 32, half = (len / 2 + ps / 2 + 8) / r, lim = (ps / 2 + 6) / r;
+  btns.forEach(b => {
+    const dir = +b.dataset.dir, a = Math.max(90 * WDEG + lim, Math.min(180 * WDEG - lim, 135 * WDEG - dir * half)), [x, y] = wpt(r, a);
+    b.style.left = wfx(x) + 'px'; b.style.top = wfx(y) + 'px';
+    const svg = b.querySelector('svg'); if (svg) svg.style.transform = `rotate(${wfx(Math.atan2(Math.cos(a), Math.sin(a)) / WDEG)}deg)`;
+    b.onmouseenter = b.onfocus = () => showWTip(b.getAttribute('aria-label'), x, y - ps / 2 - 6);
+  });
 }
 function wheelSpots() {                                               // picture centres in reading order along the arc
   const [r1, r2] = CW.rows, D = CW.D, t = CW.t;
@@ -5875,14 +5894,14 @@ function buildPieces() {
         else { if (!thumbWait.has(it.key)) thumbWait.set(it.key, []); thumbWait.get(it.key).push(img); thumbQueue.push({ key: it.key, spec: it.spec }); }
         b.appendChild(img);
       } else b.textContent = it.text;
-      b.onclick = it.add; b.onmouseenter = b.onfocus = () => { setCatLabel(it.title); showWTip(it.title, x, y - CW.t / 2 - 6); }; b.onmouseleave = b.onblur = () => { setCatLabel(...catLabelBase); hideWTip(); };
+      b.onclick = it.add; b.onmouseenter = b.onfocus = () => showWTip(it.title, x, y - CW.t / 2 - 6); b.onmouseleave = b.onblur = hideWTip;
       L.appendChild(b);
   });
   catLabelBase = [info.title, catPages > 1 ? `${items.length} ${info.unit} · ${catPage + 1}/${catPages}` : `${items.length} ${info.unit}`];
   return L;
 }
 function afterPieces() {
-  setCatLabel(...catLabelBase);
+  setCatLabel(...catLabelBase); placePagers();
   ed.catalog.querySelectorAll('.pg').forEach(b => { b.style.display = catPages > 1 ? '' : 'none'; });
   ed.catalog.classList.toggle('dim', catTab === 'essentials' || !!catQuery.trim());
   ed.catalog.querySelectorAll('.hb[data-pop]').forEach(b => b.classList.toggle('on', b.dataset.pop === catPop || (b.dataset.pop === 'search' && !!catQuery.trim())));
@@ -5947,6 +5966,40 @@ $('catSearch').oninput = () => { clearTimeout(catFindT); catFindT = setTimeout((
     idle(step, { timeout: 600 });
   }, 2500);
 })();
+let wDrag = null, wNoClick = 0;
+function wPolar(e) { const b = ed.catalog.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; return { d: Math.hypot(CW.R - x, CW.R - y), a: Math.atan2(CW.R - y, x - CW.R) }; }
+ed.catalog.addEventListener('pointerdown', e => {
+  if (e.button > 0 || catPages < 2 || e.target.closest('.cpop, .hb, .pg, .wedge')) return;
+  const p = wPolar(e); if (p.d < CW.track[0] - 6 || p.d > CW.R + 4) return;
+  const L = $('wheelBox').querySelector('.pieces'); if (!L) return;
+  wDrag = { id: e.pointerId, a0: p.a, da: 0, L, moved: false, hist: [[p.a, performance.now()]] };
+});
+ed.catalog.addEventListener('pointermove', e => {
+  if (!wDrag || e.pointerId !== wDrag.id) return;
+  const p = wPolar(e); let da = p.a - wDrag.a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+  if (!wDrag.moved) { if (Math.abs(da) * p.d < 8) return; wDrag.moved = true; try { ed.catalog.setPointerCapture(e.pointerId); } catch (_) {} hideWTip(); wDrag.L.classList.add('drag'); wDrag.L.getAnimations?.().forEach(a => a.cancel()); }
+  wDrag.da = Math.max(-40 * WDEG, Math.min(40 * WDEG, da));
+  wDrag.L.style.transform = `rotate(${wfx(-wDrag.da / WDEG)}deg)`;
+  wDrag.hist.push([p.a, performance.now()]); if (wDrag.hist.length > 6) wDrag.hist.shift();
+});
+function wDragEnd(e) {
+  if (!wDrag || (e && e.pointerId !== wDrag.id)) return;
+  const d = wDrag; wDrag = null; if (!d.moved) return;
+  wNoClick = performance.now() + 350;                                     // the finger lifted after a drag: don't add the picture under it
+  const [h0, h1] = [d.hist[0], d.hist[d.hist.length - 1]], v = (h1[0] - h0[0]) / Math.max(16, h1[1] - h0[1]) / WDEG;   // degrees per ms
+  const deg = d.da / WDEG;
+  if (Math.abs(deg) > 9 || Math.abs(v) > .12) {
+    const dir = (Math.abs(deg) > 9 ? deg : v) < 0 ? 1 : -1;           // clockwise = the → arrow
+    const out = d.L.animate ? d.L.animate([{ transform: `rotate(${wfx(-deg)}deg)`, opacity: 1 }, { transform: `rotate(${wfx(dir * 26)}deg)`, opacity: 0 }], { duration: REDUCED_MOTION ? 0 : 150, easing: 'ease-in' }) : null;
+    const go = () => turnPage(dir); if (out) out.onfinish = go; else go();
+  } else {
+    d.L.classList.remove('drag');
+    if (d.L.animate && !REDUCED_MOTION) d.L.animate([{ transform: `rotate(${wfx(-deg)}deg)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    d.L.style.transform = '';
+  }
+}
+ed.catalog.addEventListener('pointerup', wDragEnd); ed.catalog.addEventListener('pointercancel', wDragEnd);
+ed.catalog.addEventListener('click', e => { if (performance.now() < wNoClick && e.target.closest('.chip')) { e.stopPropagation(); e.preventDefault(); } }, true);
 ed.catalog.addEventListener('wheel', e => {                            // mouse wheel turns the dial
   if (e.target.closest('.cpop')) return; e.preventDefault();
   const now = performance.now(); if (Math.abs(e.deltaY) < 4 || now - catWheelT < 320) return; catWheelT = now; turnPage(e.deltaY > 0 ? 1 : -1);
