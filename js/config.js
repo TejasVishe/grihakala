@@ -19,9 +19,12 @@ window.GR_CONFIG = {
   adminEmails: ["griharambha@gmail.com"],
   // Razorpay > Payment Pages (or Payment Links): paste the two page URLs
   payLinks: {
-    monthly: "",
-    yearly: ""
+    monthly: "https://razorpay.me/@griharambha",
+    yearly: "https://razorpay.me/@griharambha"
   },
+  // true while payLinks is razorpay.me: the customer types the amount, and renewals are paid by hand
+  // (Read me rule 40). Set false once fixed-amount Payment Pages / Subscriptions replace it.
+  payAmountTyped: true,
   // What customers pay now (must match the Razorpay pages above)
   prices: { monthly: 399, yearly: 2999 },
   // Festive offer: regular prices shown struck through until the end date

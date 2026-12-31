@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612311842";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612311842";
-import { uploadField, wireUpload } from "./upload.js?v=202612311842";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612311945";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612311945";
+import { uploadField, wireUpload } from "./upload.js?v=202612311945";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -201,17 +201,19 @@ function requestForm(kind) {
 function payBox(plan) {
   const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
   const what = plan === "monthly" ? `${C.plans.monthly.perMonth} models for 1 month` : `${C.plans.yearly.perMonth} models every month for 12 months`;
-  const renewNote = `<p class="msg warn" style="font-size:14px"><b>Renews automatically</b> every ${plan === "monthly" ? "month" : "year"} at ${price} until you cancel. Cancel anytime in My account, at least ${C.cancelNoticeHours} hours before your plan's end date, to stop the next renewal. <a href="readme.html">Rules 29–34</a></p>`;
+  const typed = !!(C.payAmountTyped && link);
+  const renewNote = typed ? `<p class="msg warn" style="font-size:14px"><b>Renewing:</b> automatic renewal is coming soon. Until then, we'll remind you on WhatsApp before your plan ends, and you renew by paying ${price} again here. Cancel anytime in My account. <a href="readme.html">Rule 40</a></p>`
+    : `<p class="msg warn" style="font-size:14px"><b>Renews automatically</b> every ${plan === "monthly" ? "month" : "year"} at ${price} until you cancel. Cancel anytime in My account, at least ${C.cancelNoticeHours} hours before your plan's end date, to stop the next renewal. <a href="readme.html">Rules 29–34</a></p>`;
   if (!link) return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
     <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>${renewNote}
     <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
   return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
     <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>${renewNote}
-    <ol><li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>
+    <ol>${typed ? `<li>Pay securely on Razorpay (UPI, cards, netbanking). On the Razorpay page, <b>type exactly ${price}</b> as the amount, and write your registered email <b>${esc(S.user.email)}</b> in "Add a note".</li>` : `<li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>`}
     <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code> or <code>sub_</code>).</li>
     <li>We activate your plan within a few working hours and confirm on WhatsApp.</li></ol>
-    <div class="row"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price}</a></div>
+    <div class="row"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price} on Razorpay</a></div>
     <form class="paid row" data-plan="${plan}" novalidate><input name="ref" placeholder="Payment ID, e.g. pay_ABC123" maxlength="80" style="flex:1 1 220px">
      <button class="btn ghost" type="submit">I've paid</button></form></div>`;
 }
