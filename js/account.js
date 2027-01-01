@@ -1,12 +1,12 @@
 // Signed-in badge at the top right of every page: the customer's initial, with My account, Dashboard (admin only)
 // and Sign out. Visitors who are not signed in see a "Sign in" button (customers and the studio admin use the same one).
-import { createStore } from "./store.js?v=202701012337";
+import { createStore } from "./store.js?v=202701020106";
 
 const C = window.GR_CONFIG || {};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const css = `
-.acct-in{font:700 14px Mulish,system-ui,sans-serif;text-decoration:none;padding:9px 16px;border-radius:999px;border:2px solid #2b211b;color:#2b211b;white-space:nowrap}
-.acct-in:hover{background:#2b211b;color:#fff}
+.acct-in{font:700 14px Mulish,system-ui,sans-serif;text-decoration:none;padding:9px 16px;border-radius:999px;border:2px solid var(--ink,#2b211b);color:var(--ink,#2b211b);white-space:nowrap}
+.acct-in:hover{background:var(--ink,#2b211b);color:var(--bg,#fff)}
 .acct{position:relative;display:flex;align-items:center;gap:10px;margin-left:4px}
 .acct-dash{font:700 13px Mulish,system-ui,sans-serif;text-decoration:none;padding:8px 12px;border-radius:999px;background:#2b211b;color:#fff;white-space:nowrap}
 .acct-btn{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid var(--acc,#c8553d);background:#fff;color:#2b211b;font:700 16px Mulish,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -19,7 +19,7 @@ const css = `
 .acct-menu a,.acct-menu button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:9px;text-decoration:none;color:inherit;background:none;border:0;font:inherit;cursor:pointer}
 .acct-menu a:hover,.acct-menu button:hover,.acct-menu a:focus-visible,.acct-menu button:focus-visible{background:#f6efe6}
 .acct-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e7f3eb;color:#2e7d4f}
-@media(max-width:620px){.acct-dash{display:none}}`;
+@media(max-width:620px){.acct-dash{display:none}.acct{margin-left:0}.acct-in{padding:6px 12px;font-size:13px;border-width:1.5px}.acct-btn{width:34px;height:34px;font-size:14px}.acct-menu{top:44px;min-width:210px}}`;
 
 (async () => {
   const wrap = document.querySelector("nav .wrap");

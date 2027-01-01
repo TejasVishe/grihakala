@@ -212,6 +212,29 @@
   #bar input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--acc); }
   #hint { border-radius: 999px; padding: 5px 14px; font-size: 11.5px; border: 1px solid rgba(255,255,255,.07); max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 640px) { #bar { flex-wrap: wrap; border-radius: 18px; width: auto; justify-content: center; row-gap: 4px; } #bar .seg button, #bar .btn { padding: 5px 9px; font-size: 12px; } #bar input[type=range] { width: 70px; } #bar > :not(:first-child) { margin-left: 2px; } #bar > :not(:first-child)::before { display: none; } }
+  /* phones: keep the home in view. Two slim toolbar rows, a small zoom rail, no keyboard hints, and the toolbar steps aside while the furniture wheel is open */
+  @media (max-width: 640px) {
+    #bar { left: 0; right: 0; transform: none; margin: 0 auto; width: fit-content; bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding: 3px 4px; row-gap: 2px; column-gap: 2px; border-radius: 16px; max-width: calc(100% - 12px); }
+    #bar #modes { order: 1; } #bar #reset { order: 2; } #bar #addBtn { order: 3; } #bar #styles { order: 4; } #bar .light { order: 5; }
+    #bar .seg button, #bar .btn { min-height: 28px; padding: 3px 8px; font-size: 11.5px; }
+    #bar #reset { width: 28px; } #bar #addBtn { padding: 3px 10px; }
+    #bar .light { padding: 0 2px; gap: 4px; } #bar .light .lab { font-size: 12px; } #bar input[type=range] { width: 64px; height: 26px; }
+    #zoom { left: 4px; top: 42%; padding: 3px 2px; border-radius: 12px; }
+    #zoom .btn { width: 28px; min-height: 28px; font-size: 16px; } #zoom .zwrap { width: 28px; height: 104px; } #zoom input { width: 104px; height: 28px; }
+    #zPct { font-size: 10px; }
+    #help { display: none !important; }
+    #pad { right: 10px; grid-template-columns: 42px 42px 42px; grid-template-rows: 42px 42px; gap: 4px; }
+    #pad button { font-size: 16px; border-radius: 10px; }
+    #room { top: 8px; padding: 5px 12px; font-size: 14px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+    #tourRec { top: 52px; right: 8px; } #tourRec .btn { min-height: 30px; padding: 5px 9px; font-size: 11.5px; }
+    #edit { top: 8px; right: 8px; left: 8px; max-width: none; padding: 4px; justify-content: center; } #edit .btn { padding: 6px 8px; min-height: 32px; font-size: 11.5px; } #edit b { font-size: 12px; padding: 0 4px; }
+    #liftVal { min-width: 96px; font-size: 11px; }
+    #storeNote { top: 8px; left: 8px; right: 8px; max-width: none; }
+    #tourBar { padding: 4px 6px; } #tourBar .btn { min-width: 34px; min-height: 30px; font-size: 13px; }
+    body.catOpen #bar { display: none !important; }
+  }
+  @media (max-width: 640px) and (max-height: 500px) { #zoom { display: none; } #room { display: none !important; } }
+  @media (max-height: 500px) { body.catOpen #bar, body.catOpen #zoom { display: none !important; } #help { display: none !important; } }
 </style>
 <script id="embeddedLayout" type="application/json">__LAYOUT__</script>
 <script id="viewerConfig" type="application/json">__VIEWER__</script>
@@ -6430,7 +6453,7 @@ controls.enableDamping = true; controls.dampingFactor = .08; controls.zoomSpeed 
 const ORBIT_HOME = PLAN.view ? { pos: V(VIEW.cx, VIEW.cy - 190 * VIEW.size / 820, 880 * VIEW.size / 820), target: V(VIEW.cx, VIEW.cy + 10, 0) }
   : { pos: V(400, -40, 880), target: V(400, 150, 0) };
 function orbitHome() {
-  const m = camera.aspect < 1.4 ? Math.min(2.6, 1.4 / camera.aspect) : 1;     // pull back on narrow / portrait screens
+  const m = camera.aspect < 1.4 ? Math.min(3.4, 1.4 / camera.aspect) : 1;     // pull back on narrow / portrait screens so the whole home fits the width
   camera.position.copy(ORBIT_HOME.pos).sub(ORBIT_HOME.target).multiplyScalar(m).add(ORBIT_HOME.target);
   controls.target.copy(ORBIT_HOME.target); camera.up.set(0, 1, 0); controls.update();
 }
@@ -7072,7 +7095,7 @@ function toggleCatalog(v) {
     if (REDUCED_MOTION) el.style.display = 'none';
     else { void el.offsetWidth; el.classList.add('closing'); catCloseT = setTimeout(() => { el.classList.remove('closing'); el.style.display = 'none'; }, 440); }
   }
-  document.body.classList.toggle('catOpen', !!v);
+  document.body.classList.toggle('catOpen', !!v); viewShift();
   ed.add.classList.toggle('on', !!v); if (v && $('colorPanel').style.display === 'block') { $('colorPanel').style.display = 'none'; $('colBtn').classList.remove('on'); }
 }
 ed.add.onclick = () => toggleCatalog(!catIsOpen());
@@ -7914,8 +7937,9 @@ function showWTip(label, x, y) {                                       // instan
 }
 function hideWTip() { const t = $('wTip'); if (t) t.classList.remove('on'); }
 function wheelGeom() {
-  const barH = $('bar').getBoundingClientRect().height, catB = Math.round(barH + 22);
-  const R = Math.round(Math.max(300, Math.min(620, innerWidth - 24, innerHeight - catB - 96)));
+  const phone = innerWidth <= 640 || innerHeight <= 500;                                     // on phones the toolbar hides while the wheel is open, so the wheel sits on the bottom edge
+  const barH = phone ? 0 : $('bar').getBoundingClientRect().height, catB = phone ? 10 : Math.round(barH + 22);
+  const R = Math.round(Math.min(innerHeight - catB - 8, Math.max(300, Math.min(620, innerWidth - 24, innerHeight - catB - 96))));   // never taller than the screen (phones held sideways)
   const hub = Math.max(92, .2 * R), av = R - hub, g = { R, catB, hub };
   g.ri = [hub + 6, hub + 6 + .13 * av]; g.ro = [g.ri[1] + 3, g.ri[1] + 3 + .13 * av];
   g.sb = [g.ro[1] + 5, g.ro[1] + 5 + .125 * av]; g.lab = g.sb[1] + 13;
@@ -8404,7 +8428,7 @@ function startVideo() {
   const type = vidType(); if (!type || !tour) return;
   const [W, Hh] = vidSize(), out = document.createElement('canvas'); out.width = W; out.height = Hh;
   if (mode !== 'tour') { saveOrbit(); setMode('tour'); }
-  prevPR = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix();
+  camera.clearViewOffset(); prevPR = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix();
   const sc = Math.min(innerWidth / W, innerHeight / Hh);           // letterbox the preview on screen at the video's shape
   Object.assign(canvas.style, { width: W * sc + 'px', height: Hh * sc + 'px', left: (innerWidth - W * sc) / 2 + 'px', top: (innerHeight - Hh * sc) / 2 + 'px', right: 'auto', bottom: 'auto' });
   const stream = out.captureStream(30), mr = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: Hh >= 1000 ? 14e6 : 8e6 });
@@ -8475,6 +8499,13 @@ document.getElementById('reset').addEventListener('click', () => {
   else { tourTime = 0; tourPlaying = true; syncTourBar(); }
 });
 
+function viewShift() {                               // phones: while the furniture wheel covers the bottom, draw the home higher up the screen
+  if (document.body.classList.contains('recording')) return;
+  const w = innerWidth, h = innerHeight;
+  if (w <= 640 && h > 500 && document.body.classList.contains('catOpen')) camera.setViewOffset(w, h, 0, Math.round(h * .22), w, h);
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
 function resize() {
   if (rec) return;                                    // the renderer is sized for the video while recording
   const w = innerWidth, h = innerHeight;
@@ -8483,6 +8514,7 @@ function resize() {
   $('hint').style.bottom = $('help').style.bottom = (bh + 20) + 'px';
   $('pad').style.bottom = (bh + 24) + 'px'; $('tourBar').style.bottom = (bh + 20) + 'px';
   if (catIsOpen()) renderCatalog();
+  viewShift();
 }
 addEventListener('resize', resize); resize();
 

@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701012337";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701012337";
-import { uploadField, wireUpload } from "./upload.js?v=202701012337";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701020106";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701020106";
+import { uploadField, wireUpload } from "./upload.js?v=202701020106";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
