@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202612311945";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202612311945";
-import { uploadField, wireUpload } from "./upload.js?v=202612311945";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701012330";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701012330";
+import { uploadField, wireUpload } from "./upload.js?v=202701012330";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -199,23 +199,44 @@ function requestForm(kind) {
     <span class="sub" id="goHint">Upload your sketch or 2D plan first.</span></div></form>`;
 }
 function payBox(plan) {
-  const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly";
+  const price = inr(C.prices[plan]), link = C.payLinks[plan], label = plan === "monthly" ? "Monthly" : "Yearly", per = plan === "monthly" ? "month" : "year";
   const what = plan === "monthly" ? `${C.plans.monthly.perMonth} models for 1 month` : `${C.plans.yearly.perMonth} models every month for 12 months`;
-  const typed = !!(C.payAmountTyped && link);
-  const renewNote = typed ? `<p class="msg warn" style="font-size:14px"><b>Renewing:</b> automatic renewal is coming soon. Until then, we'll remind you on WhatsApp before your plan ends, and you renew by paying ${price} again here. Cancel anytime in My account. <a href="readme.html">Rule 40</a></p>`
-    : `<p class="msg warn" style="font-size:14px"><b>Renews automatically</b> every ${plan === "monthly" ? "month" : "year"} at ${price} until you cancel. Cancel anytime in My account, at least ${C.cancelNoticeHours} hours before your plan's end date, to stop the next renewal. <a href="readme.html">Rules 29–34</a></p>`;
-  if (!link) return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
-    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>${renewNote}
+  const autoNote = `<p class="msg warn" style="font-size:14px"><b>Renews automatically</b> every ${per} at ${price} until you cancel. Cancel anytime in My account, at least ${C.cancelNoticeHours} hours before your plan's end date, to stop the next renewal. <a href="readme.html">Rules 29–34</a></p>`;
+  const typedNote = `<p class="msg warn" style="font-size:14px"><b>No automatic renewal</b> with this option: we'll remind you on WhatsApp before your plan ends, and you renew by paying ${price} again here. <a href="readme.html">Rule 40</a></p>`;
+  const typedStep = `<li>Pay securely on Razorpay (UPI, cards, netbanking). On the Razorpay page, <b>type exactly ${price}</b> as the amount, and write your registered email <b>${esc(S.user.email)}</b> in "Add a note".</li>`;
+  const idSteps = `<li>Come back and enter the ID from your Razorpay receipt (it starts with <code>sub_</code> or <code>pay_</code>).</li>
+    <li>We activate your plan within a few working hours and confirm on WhatsApp.</li>`;
+  const paidForm = `<form class="paid row" data-plan="${plan}" novalidate><input name="ref" placeholder="Subscription or payment ID, e.g. sub_ABC123" maxlength="80" style="flex:1 1 220px">
+     <button class="btn ghost" type="submit">I've paid</button></form>`;
+  const head = `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
+    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>`;
+  if (C.subscribeButtonId) return `${head}
+    <p style="margin:14px 0 6px"><b>Subscribe with a debit or credit card</b></p>${autoNote}
+    <ol><li>Press <b>Subscribe</b> below, pick the <b>${label}</b> plan (${price}) and use your registered email <b>${esc(S.user.email)}</b>. Your bank asks for an OTP once to approve the monthly or yearly charge.</li>${idSteps}</ol>
+    <form class="rzp-sub" aria-label="Subscribe with Razorpay"></form>
+    ${link ? `<details style="margin-top:16px"><summary>No card? Pay once by UPI instead</summary>${typedNote}<ol>${typedStep}</ol>
+    <div class="row"><a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price} once on Razorpay</a></div></details>` : ""}
+    ${paidForm}</div>`;
+  if (!link) return `${head}${autoNote}
     <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
-  return `<div class="panel" style="background:var(--bg)"><h3>${label} plan · ${price}</h3>
-    <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>${renewNote}
-    <ol>${typed ? `<li>Pay securely on Razorpay (UPI, cards, netbanking). On the Razorpay page, <b>type exactly ${price}</b> as the amount, and write your registered email <b>${esc(S.user.email)}</b> in "Add a note".</li>` : `<li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>`}
-    <li>Come back and enter the payment ID from your receipt (it starts with <code>pay_</code> or <code>sub_</code>).</li>
-    <li>We activate your plan within a few working hours and confirm on WhatsApp.</li></ol>
+  const typed = !!C.payAmountTyped;
+  return `${head}${typed ? typedNote : autoNote}
+    <ol>${typed ? typedStep : `<li>Pay securely on Razorpay (UPI, cards, netbanking). Use your registered email <b>${esc(S.user.email)}</b>.</li>`}${idSteps}</ol>
     <div class="row"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price} on Razorpay</a></div>
-    <form class="paid row" data-plan="${plan}" novalidate><input name="ref" placeholder="Payment ID, e.g. pay_ABC123" maxlength="80" style="flex:1 1 220px">
-     <button class="btn ghost" type="submit">I've paid</button></form></div>`;
+    ${paidForm}</div>`;
+}
+// Razorpay's subscription widget: a <script> set by innerHTML never runs, so add it after each render.
+function mountSubscribe(root) {
+  if (!C.subscribeButtonId) return;
+  root.querySelectorAll("form.rzp-sub").forEach(f => {
+    if (f.querySelector("script")) return;
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.razorpay.com/static/widget/subscription-button.js";
+    sc.setAttribute("data-subscription_button_id", C.subscribeButtonId);
+    sc.setAttribute("data-button_theme", "brand-color");
+    sc.async = true; f.appendChild(sc);
+  });
 }
 function choosePlan(title, text) {
   return `<h3>${title}</h3><p>${text}</p>
@@ -385,6 +406,7 @@ function dashView() {
    <div class="row" style="margin-top:26px">${admin ? "" : `<button class="btn ghost small" id="editKyc">Edit my details</button>`}<button class="btn ghost small" id="out">Sign out</button></div>`;
 
   app.querySelectorAll("button[data-plan]").forEach(b => b.onclick = () => { want = b.dataset.plan; S.msg = null; dashView(); });
+  mountSubscribe(app);
   const cr = $("#cancelRenew");
   if (cr) cr.onclick = () => {
     const ar = autoRenewal(S.data.sub, S.data.renewal, C), late = ar.late;

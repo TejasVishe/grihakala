@@ -25,6 +25,10 @@ window.GR_CONFIG = {
   // true while payLinks is razorpay.me: the customer types the amount, and renewals are paid by hand
   // (Read me rule 40). Set false once fixed-amount Payment Pages / Subscriptions replace it.
   payAmountTyped: true,
+  // Razorpay Subscription Button (Payment Button > Subscription Buttons). Holds both plans:
+  // Monthly plan_UJ8RlObBNfPaYZ (Rs 399) and Yearly plan_UJ8T2sjZ8m7Kyv (Rs 2,999). Cards only; renews automatically.
+  // Empty = no subscribe button (razorpay.me only).
+  subscribeButtonId: "pl_UJ8hcICfwi5zMz",
   // What customers pay now (must match the Razorpay pages above)
   prices: { monthly: 399, yearly: 2999 },
   // Festive offer: regular prices shown struck through until the end date
