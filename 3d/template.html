@@ -36,9 +36,19 @@
   #actBtn { position: fixed; left: 50%; bottom: 292px; transform: translateX(-50%); display: none; padding: 5px 12px; font-size: 12px; border-radius: 999px;
     background: rgba(20,22,26,.48); color: #f4f2ee; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(4px); z-index: 5; }
   #actBtn:hover { background: rgba(20,22,26,.7); }
-  #pad { position: fixed; right: 16px; bottom: 92px; display: none; grid-template-columns: 52px 52px 52px; grid-template-rows: 52px 52px; gap: 6px; }
-  #pad button { background: var(--bg); border: 0; border-radius: 12px; color: var(--fg); font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  #pad button:active { background: rgba(224,180,106,.6); }
+  /* walk joystick: push up or down to walk (further = faster), left or right to turn */
+  #pad { position: fixed; right: 18px; bottom: 92px; width: 128px; height: 128px; border-radius: 50%; display: none; z-index: 5; cursor: grab;
+    background: radial-gradient(circle, rgba(20,22,26,.18) 0 38%, rgba(20,22,26,.5) 39% 100%); border: 1.5px solid rgba(255,255,255,.3);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #pad.on { cursor: grabbing; border-color: var(--acc); }
+  #pad i { position: absolute; width: 0; height: 0; border: 6px solid transparent; opacity: .55; pointer-events: none; }
+  #pad .u { left: 50%; top: 7px; margin-left: -6px; border-bottom-color: #fff; border-top-width: 0; }
+  #pad .d { left: 50%; bottom: 7px; margin-left: -6px; border-top-color: #fff; border-bottom-width: 0; }
+  #pad .l { top: 50%; left: 7px; margin-top: -6px; border-right-color: #fff; border-left-width: 0; }
+  #pad .r { top: 50%; right: 7px; margin-top: -6px; border-left-color: #fff; border-right-width: 0; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 50% 38%, #fffdf8, #e2dccf); border: 2.5px solid var(--acc); box-shadow: 0 4px 12px rgba(0,0,0,.35); transition: transform .14s ease-out; }
+  #pad.on #joyKnob { transition: none; }
   #progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--acc); width: 0; display: none; }
   #tourBar { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); width: max-content; padding: 6px 8px; display: none; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 16px); }
   #tourBar .btn { min-width: 40px; font-size: 15px; }
@@ -223,8 +233,8 @@
     #zoom .btn { width: 28px; min-height: 28px; font-size: 16px; } #zoom .zwrap { width: 28px; height: 104px; } #zoom input { width: 104px; height: 28px; }
     #zPct { font-size: 10px; }
     #help { display: none !important; }
-    #pad { right: 10px; grid-template-columns: 42px 42px 42px; grid-template-rows: 42px 42px; gap: 4px; }
-    #pad button { font-size: 16px; border-radius: 10px; }
+    #pad { right: 14px; width: 116px; height: 116px; }
+    #joyKnob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
     #room { top: 8px; padding: 5px 12px; font-size: 14px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
     #tourRec { top: 52px; right: 8px; } #tourRec .btn { min-height: 30px; padding: 5px 9px; font-size: 11.5px; }
     #edit { top: 8px; right: 8px; left: 8px; max-width: none; padding: 4px; justify-content: center; } #edit .btn { padding: 6px 8px; min-height: 32px; font-size: 11.5px; } #edit b { font-size: 12px; padding: 0 4px; }
@@ -251,10 +261,7 @@
 <div id="room" class="panel"><span id="roomName">Entrance</span><small id="roomSub"></small></div>
 <div id="help" class="panel">W A S D / arrows to move · drag to look · Shift to walk faster</div>
 <button id="actBtn" class="btn" title="Use what you are facing (E)"></button>
-<div id="pad">
-  <span></span><button data-k="f" aria-label="Forward">▲</button><span></span>
-  <button data-k="l" aria-label="Left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Right">▶</button>
-</div>
+<div id="pad" title="Push up to walk, left or right to turn · arrow keys also work" aria-hidden="true"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div id="joyKnob"></div></div>
 <div id="bar" class="panel">
   <div class="seg" id="modes">
     <button data-m="orbit" class="on">Dollhouse</button><button data-m="walk">Walk</button><button data-m="tour">Tour</button>
@@ -6476,7 +6483,7 @@ function setMode(m) {
   CEIL_GHOST = !inside; for (const it of items) ghostCeil(it, CEIL_GHOST);
   ui.room.style.display = inside ? 'block' : 'none';
   ui.help.style.display = m === 'walk' ? 'block' : 'none';
-  ui.pad.style.display = m === 'walk' ? 'grid' : 'none';
+  ui.pad.style.display = m === 'walk' ? 'block' : 'none'; if (m !== 'walk') joyEnd();
   ui.progress.style.display = m === 'tour' ? 'block' : 'none';
   camera.fov = inside ? walkFov : 50; camera.updateProjectionMatrix();
   if (m === 'orbit') { orbitSaved ? (camera.position.copy(orbitSaved.pos), controls.target.copy(orbitSaved.target)) : orbitHome(); camera.up.set(0, 1, 0); controls.update(); }
@@ -6542,23 +6549,34 @@ canvas.addEventListener('pointerup', () => drag = null); canvas.addEventListener
 addEventListener('keydown', e => { keys[e.code] = true; if (mode === 'walk' && e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-const padState = {};
-document.querySelectorAll('#pad button').forEach(b => {
-  const on = e => { e.preventDefault(); padState[b.dataset.k] = true; }, off = () => padState[b.dataset.k] = false;
-  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
-});
+const joy = { x: 0, y: 0, id: null };                 // walk joystick, each axis -1..1 (y up = forward)
+const joyPad = document.getElementById('pad'), joyKnob = document.getElementById('joyKnob');
+function joyMove(e) {
+  const r = joyPad.getBoundingClientRect(), R = r.width / 2 - joyKnob.offsetWidth / 2 + 4;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  const len = Math.hypot(dx, dy), m = len / R, k = m < .14 ? 0 : (m - .14) / .86;   // small dead zone in the middle, full speed at the rim
+  joy.x = len ? dx / len * k : 0; joy.y = len ? -dy / len * k : 0;
+}
+function joyEnd() { joy.id = null; joy.x = joy.y = 0; joyKnob.style.transform = ''; joyPad.classList.remove('on'); }
+joyPad.addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; try { joyPad.setPointerCapture(e.pointerId); } catch (_) {} joyPad.classList.add('on'); joyMove(e); });
+joyPad.addEventListener('pointermove', e => { if (e.pointerId === joy.id) { e.preventDefault(); joyMove(e); } });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) joyPad.addEventListener(t, e => { if (e.pointerId === joy.id) joyEnd(); });
+joyPad.addEventListener('contextmenu', e => e.preventDefault());
 
 function stepWalk(dt) {
   let f = 0, s = 0;
-  if (keys.KeyW || keys.ArrowUp || padState.f) f += 1;
-  if (keys.KeyS || keys.ArrowDown || padState.b) f -= 1;
-  if (keys.KeyD || padState.r) s += 1;
-  if (keys.KeyA || padState.l) s -= 1;
+  if (keys.KeyW || keys.ArrowUp) f += 1;
+  if (keys.KeyS || keys.ArrowDown) f -= 1;
+  if (keys.KeyD) s += 1;
+  if (keys.KeyA) s -= 1;
+  f += joy.y; walk.yaw -= joy.x * 1.8 * dt;              // joystick: up/down walks, left/right turns (like the arrow keys)
   if (keys.ArrowLeft) walk.yaw += 1.8 * dt;
   if (keys.ArrowRight) walk.yaw -= 1.8 * dt;
   if (f || s) {
     const speed = (keys.ShiftLeft || keys.ShiftRight ? 84 : 48) * dt;        // inches per second x dt
-    const len = Math.hypot(f, s); f /= len; s /= len;
+    const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }   // keys walk at full speed; the joystick walks slower the less it is pushed
     // plan coords: forward at yaw 0 = +y (north); right = +x
     const dx = (f * -Math.sin(walk.yaw) + s * Math.cos(walk.yaw)) * speed;
     const dy = (f * Math.cos(walk.yaw) + s * Math.sin(walk.yaw)) * speed;
