@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701020106";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701020106";
-import { uploadField, wireUpload } from "./upload.js?v=202701020106";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701020141";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701020141";
+import { uploadField, wireUpload } from "./upload.js?v=202701020141";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -125,7 +125,7 @@ const STEPS = [
      <span class="hint">We send your 3D plan here. One free demo per mobile number.</span></label>
     <label class="full">3. City<select name="city" required><option value="">Choose your city</option>${CITIES.map(c => `<option>${c}</option>`).join("")}</select></label>
     <fieldset class="full"><legend>4. Home type</legend>${chips("bhk", ["1 BHK", "2 BHK", "3 BHK", "4+ BHK / Duplex", "Villa / Bungalow", "Office / Shop"])}</fieldset>
-    <label class="check full"><input type="checkbox" name="consent" required> I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use these details to prepare my 3D plan and contact me about it.</label>`,
+    <label class="check full"><input type="checkbox" name="consent" required> <span>I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use these details to prepare my 3D plan and contact me about it.</span></label>`,
     check: d => !d.name || d.name.trim().length < 2 ? "Please enter your full name." :
       !/^[6-9]\d{9}$/.test(d.phone) ? "Please enter a valid 10-digit Indian mobile number." :
       !d.city ? "Please choose your city." : !d.bhk ? "Please choose your home type." :
@@ -267,10 +267,10 @@ const LIVE = ["new", "working", "queued", "returned"];
 const STUDIO = !C.engine || C.engine.mode !== "cloud";
 const STAGE = {   // [from %, to %, typical seconds, words]
   saving: [0, 4, 2, "Saving your sketch…"], starting: [4, 10, 6, "Starting the 3D engine…"],
-  reading: [10, 55, 55, "Claude is reading your sketch: rooms, sizes, doors and windows…"],
+  reading: [10, 55, 55, "Our servers are reading your sketch: rooms, sizes, doors and windows…"],
   checking: [55, 88, 45, "Checking every room against your sketch…"], building: [88, 97, 6, "Building your 3D home…"]
 };
-if (STUDIO) { STAGE.reading[2] = 300; STAGE.checking[2] = 240; STAGE.building[2] = 20; }   // Claude on the studio laptop is slower
+if (STUDIO) { STAGE.reading[2] = 300; STAGE.checking[2] = 240; STAGE.building[2] = 20; }   // the studio engine is slower
 function readyHtml(r, head) {
   const mid = r.engine && r.engine.modelId, src = r.link || (mid ? "view.html?m=" + mid : "");
   if (!src) return `<div class="msg ok">${esc(head)}</div>`;
@@ -278,7 +278,7 @@ function readyHtml(r, head) {
   return `<div class="ready"><div class="msg ok"><b>${esc(head)}</b> Drag to look around, or open it full screen to walk through your home.</div>
     <div class="preview"><iframe src="${esc(u)}" title="Your 3D plan" loading="lazy" allowfullscreen></iframe></div>
     <div class="row" style="margin-top:10px"><a class="btn" href="${esc(src)}" target="_blank" rel="noopener">Open full screen</a>
-     <span class="sub"><b>AI draft:</b> made by Claude from your sketch. Sizes can be off by up to 6 inches; our team may send an improved version. <a href="readme.html">Rule 26</a></span></div></div>`;
+     <span class="sub"><b>AI draft:</b> made by our servers from your sketch. Sizes can be off by up to 6 inches; our team may send an improved version. <a href="readme.html">Rule 26</a></span></div></div>`;
 }
 function startLive(el) {
   const rid = el.dataset.rid; let stage = "saving", since = performance.now(), shown = 0, done = false, raf = 0, waitNote = false, queued = false;
@@ -319,7 +319,7 @@ function startLive(el) {
       stop && stop(); S.unwatch = null; done = true; cancelAnimationFrame(raf);
       const unread = r.engine && r.engine.state === "unreadable";
       el.innerHTML = `<div class="msg err"><b>${unread ? "We couldn't read this image as a floor plan." : "Something went wrong while making your 3D plan."}</b>
-        ${r.engine && r.engine.reason && unread ? `<br>${esc(r.engine.reason)}` : ""}<br>${r.kind === "test" ? "Admin test: try again with another image as many times as you like." : r.kind === "demo" ? "This didn't use up your free demo. Please try again with a clearer photo or screenshot of your plan, with the room sizes written on it." : "The model has been given back to your pool. Please try again with a clearer image."}</div>
+        ${r.engine && r.engine.reason && unread ? `<br>${esc(String(r.engine.reason).replace(/\b(claude|anthropic)\b/gi, "our servers"))}` : ""}<br>${r.kind === "test" ? "Admin test: try again with another image as many times as you like." : r.kind === "demo" ? "This didn't use up your free demo. Please try again with a clearer photo or screenshot of your plan, with the room sizes written on it." : "The model has been given back to your pool. Please try again with a clearer image."}</div>
         ${r.kind === "demo" ? `<button class="btn" type="button" id="retryDemo">Try another image</button>` : `<button class="btn" type="button" id="retryPlan">Try another image</button>`}`;
       const rd = $("#retryDemo"); if (rd) rd.onclick = () => busy(rd, async () => { await S.store.retryDemo(S.user.uid); S.live = ""; S.jump = true; await load(); });
       const rp = $("#retryPlan"); if (rp) rp.onclick = () => { S.live = ""; S.jump = true; load(); };

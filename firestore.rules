@@ -181,7 +181,7 @@ service cloud.firestore {
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved']);
       allow create, delete: if isAdmin();
     }
-    match /costs/{rid} {                                  // Claude spend per request (admin only)
+    match /costs/{rid} {                                  // AI engine spend per request (admin only)
       allow read, write: if isAdmin();
     }
 

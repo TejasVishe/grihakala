@@ -15,7 +15,7 @@ Two accounts are needed, both free to start. You create them yourself.
 5. **Build › Firestore Database › Create database**: choose **Production mode** and location **asia-south1 (Mumbai)**.
 6. **Firestore › Rules**: delete everything, paste the whole of `firestore.rules` from this folder, and press **Publish**.
 7. **Project settings (gear) › Your apps › Web (</>)**: register an app called `griharambha-web`. You don't need Hosting.
-8. Copy the four values `apiKey`, `authDomain`, `projectId` and `appId`, and send them to Claude. Or paste them into `js/config.js` yourself.
+8. Copy the four values `apiKey`, `authDomain`, `projectId` and `appId`, and paste them into `js/config.js`.
    These values are public by design. Access is protected by the rules from step 6.
 
 The free Spark plan is enough to start: 50,000 reads and 20,000 writes a day, and 1 GB of storage.
@@ -32,7 +32,7 @@ Floor plans are compressed in the browser and saved in the database, so Firebase
      "Griharambha Yearly 3D Plan", **₹2,999**, every **12 months** (or 1 year).
    - For each plan, create a **Subscription Link** (or Subscription Button) and turn on the customer email field, so you
      can match payments to customers. Customers then approve a UPI AutoPay or card/bank e-mandate.
-5. Send Claude the two subscription links, or paste them into `payLinks` in `js/config.js`.
+5. Paste the two subscription links into `payLinks` in `js/config.js`.
 6. When a customer presses "Cancel auto-renewal", the Dashboard lists them. Cancel that subscription in Razorpay
    (Subscriptions › the customer › Cancel, "at the end of the current cycle"), then press **Done in Razorpay**.
    Every renewal Razorpay collects: press **+1 month** / **+1 year** for that customer, so their pool tops up.

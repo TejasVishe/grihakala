@@ -1,5 +1,5 @@
-import { createStore, cleanPhone } from "./store.js?v=202701020106";
-import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202701020106";
+import { createStore, cleanPhone } from "./store.js?v=202701020141";
+import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202701020141";
 
 const C = window.GR_CONFIG, root = document.getElementById("admin"), $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -21,7 +21,7 @@ function addForm() {
     <label>Purpose<select name="purpose">${opts(["Moving in", "Renovating", "Renting out", "Just exploring"], "Not asked")}</select></label>
     <label>Interior budget<select name="budget">${opts(["Under ₹3 lakh", "₹3–6 lakh", "₹6–10 lakh", "₹10–15 lakh", "₹15 lakh+", "Not decided"], "Not asked")}</select></label>
     <label>Full interior service?<select name="wantsStudio">${opts(["Yes, I'm interested", "Maybe later", "No, only the 3D plan"], "Not asked")}</select></label>
-    <label class="check full"><input type="checkbox" name="whatsapp" checked> They use WhatsApp on this number</label>
+    <label class="check full"><input type="checkbox" name="whatsapp" checked> <span>They use WhatsApp on this number</span></label>
     <label class="check full"><input type="checkbox" name="consent" required> <span>The customer agreed to our <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a> and asked us to create the account</span></label>
     <div class="full row"><button class="btn" type="submit">Create account</button><button class="btn ghost" type="button" id="addCancel">Cancel</button></div>
    </form></div>`;
@@ -136,8 +136,8 @@ function dashboard() {
   <h2 class="dh">3D plan work</h2><div class="tiles">
    ${tile("Waiting for the engine", n(S.waiting))}
    ${tile("Drafts to review", n(S.review), `${n(S.working)} in progress`)}
-   ${tile("Claude cost this month", inr(S.usdMonth), `$${S.usdMonth.toFixed(2)} · ${inr(S.usd)} in all`)}
-   ${tile("Average cost per plan", S.plansDone ? inr(S.usd / S.plansDone) : "–", "Claude cost ÷ plans delivered")}</div>
+   ${tile("Server cost this month", inr(S.usdMonth), `$${S.usdMonth.toFixed(2)} · ${inr(S.usd)} in all`)}
+   ${tile("Average cost per plan", S.plansDone ? inr(S.usd / S.plansDone) : "–", "Server cost ÷ plans delivered")}</div>
   <div class="dgrid">
    <section class="card"><h3>From sign-up to paid plan</h3>
     ${funnel.map(([l, v]) => `<div class="fun" title="${esc(l)}: ${n(v)} (${pct(v, S.signed)} of signed-in accounts)"><span>${esc(l)}</span><div class="fbar"><i style="width:${v / fmax * 100}%"></i></div><b>${n(v)}</b><small>${pct(v, S.signed)}</small></div>`).join("")}</section>
@@ -167,10 +167,10 @@ function leadsCsv() {
 // 3D engine status on a request (the engine runs on the studio laptop: griharambha-engine/worker.py)
 function engineCell(r) {
   const e = r.engine, cost = (D.costs || []).find(c => c.id === r.id);
-  const usd = cost && cost.usd ? ` · Claude cost $${Number(cost.usd).toFixed(2)} (≈₹${Math.round(cost.usd * (C.usdToInr || 86))})` : "";
+  const usd = cost && cost.usd ? ` · server cost $${Number(cost.usd).toFixed(2)} (≈₹${Math.round(cost.usd * (C.usdToInr || 86))})` : "";
   if (!e) return r.fileId && r.status === "new" ? `<div class="engine"><span class="badge new">Waiting for the engine</span> <span class="sub">The cloud engine starts within seconds.</span></div>` : "";
   const list = (t, a) => a && a.length ? `<p class="sub" style="margin:6px 0 2px"><b>${t}</b></p><ul class="sub" style="margin:0;padding-left:18px">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  if (e.state === "running") return `<div class="engine"><span class="badge new">⚙️ Engine: ${esc({ starting: "starting", reading: "Claude is reading the sketch", checking: "checking the plan", building: "building the 3D model" }[e.stage] || "working")}…</span></div>`;
+  if (e.state === "running") return `<div class="engine"><span class="badge new">⚙️ Engine: ${esc({ starting: "starting", reading: "our servers are reading the sketch", checking: "checking the plan", building: "building the 3D model" }[e.stage] || "working")}…</span></div>`;
   if (e.state === "waiting") return `<div class="engine"><span class="badge new">Waiting: ${esc(e.reason || "")}</span> <span class="sub">Press Run engine again to make it now.</span>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-retry="${esc(r.id)}" type="button">Run engine again</button></div></div>`;
   if (e.state === "draft") return `<div class="engine"><span class="badge ${r.status === "delivered" ? "done" : "new"}">${e.auto ? "AI draft shown to the customer" : r.status === "delivered" ? "3D plan delivered" : "Draft ready for your review"}</span>
@@ -289,7 +289,7 @@ function draw() {
     await store.refundModel(b.dataset.refund, b.dataset.uid); note = "Model returned to the customer's pool."; refresh();
   });
   root.querySelectorAll("[data-retry]").forEach(b => b.onclick = async () => {
-    if (!confirm("Send this request back to the engine? It will read the sketch again (another Claude charge).")) return;
+    if (!confirm("Send this request back to the engine? It will read the sketch again (another server charge).")) return;
     await store.retryEngine(b.dataset.retry); note = "Sent back to the engine."; refresh();
   });
   root.querySelectorAll("[data-file]").forEach(b => b.onclick = async () => {
