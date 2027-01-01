@@ -150,14 +150,26 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // A claim is saved under the Razorpay ID itself (pay_... or sub_...), so the same ID can never be claimed twice
+    // or by two accounts (a second write to an existing ID is an update, which only the admin may do).
+    // Each claim must stamp claims/{uid} in the same write, which allows one claim per account every 10 minutes.
     match /payments/{pid} {
       allow get: if ownOrMissing() || isAdmin();
       allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
       allow create: if verified() && request.resource.data.keys().hasOnly(['uid','email','plan','ref','status','created'])
                     && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email
-                    && request.resource.data.plan in ['monthly','yearly'] && str(request.resource.data.ref, 3, 80)
-                    && request.resource.data.status == 'new' && request.resource.data.created == request.time;
+                    && request.resource.data.plan in ['monthly','yearly']
+                    && request.resource.data.ref is string && request.resource.data.ref.matches('^(pay|sub)_[A-Za-z0-9]{6,40}$')
+                    && pid == request.resource.data.ref
+                    && request.resource.data.status == 'new' && request.resource.data.created == request.time
+                    && getAfter(path('claims', request.auth.uid)).data.at == request.time;
       allow update: if isAdmin();
+    }
+    match /claims/{uid} {
+      allow get: if isMe(uid) || isAdmin();
+      allow create, update: if isMe(uid) && verified() && request.resource.data.keys().hasOnly(['at'])
+                    && request.resource.data.at == request.time
+                    && (resource == null || request.time > resource.data.at + duration.value(10, 'm'));
     }
 
     // Floor-plan images (compressed in the browser, under 900 KB each).

@@ -1,5 +1,5 @@
-import { createStore, cleanPhone } from "./store.js?v=202701012330";
-import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202701012330";
+import { createStore, cleanPhone } from "./store.js?v=202701012337";
+import { renewal, poolStatus, keepUntil, dueGrants, autoRenewal } from "./pool.js?v=202701012337";
 
 const C = window.GR_CONFIG, root = document.getElementById("admin"), $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -204,7 +204,7 @@ function draw() {
     <td><select data-status="${esc(r.id)}" aria-label="Status">${["new", "working", "delivered"].map(s => `<option value="${s}" ${r.status === s ? "selected" : ""}>${{ new: "Received", working: "In progress", delivered: "Delivered" }[s]}</option>`).join("")}</select></td>
     <td><form class="deliver" data-id="${esc(r.id)}"><input name="link" type="url" placeholder="Link to the 3D model" value="${esc(r.link)}"><button class="btn small" type="submit" style="margin-top:6px">Save link</button></form></td></tr>`).join("")}</tbody></table></div>` : "<p>No requests yet.</p>";
 
-  if (tab === "payments") body = pays.length ? `<p class="sub">Check each payment ID in your Razorpay dashboard (Transactions › Payments) before activating.</p><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Plan</th><th>Payment ID</th><th></th></tr></thead><tbody>${pays.map(p => `
+  if (tab === "payments") body = pays.length ? `<p class="sub">Before activating, find the ID in your Razorpay dashboard (Subscriptions for <code>sub_</code>, Transactions › Payments for <code>pay_</code>). Activate only if it is paid, the amount is ₹399 or ₹2,999 for the plan shown, and the email matches the customer. Anything else is a false claim: leave it.</p><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Plan</th><th>Payment ID</th><th></th></tr></thead><tbody>${pays.map(p => `
     <tr><td>${who(p.uid)}</td><td>${p.plan === "yearly" ? "Yearly" : "Monthly"} · ₹${C.prices[p.plan].toLocaleString("en-IN")}<br><span class="sub">${fmt(p.created)}</span></td>
     <td><code>${esc(p.ref)}</code></td>
     <td>${p.status === "done" ? `<span class="badge done">Activated</span>` : `<button class="btn small" data-activate="${esc(p.uid)}" data-plan="${p.plan}" data-pay="${esc(p.id)}" type="button">Activate ${p.plan}</button>`}</td></tr>`).join("")}</tbody></table></div>` : "<p>No payments reported yet.</p>";

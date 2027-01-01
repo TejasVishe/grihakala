@@ -1,4 +1,4 @@
-import { capOf, topUp } from "./pool.js?v=202701012330";
+import { capOf, topUp } from "./pool.js?v=202701012337";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
@@ -112,7 +112,15 @@ async function firebaseStore(cfg) {
       return F.onSnapshot(d("requests", rid), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), e => { console.warn(e); cb(undefined); });
     },
     retryDemo: uid => F.deleteDoc(d("requests", "demo_" + uid)),   // only allowed after the engine gave the demo back
-    payment: (uid, email, plan, ref) => F.addDoc(F.collection(db, "payments"), { uid, email, plan, ref, status: "new", created: now() }),
+    // The claim is saved under the Razorpay ID itself, so one ID can be claimed only once (firestore.rules),
+    // and claims/{uid} limits each account to one claim every 10 minutes.
+    payment: async (uid, email, plan, ref) => {
+      const b = F.writeBatch(db);
+      b.set(d("payments", ref), { uid, email, plan, ref, status: "new", created: now() });
+      b.set(d("claims", uid), { at: now() });
+      try { await b.commit(); }
+      catch (e) { if (e && e.code === "permission-denied") { const x = new Error("claim refused"); x.code = "claim-refused"; throw x; } throw e; }
+    },
 
     /* admin */
     async adminLoad() {
@@ -296,7 +304,8 @@ function previewStore(cfg) {
       tick(); const t = setInterval(tick, 400); return () => clearInterval(t);
     },
     async retryDemo(uid) { const db = load(), r = db.requests["demo_" + uid]; if (!r || r.status !== "returned") fail("permission-denied"); delete db.requests["demo_" + uid]; save(db); },
-    async payment(uid, email, plan, ref) { const db = load(); db.payments[id()] = { uid, email, plan, ref, status: "new", created: Date.now() }; save(db); },
+    async payment(uid, email, plan, ref) { const db = load(); if (db.payments[ref]) { const x = new Error("claim refused"); x.code = "claim-refused"; throw x; }
+      db.payments[ref] = { uid, email, plan, ref, status: "new", created: Date.now() }; save(db); },
 
     async adminLoad() {
       const u = verifiedUser(); if (!cfg.adminEmails.includes(u.email)) fail("permission-denied");

@@ -1,0 +1,9 @@
+# Never commit secrets. The Firebase admin key lives outside this folder (griharambha-keys).
+.env
+.env.*
+*.pem
+*.key
+*serviceAccount*.json
+*service-account*.json
+*credentials*.json
+*secret*

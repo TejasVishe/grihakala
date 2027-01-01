@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701012330";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701012330";
-import { uploadField, wireUpload } from "./upload.js?v=202701012330";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701012337";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701012337";
+import { uploadField, wireUpload } from "./upload.js?v=202701012337";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -214,11 +214,12 @@ function payBox(plan) {
     <p style="margin:14px 0 6px"><b>Subscribe with a debit or credit card</b></p>${autoNote}
     <ol><li>Press <b>Subscribe</b> below, pick the <b>${label}</b> plan (${price}) and use your registered email <b>${esc(S.user.email)}</b>. Your bank asks for an OTP once to approve the monthly or yearly charge.</li>${idSteps}</ol>
     <form class="rzp-sub" aria-label="Subscribe with Razorpay"></form>
+    <p class="sub" style="font-size:13px;margin:10px 0 0"><b>Stay safe:</b> pay only with this Subscribe button on griharambha.com. We never send payment links or QR codes on WhatsApp, and we never ask for your OTP, UPI PIN, card number or password. <a href="readme.html">Rule 42</a></p>
     ${link ? `<details style="margin-top:16px"><summary>No card? Pay once by UPI instead</summary>${typedNote}<ol>${typedStep}</ol>
     <div class="row"><a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price} once on Razorpay</a></div></details>` : ""}
     ${paidForm}</div>`;
   if (!link) return `${head}${autoNote}
-    <p>Online payment opens very soon. To subscribe today, message us on WhatsApp and we'll send a secure payment link.</p>
+    <p>Online payment opens very soon. To subscribe, message us on WhatsApp and we'll tell you when the Subscribe button is ready.</p>
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Hello Griharambha, I'd like the ${label} 3D plan subscription (${price}). My registered email: ${S.user.email}`)}">Subscribe on WhatsApp</a></div>`;
   const typed = !!C.payAmountTyped;
   return `${head}${typed ? typedNote : autoNote}
@@ -424,8 +425,11 @@ function dashView() {
   if (pf) pf.onsubmit = e => {
     e.preventDefault(); const ref = String(new FormData(pf).get("ref")).trim();
     if (!/^(pay|sub)_[A-Za-z0-9]{6,40}$/.test(ref)) { say("err", "Please paste the payment or subscription ID from your Razorpay receipt. It starts with pay_ or sub_."); dashView(); return; }
-    busy(e.submitter, async () => { await S.store.payment(S.user.uid, S.user.email, pf.dataset.plan, ref);
-      say("ok", "Thank you! We'll check the payment and activate your plan within a few working hours."); dashView(); });
+    busy(e.submitter, async () => {
+      try { await S.store.payment(S.user.uid, S.user.email, pf.dataset.plan, ref); }
+      catch (err) { if (err.code !== "claim-refused") throw err;
+        say("err", "We couldn't save this ID. Each Razorpay ID can be sent only once, and one claim every 10 minutes per account. If you typed it wrong, wait 10 minutes and try again, or WhatsApp us."); dashView(); return; }
+      say("ok", "Thank you! We'll check the payment in Razorpay and activate your plan within a few working hours."); dashView(); });
   };
   const lv = $("#live");
   if (lv) { startLive(lv); requestAnimationFrame(() => lv.scrollIntoView({ block: "center", behavior: "smooth" })); }
