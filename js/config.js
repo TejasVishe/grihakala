@@ -19,17 +19,17 @@ window.GR_CONFIG = {
   adminEmails: ["griharambha@gmail.com"],
   // Razorpay > Payment Pages (or Payment Links): paste the two page URLs
   // Only the two subscriptions are accepted (Read me rule 40). Keep these empty: an open-amount link
-  // such as razorpay.me lets people pay any amount and create false entries.
+  // lets people pay any amount and create false entries.
   payLinks: {
     monthly: "",
     yearly: ""
   },
-  // true while payLinks is razorpay.me: the customer types the amount, and renewals are paid by hand
+  // true while payLinks is an open-amount page: the customer types the amount, and renewals are paid by hand
   // (Read me rule 40). Set false once fixed-amount Payment Pages / Subscriptions replace it.
   payAmountTyped: false,
   // Razorpay Subscription Button (Payment Button > Subscription Buttons). Holds both plans:
   // Monthly plan_UJ8RlObBNfPaYZ (Rs 399) and Yearly plan_UJ8T2sjZ8m7Kyv (Rs 2,999). Cards only; renews automatically.
-  // Empty = no subscribe button (razorpay.me only).
+  // Empty = no subscribe button.
   subscribeButtonId: "pl_UJ8hcICfwi5zMz",
   // What customers pay now (must match the Razorpay pages above)
   prices: { monthly: 399, yearly: 2999 },
