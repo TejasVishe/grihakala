@@ -1,4 +1,4 @@
-import { capOf, topUp } from "./pool.js?v=202701021156";
+import { capOf, topUp } from "./pool.js?v=202701021235";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
@@ -21,7 +21,7 @@ async function makeStore(cfg) {
 }
 
 function mapUser(u) {
-  return u && { uid: u.uid, email: u.email || "", name: u.displayName || "", verified: !!u.emailVerified, provider: providerOf(u) };
+  return u && { uid: u.uid, email: u.email || "", name: u.displayName || "", verified: !!u.emailVerified, provider: providerOf(u), phone: u.phoneNumber || "" };
 }
 const providerOf = u => { const p = ((u.providerData || [])[0] || {}).providerId || ""; return p === "google.com" ? "google" : p === "password" ? "password" : "other"; };
 
@@ -37,6 +37,7 @@ async function firebaseStore(cfg) {
   const costsFix = cs => cs.map(c => ({ ...c, at: toDate(c.at) }));
   const fixSub = s => { if (s) { s.until = toDate(s.until); s.schedule = (s.schedule || []).map(g => ({ at: toDate(g.at), n: g.n })); } return s; };
 
+  const otp = { verifier: null, id: "", phone: "" };
   // Read me rule 38: every account is saved the moment it signs in (Google or email), before KYC.
   // Once per browser session; the studio engine also copies all sign-ins from Firebase, in case this fails.
   async function seen(u) {
@@ -86,6 +87,21 @@ async function firebaseStore(cfg) {
       if (!steps.length) return;
       if (!(await get(d("pools", uid)))) await F.setDoc(d("pools", uid), { uid, credits: 0, grants: 0, used: 0 });
       for (const st of steps) await F.updateDoc(d("pools", uid), { credits: st.credits, grants: st.grants });
+    },
+    // Read me rule 45: the mobile number is verified by an SMS code (Firebase phone sign-in) and linked to this account.
+    // Firebase lets a number belong to one account only; the database rules accept only the verified number.
+    async sendOtp(phone) {
+      if (otp.verifier) { try { otp.verifier.clear(); } catch {} }
+      document.getElementById("grRecaptcha")?.remove();
+      const el = document.createElement("div"); el.id = "grRecaptcha"; document.body.appendChild(el);
+      otp.verifier = new A.RecaptchaVerifier(auth, el, { size: "invisible" });
+      otp.phone = phone; otp.id = await new A.PhoneAuthProvider(auth).verifyPhoneNumber("+91" + phone, otp.verifier);
+    },
+    async confirmOtp(code) {
+      const u = auth.currentUser; if (!otp.id || !u) { const e = new Error("no code sent"); e.code = "auth/missing-verification-id"; throw e; }
+      const cred = A.PhoneAuthProvider.credential(otp.id, code);
+      if (u.phoneNumber) await A.updatePhoneNumber(u, cred); else await A.linkWithCredential(u, cred);
+      await u.getIdToken(true); const num = "+91" + otp.phone; otp.id = ""; return num;
     },
     async saveKyc(uid, data, isNew) {
       const b = F.writeBatch(db);
@@ -233,8 +249,16 @@ function previewStore(cfg) {
   };
   const revive = o => o && JSON.parse(JSON.stringify(o), (k, v) => (k === "until" || k === "created" || k === "at") && v ? new Date(v) : v);
 
+  let otpFor = "";                                       // preview: the number a test code was "sent" to (the code is always 123456)
   return {
     mode: "preview",
+    async sendOtp(phone) { verifiedUser(); if (!/^[6-9]\d{9}$/.test(phone)) fail("auth/invalid-phone-number"); otpFor = phone; console.info("preview: OTP for +91" + phone + " is 123456"); },
+    async confirmOtp(code) {
+      const u = verifiedUser(); if (!otpFor) fail("auth/missing-verification-id"); if (code !== "123456") fail("auth/invalid-verification-code");
+      const db = load(), num = "+91" + otpFor;
+      if (Object.values(db.accounts).some(a => a.user.uid !== u.uid && a.user.phone === num)) fail("auth/credential-already-in-use");
+      db.accounts[u.uid].user.phone = num; otpFor = ""; save(db); emit(); return num;
+    },
     onUser(cb) { listeners.add(cb); setTimeout(() => cb(cur())); return () => listeners.delete(cb); },
     async google() { login(load(), "preview.user@griharambha.test", "Preview User", true); },
     async signUp(name, email, pw) {
@@ -277,8 +301,8 @@ function previewStore(cfg) {
       save(db);
     },
     async saveKyc(uid, data, isNew) {
-      verifiedUser(); const db = load();
-      if (db.phones[data.phone] && db.phones[data.phone] !== uid) fail("permission-denied");
+      const u = verifiedUser(), db = load();
+      if (u.phone !== "+91" + data.phone) fail("permission-denied");          // the number must be verified by OTP first (Read me rule 45)
       db.phones[data.phone] = uid;
       db.users[uid] = { ...(db.users[uid] || {}), ...data, kycDone: true, updated: Date.now(), ...(isNew ? { created: Date.now() } : {}) };
       save(db);
@@ -286,7 +310,7 @@ function previewStore(cfg) {
     async request(uid, kind, data, img) {
       verifiedUser(); const db = load(), m = monthKey();
       const admin = cfg.adminEmails.includes(verifiedUser().email);
-      if (kind === "test" ? !admin : (!db.users[uid] || !db.users[uid].kycDone)) fail("permission-denied");
+      if (kind === "test" ? !admin : (!db.users[uid] || !db.users[uid].kycDone || verifiedUser().phone !== "+91" + db.users[uid].phone)) fail("permission-denied");
       let fileId = ""; if (img) { fileId = id(); db.files[fileId] = { uid, img }; }
       const body = { uid, kind, m, title: data.title, notes: data.notes || "", home: data.home || "", fileId, status: "new", link: "", created: Date.now() };
       let rid;

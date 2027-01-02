@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021156";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021156";
-import { uploadField, wireUpload } from "./upload.js?v=202701021156";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021235";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021235";
+import { uploadField, wireUpload } from "./upload.js?v=202701021235";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -40,7 +40,22 @@ const ERR = {
   "auth/user-not-found": "Email or password is not correct.", "auth/weak-password": "Please use a password of at least 6 characters.",
   "auth/invalid-email": "Please enter a valid email address.", "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
   "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
-  "auth/network-request-failed": "No internet connection. Please check and try again."
+  "auth/network-request-failed": "No internet connection. Please check and try again.",
+  // mobile number OTP (Read me rule 45)
+  "auth/credential-already-in-use": "This mobile number is already verified on another account. Please sign in with that account, or WhatsApp us on 9167236874 for help.",
+  "auth/account-exists-with-different-credential": "This mobile number is already verified on another account. Please sign in with that account, or WhatsApp us on 9167236874 for help.",
+  "auth/provider-already-linked": "This account already has a verified mobile number. WhatsApp us on 9167236874 if you need to change it.",
+  "auth/invalid-verification-code": "That code is not right. Please check the SMS and try again.",
+  "auth/missing-verification-code": "Please enter the 6-digit code from the SMS.",
+  "auth/code-expired": "That code has expired. Press Resend code to get a new one.",
+  "auth/session-expired": "That code has expired. Press Resend code to get a new one.",
+  "auth/missing-verification-id": "Please press Get OTP first.",
+  "auth/invalid-phone-number": "Please enter a valid 10-digit Indian mobile number.",
+  "auth/captcha-check-failed": "The security check didn't finish. Please refresh the page and try again.",
+  "auth/quota-exceeded": "We can't send SMS codes right now. Please try again later, or WhatsApp us on 9167236874.",
+  "auth/billing-not-enabled": "We can't send SMS codes right now. Please try again later, or WhatsApp us on 9167236874.",
+  "auth/operation-not-allowed": "We can't send SMS codes right now. Please try again later, or WhatsApp us on 9167236874.",
+  "auth/requires-recent-login": "For your safety, please sign out, sign in again and then verify your number."
 };
 const errText = e => ERR[e && e.code] || (e && e.code === "permission-denied" ? null : "Something went wrong. Please try again.");
 const say = (type, text) => { S.msg = { type, text }; };
@@ -124,7 +139,9 @@ const STEPS = [
   { title: "4 quick questions", html: () => `
     <label class="full">1. Your full name<input name="name" autocomplete="name" maxlength="80" required></label>
     <label class="full">2. WhatsApp mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile" required>
-     <span class="hint">We send your 3D plan here. One free demo per mobile number.</span></label>
+     <span class="hint">${S.user && S.kyc.phone && S.user.phone === "+91" + S.kyc.phone ? `<b class="okTag">✓ Verified</b> ` : ""}We send your 3D plan here. We check it with a one-time SMS code: one account and one free demo per mobile number.</span></label>
+    ${S.otp ? `<div class="full otpBox"><label>Enter the 6-digit code we sent by SMS to +91 ${esc(S.otp.phone)}<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-describedby="otpHint"></label>
+     <span class="hint" id="otpHint">The code takes up to a minute to arrive. <button class="linkbtn" type="button" id="resendOtp">Resend code</button> · <button class="linkbtn" type="button" id="changeNum">Change number</button></span></div>` : ""}
     <label class="full">3. City<select name="city" required><option value="">Choose your city</option>${CITIES.map(c => `<option>${c}</option>`).join("")}</select></label>
     <fieldset class="full"><legend>4. Home type</legend>${chips("bhk", ["1 BHK", "2 BHK", "3 BHK", "4+ BHK / Duplex", "Villa / Bungalow", "Office / Shop"])}</fieldset>
     <label class="check full"><input type="checkbox" name="consent" required> <span>I agree to the <a href="terms.html" target="_blank">terms</a> and <a href="privacy.html" target="_blank">privacy policy</a>. Griharambha may use these details to prepare my 3D plan and contact me about it.</span></label>`,
@@ -144,6 +161,7 @@ function readStep(form) {
     else d[el.name] = String(f.get(el.name) || "").trim();
   }
   if ("phone" in d) d.phone = cleanPhone(d.phone);
+  if ("otp" in d) d.otp = String(d.otp).replace(/\D/g, "");
   if ("area" in d) d.area = Number(d.area) || 0;
   return d;
 }
@@ -159,12 +177,17 @@ function fillStep(form) {
 function kycView() {
   const i = S.kycStep, st = STEPS[i];
   S.kyc.email = S.user.email; if (!S.kyc.name) S.kyc.name = S.user.name;
-  app.innerHTML = `${previewNote()}${S.editKyc ? "" : journey(0)}${STEPS.length > 1 ? `<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div><p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p>` : `<p class="sub" style="margin:0">${S.editKyc ? "Your details" : "Takes about 30 seconds · then upload your plan"}</p>`}<h2>${S.editKyc ? "Edit your details" : st.title}</h2>${msgHtml()}
+  app.innerHTML = `${previewNote()}${S.verifyPhone ? `<div class="msg warn"><b>Please verify your mobile number once.</b> Every account now needs a mobile number checked with a one-time SMS code, so each number has one account only (<a href="readme.html">Read me rule 45</a>).</div>` : ""}${S.editKyc || S.verifyPhone ? "" : journey(0)}${STEPS.length > 1 ? `<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div><p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p>` : `<p class="sub" style="margin:0">${S.editKyc ? "Your details" : "Takes about 30 seconds · then upload your plan"}</p>`}<h2>${S.editKyc ? "Edit your details" : st.title}</h2>${msgHtml()}
    <form id="kyc" class="fgrid" novalidate>${st.html()}
     <div class="full row">${i ? `<button class="btn ghost" type="button" id="back">Back</button>` : ""}
-     <button class="btn" type="submit">${i === STEPS.length - 1 ? (S.editKyc ? "Save changes" : "Continue to upload →") : "Continue"}</button>
+     <button class="btn" type="submit">${i < STEPS.length - 1 ? "Continue" : S.otp ? "Verify code & continue →" : S.kyc.phone && S.user.phone === "+91" + S.kyc.phone ? (S.editKyc || S.verifyPhone ? "Save changes" : "Continue to upload →") : "Get OTP on SMS →"}</button>
      ${S.editKyc ? `<button class="btn ghost small" type="button" id="cancelKyc">Cancel</button>` : ""}</div></form>`;
   const form = $("#kyc"); fillStep(form);
+  if (S.otp) { const o = form.elements.otp; o.value = ""; o.focus();
+    $("#changeNum").onclick = () => { S.otp = null; S.msg = null; kycView(); form.isConnected || $("#kyc").elements.phone.focus(); };
+    $("#resendOtp").onclick = e => busy(e.currentTarget, async () => {
+      if (Date.now() - S.otp.at < 30000) { say("err", "Please wait 30 seconds before asking for a new code."); kycView(); return; }
+      await S.store.sendOtp(S.otp.phone); S.otp.at = Date.now(); say("ok", `We've sent a new code to +91 ${S.otp.phone}.`); kycView(); }); }
   const back = $("#back"); if (back) back.onclick = () => { S.kyc = readStep(form); S.kycStep--; S.msg = null; kycView(); };
   const cancel = $("#cancelKyc"); if (cancel) cancel.onclick = () => { S.editKyc = false; S.msg = null; render(); };
   form.onsubmit = e => {
@@ -173,13 +196,24 @@ function kycView() {
     S.msg = null;
     if (i < STEPS.length - 1) { S.kycStep++; kycView(); app.scrollIntoView({ block: "start" }); return; }
     busy(e.submitter, async () => {
+      // Read me rule 45: the mobile number is verified with a one-time SMS code before the details are saved
+      if (S.user.phone !== "+91" + d.phone) {
+        if (!S.otp || S.otp.phone !== d.phone) {
+          await S.store.sendOtp(d.phone); S.otp = { phone: d.phone, at: Date.now() };
+          say("ok", `We've sent a 6-digit code by SMS to +91 ${d.phone}. Enter it below.`); kycView(); return;
+        }
+        if (!/^\d{6}$/.test(d.otp || "")) { say("err", "Please enter the 6-digit code from the SMS."); kycView(); return; }
+        try { S.user.phone = await S.store.confirmOtp(d.otp); }
+        catch (err) { if (/already-in-use|exists-with|already-linked/.test(err.code || "")) S.otp = null; throw err; }
+        S.otp = null; delete S.kyc.otp;
+      }
       const keep = ["name", "phone", "email", "city", "bhk"];
       const data = Object.fromEntries(keep.map(k => [k, d[k] ?? ""]));
       data.whatsapp = true; data.consent = !!d.consent;
       try { await S.store.saveKyc(S.user.uid, data, !S.data.profile); }
       catch (err) { if (err.code === "permission-denied") { say("err", "This mobile number is already registered with another account. Please sign in with that account, or WhatsApp us for help."); S.kycStep = 0; kycView(); return; } throw err; }
-      const wasEdit = S.editKyc; S.editKyc = false; S.jump = !wasEdit;
-      say("ok", wasEdit ? "Your details are saved." : "KYC complete. Now upload your sketch or 2D plan."); await load();
+      const wasEdit = S.editKyc || S.verifyPhone; S.editKyc = false; S.verifyPhone = false; S.jump = !wasEdit;
+      say("ok", wasEdit ? "Your mobile number is verified and your details are saved." : "KYC complete. Now upload your sketch or 2D plan."); await load();
     });
   };
 }
@@ -517,6 +551,8 @@ function render() {
   if (S.data.failed) { app.innerHTML = `<div class="msg err">We couldn't load your account. Please check your internet connection and try again.</div><div class="row"><button class="btn" type="button" id="reload">Try again</button></div>`;
     $("#reload").onclick = () => { S.data = null; render(); load(); }; return; }
   if ((!S.data.profile && !isAdmin()) || S.editKyc) return kycView();
+  // Read me rule 45: accounts made before OTP checks (or added by the studio) verify their number once
+  if (S.data.profile && !isAdmin() && S.user.phone !== "+91" + S.data.profile.phone) { S.verifyPhone = true; return kycView(); }
   dashView();
 }
 
@@ -525,7 +561,7 @@ function render() {
   if (!S.store) return notReady();
   S.store.onUser(async u => {
     const was = S.user && S.user.uid; S.user = u;
-    if (!u) { S.data = null; S.kyc = {}; S.kycStep = 0; S.editKyc = false; return render(); }
+    if (!u) { S.data = null; S.kyc = {}; S.kycStep = 0; S.editKyc = false; S.verifyPhone = false; S.otp = null; return render(); }
     if (was !== u.uid) { S.data = null; S.kycStep = 0; render(); }
     if (was !== u.uid) S.jump = true;
     if (u.verified) await load(); else render();

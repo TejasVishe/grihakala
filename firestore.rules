@@ -13,6 +13,8 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // Read me rule 45: the account's mobile number, verified by SMS code (Firebase phone sign-in puts it in the sign-in token)
+    function phoneOk(p) { return p is string && request.auth.token.get('phone_number', '') == '+91' + p; }
     function isAdmin() { return verified() && request.auth.token.email in ['griharambha@gmail.com']; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     function nowMonth() { return request.time.year() * 100 + request.time.month(); }
@@ -36,10 +38,10 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isMe(uid) || isAdmin();
-      allow create: if isMe(uid) && verified() && validKyc(request.resource.data, uid)
+      allow create: if isMe(uid) && verified() && validKyc(request.resource.data, uid) && phoneOk(request.resource.data.phone)
                     && request.resource.data.created == request.time
                     && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
-      allow update: if isMe(uid) && verified() && validKyc(request.resource.data, uid)
+      allow update: if isMe(uid) && verified() && validKyc(request.resource.data, uid) && phoneOk(request.resource.data.phone)
                     && request.resource.data.created == resource.data.created
                     && getAfter(path('phones', request.resource.data.phone)).data.uid == uid;
       // the studio admin can add a customer (Add customer on the admin page) and correct their details
@@ -62,11 +64,10 @@ service cloud.firestore {
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'email', 'name', 'provider', 'verified', 'lastSeen']);
     }
 
-    // One account per mobile number: first account to claim a number keeps it.
+    // One account per mobile number (Read me rule 45): only the account that verified the number by SMS code can claim it.
+    // Firebase links a number to one account only, so a verified owner may also take a number back from an old unverified claim.
     match /phones/{phone} {
-      allow create: if verified() && phone.matches('^[6-9][0-9]{9}$')
-                    && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
-      allow update: if verified() && resource.data.uid == request.auth.uid
+      allow create, update: if verified() && phone.matches('^[6-9][0-9]{9}$') && phoneOk(phone)
                     && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
       allow read: if isAdmin();
       allow create, update: if isAdmin() && phone.matches('^[6-9][0-9]{9}$') && request.resource.data.keys().hasOnly(['uid']);
@@ -79,7 +80,8 @@ service cloud.firestore {
         && d.fileId is string;
     }
     function validReq(d) {
-      return reqShape(d) && exists(path('users', request.auth.uid)) && get(path('users', request.auth.uid)).data.kycDone == true;
+      return reqShape(d) && exists(path('users', request.auth.uid)) && get(path('users', request.auth.uid)).data.kycDone == true
+        && phoneOk(get(path('users', request.auth.uid)).data.phone);
     }
     function sub(uid) { return get(path('subscriptions', uid)).data; }
     function subActive(uid) { return exists(path('subscriptions', uid)) && sub(uid).until > request.time; }
