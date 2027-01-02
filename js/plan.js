@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021052";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021052";
-import { uploadField, wireUpload } from "./upload.js?v=202701021052";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021108";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021108";
+import { uploadField, wireUpload } from "./upload.js?v=202701021108";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -301,7 +301,7 @@ const STAGE = {   // [from %, to %, typical seconds, words]
   reading: [10, 55, 55, "Our servers are reading your sketch: rooms, sizes, doors and windows…"],
   checking: [55, 88, 45, "Checking every room against your sketch…"], building: [88, 97, 6, "Building your 3D home…"]
 };
-if (STUDIO) { STAGE.reading[2] = 300; STAGE.checking[2] = 240; STAGE.building[2] = 20; }   // the studio engine is slower
+if (STUDIO) { STAGE.reading[2] = 55; STAGE.checking[2] = 8; STAGE.building[2] = 8; }   // the fast studio engine: about 1 to 2 minutes in all (Read me rule 26)
 function readyHtml(r, head) {
   const mid = r.engine && r.engine.modelId, src = r.link || (mid ? "view.html?m=" + mid : "");
   if (!src) return `<div class="msg ok">${esc(head)}</div>`;
@@ -327,12 +327,12 @@ function startLive(el) {
       const late = (performance.now() - since) / 1000 > 180;
       paint("Your sketch is in our studio queue", shown, `<p class="sub lv-note">${late
         ? `Our 3D engine is busy or offline right now (for example at night). It will start on your sketch as soon as it's free, at the latest within ${C.engine.every} minutes between ${esc(C.engine.hours)}. Your 3D plan will be saved in your account, so you can close this page and come back later.`
-        : "Our 3D engine usually starts on your sketch within a minute, then builds your plan in 3 to 10 minutes. Keep this page open to watch it being built, or come back later: your 3D plan will be saved in your account."}</p>`);
+        : "Our 3D engine usually starts on your sketch within seconds, then builds your plan in about 1 to 2 minutes. Keep this page open to watch it being built, or come back later: your 3D plan will be saved in your account."}</p>`);
       raf = requestAnimationFrame(frame); return;
     }
     const slow = !STUDIO && !waitNote && stage === "starting" && t > 90;
     if (slow) waitNote = true;
-    paint(words, shown, `<p class="sub lv-note">${waitNote ? "Our 3D engine is busy right now. Keep this page open, or come back later: your plan will be saved in your account and we'll message you on WhatsApp." : STUDIO ? "Usually about 10 minutes from here. You can keep this page open." : "Usually 1 to 3 minutes. You can keep this page open."}</p>`);
+    paint(words, shown, `<p class="sub lv-note">${waitNote ? "Our 3D engine is busy right now. Keep this page open, or come back later: your plan will be saved in your account and we'll message you on WhatsApp." : STUDIO ? "Usually about 1 minute from here, always under 2 minutes when our engine is free. You can keep this page open." : "Usually 1 to 3 minutes. You can keep this page open."}</p>`);
     raf = requestAnimationFrame(frame);
   };
   const finish = r => {
