@@ -113,6 +113,8 @@
   #catalog .wi { fill: none; stroke: #1d140a; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; overflow: visible; }
   #catalog .wi .f { fill: #1d140a; stroke: none; } #catalog .wi .h { fill: #1d140a; fill-opacity: .22; stroke: none; }
   #catalog .wedge .wi { filter: drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
+  #catalog .gi { pointer-events: none; overflow: visible; filter: drop-shadow(0 1.6px 1.2px rgba(0,0,0,.34)); transition: transform .2s; }
+  #catalog .wedge.on .gi { transform: scale(1.08); transform-origin: center; transform-box: fill-box; }
   #wTip { position: absolute; left: 0; top: 0; z-index: 12; pointer-events: none; transform: translate(-50%, -100%); white-space: nowrap; padding: 6px 11px; border-radius: 9px;
     background: #101114; color: #fff; border: 1px solid var(--acc); font-size: 13px; font-weight: 600; letter-spacing: .2px; box-shadow: 0 6px 16px rgba(0,0,0,.45); opacity: 0; transition: opacity .1s; }
   #wTip.on { opacity: 1; } #wTip .n { display: inline; font-size: 12px; color: var(--acc); font-weight: 500; margin: 0 0 0 7px; }
@@ -122,8 +124,8 @@
   #catalog .wedge.on .w { transform: translate(var(--dx), var(--dy)); }
   #catalog .wedge.on .sec { stroke: #ffc94d; stroke-width: 5.5; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 9px rgba(255,201,77,.75)); }
   #catalog .wedge.on .wi { stroke-width: 2.3; }
-  #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .sec { filter: saturate(.72) brightness(.86); }
-  #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .wi { opacity: .8; }
+  #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .sec { filter: saturate(.85) brightness(.92); }
+  #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .wi, #catalog .wl > svg:has(.wedge.on) .wedge:not(.on):not(:hover):not(:focus-visible) .gi { opacity: .82; }
   #catalog.dim .rooms, #catalog.dim .subs { opacity: .3; }
   #catalog .hubbg { fill: rgba(255,255,255,.06); } #catalog .track { fill: rgba(255,255,255,.035); }
   #catalog .lab { fill: var(--fg); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; dominant-baseline: middle; } #catalog .lab .m { fill: var(--mut); font-weight: 400; }
@@ -8289,6 +8291,96 @@ const WICONS = {
   next: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M18.5 2.8v4.4h-4.4"/>',
 };
 const wIcon = (key, size, cls = '') => `<svg class="wi${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${WICONS[key] || '<circle cx="12" cy="12" r="5"/>'}</svg>`;
+/* wheel icons, style 2 "glossy colour objects" (chosen 2027-01-02): shaded full-colour objects on a pale tint of the tile colour, 48-unit grid.
+   each part is [shape, attrs, tone, transform?]; tones: base / top (lighter) / side (darker) / light / dark / acc / acc2 / glow (soft) / veil (see-through), or a plain #hex */
+const GR = (x, y, w, h, r, t) => ['rect', { x, y, width: w, height: h, rx: r }, t], GP = (d, t, tr) => ['path', { d }, t, tr], GC = (cx, cy, r, t) => ['circle', { cx, cy, r }, t],
+  GE = (cx, cy, rx, ry, t) => ['ellipse', { cx, cy, rx, ry }, t], GS = (d, t, w = 2) => ['stroke', { d, w }, t];
+const G_BRICKS = []; [[10, [5, 18, 31], [12, 12, 12]], [20, [5, 11, 24, 37], [5, 12, 12, 6]], [30, [5, 18, 31], [12, 12, 12]]].forEach(([y, xs, ws]) => xs.forEach((x, i) => G_BRICKS.push(GR(x, y, ws[i], 9, 1.5, 'base'), GR(x, y, ws[i], 2.6, 1.2, 'top'))));
+const G_SOFA = { hue: '#e07a45', acc: '#f4c95d', p: [GR(10, 11, 28, 15, 4, 'base'), GR(10, 11, 28, 4, 2, 'top'), GR(13, 15, 9, 7, 2.5, 'acc'), GR(26, 15, 9, 7, 2.5, 'acc'), GR(9, 24, 30, 11, 3, 'base'), GR(9, 24, 30, 4, 2, 'top'), GR(5, 19, 8, 17, 3, 'side'), GR(35, 19, 8, 17, 3, 'side'), GR(5, 19, 8, 3, 1.5, 'top'), GR(35, 19, 8, 3, 1.5, 'top'), GR(8, 36, 3, 4, 1, 'dark'), GR(37, 36, 3, 4, 1, 'dark')] };
+const G_BED = { hue: '#7b6bb5', acc: '#f2a7b8', p: [GR(9, 7, 30, 18, 4, 'side'), GR(9, 7, 30, 4, 2, 'top'), GR(12, 16, 10, 6, 3, 'light'), GR(26, 16, 10, 6, 3, 'light'), GP('M7 24 L41 24 L44 31 L4 31 Z', 'top'), GP('M6 27 L42 27 L44 31 L4 31 Z', 'acc'), GR(4, 31, 40, 6, 2, 'base'), GR(6, 37, 3, 4, 1, 'dark'), GR(39, 37, 3, 4, 1, 'dark')] };
+const G_BLADE = 'M24 24 Q19 12 23 4 Q30 5 28 14 Q27 20 24 24 Z', G_FAN3 = 'M19 24 Q14.5 19 17 15.5 Q21 15 21 19.5 Q20.5 22 19 24 Z';
+const GICONS = {
+  // rooms
+  living: G_SOFA,
+  bedroom: G_BED,
+  kitchen: { hue: '#d2553b', acc: '#ffffff', p: [GS('M18 4 q-3 3 0 6 t0 5', '#a7a29b', 1.8), GS('M24 3 q-3 3 0 6 t0 5', '#a7a29b', 1.8), GS('M30 4 q-3 3 0 6 t0 5', '#a7a29b', 1.8), GR(3, 23, 7, 4, 2, 'dark'), GR(38, 23, 7, 4, 2, 'dark'), GR(8, 20, 32, 19, 6, 'base'), GR(12, 24, 3, 11, 1.5, 'light'), GE(24, 20, 17, 4.5, 'top'), GR(21, 14, 6, 5, 2, 'side')] },
+  bath: { hue: '#4aa3c4', acc: '#ffffff', p: [GS('M37 22 V10 h-8 v4', 'side', 3), GC(20, 19, 3, 'light'), GC(26, 16.5, 2.5, 'light'), GC(31, 19.5, 2, 'light'), GR(4, 21, 40, 5, 2.5, 'top'), GP('M6 25 H42 V30 Q42 38 33 38 H15 Q6 38 6 30 Z', 'base'), GR(11, 37, 4, 5, 1, 'dark'), GR(33, 37, 4, 5, 1, 'dark')] },
+  study: { hue: '#5a6b8c', acc: '#7fd3a0', p: [GR(11, 8, 26, 20, 2.5, 'side'), GR(13.5, 10.5, 21, 15, 1, 'light'), GR(16, 19, 3, 4, .5, 'acc'), GR(21, 16, 3, 7, .5, 'acc'), GR(26, 13, 3, 10, .5, 'acc'), GP('M7 29 H41 L45 37 Q45 39 43 39 H5 Q3 39 3 37 Z', 'base'), GP('M9 29 H39 L41 33 H7 Z', 'top'), GR(20, 34.5, 8, 2, 1, 'side')] },
+  entry: { hue: '#9a6a42', acc: '#f2c14e', p: [GR(11, 5, 26, 38, 2, 'side'), GR(14, 8, 20, 35, 1.5, 'base'), GR(17, 11, 14, 12, 1, 'top'), GR(17, 26, 14, 13, 1, 'top'), GC(30.5, 25, 1.9, 'acc'), GR(8, 42, 32, 3, 1.5, 'dark')] },
+  walls: { hue: '#c0563f', p: G_BRICKS },
+  climate: { hue: '#f0b429', acc: '#ffe27a', p: [GS('M24 3 V13', 'dark', 1.6), GR(21, 12, 6, 5, 1.2, 'side'), GP('M10 31 Q12 17 24 15 Q36 17 38 31 Z', 'base'), GS('M15 24 Q19 18 24 17', 'light', 2), GE(24, 31, 14, 3, 'side'), GC(24, 33.5, 4, 'acc'), GS('M24 40 v4', 'side', 2), GS('M15 38 l-3 3', 'side', 2), GS('M33 38 l3 3', 'side', 2)] },
+  windows: { hue: '#4f86b0', acc: '#f2c14e', p: [GR(4, 6, 40, 3, 1.5, 'dark'), GR(10, 10, 28, 30, 2, 'side'), GR(12.5, 12.5, 10.5, 12, 1, 'light'), GR(25, 12.5, 10.5, 12, 1, 'light'), GR(12.5, 27, 10.5, 10.5, 1, 'light'), GR(25, 27, 10.5, 10.5, 1, 'light'), GP('M5 9 H15 Q12 25 16 42 H5 Z', 'base'), GP('M43 9 H33 Q36 25 32 42 H43 Z', 'base'), GS('M9.5 10 Q8.5 26 10.5 41', 'side', 1.4), GS('M38.5 10 Q39.5 26 37.5 41', 'side', 1.4), GR(5, 25, 11, 3, 1.5, 'acc'), GR(32, 25, 11, 3, 1.5, 'acc')] },
+  mandir: { hue: '#c8742a', acc: '#ffb02e', p: [GC(24, 15, 9, 'glow'), GP('M24 5 Q31 13 24 21 Q17 13 24 5 Z', 'acc'), GP('M24 11 Q27 15 24 19 Q21 15 24 11 Z', 'light'), GR(23, 20, 2, 3, .5, 'dark'), GP('M5 24 H43 Q40 38 24 38 Q8 38 5 24 Z', 'base'), GE(24, 24, 19, 3.5, 'top'), GE(24, 24, 14, 2.2, 'side'), GR(17, 37, 14, 5, 2, 'side')] },
+  outdoor: { hue: '#8a5a3a', acc: '#58a652', p: [GP('M24 26 Q11 25 8 10 Q22 10 24 26 Z', 'acc'), GP('M24 26 Q37 25 40 10 Q26 10 24 26 Z', 'acc'), GP('M24 25 Q19 12 24 2 Q29 12 24 25 Z', 'acc2'), GS('M24 25 Q14 20 11 12', 'light', 1), GS('M24 25 Q34 20 37 12', 'light', 1), GR(12, 25, 24, 5, 2, 'top'), GP('M14 30 H34 L31 44 H17 Z', 'base')] },
+  // living room
+  'Sofas & sectionals': G_SOFA,
+  'Accent chairs & loungers': { hue: '#3f8f8a', acc: '#f4c95d', p: [GR(12, 5, 24, 24, 9, 'base'), GR(15, 8, 18, 4, 2, 'top'), GR(14, 22, 20, 8, 3, 'acc'), GR(7, 18, 8, 16, 4, 'side'), GR(33, 18, 8, 16, 4, 'side'), GR(7, 18, 8, 3, 1.5, 'top'), GR(33, 18, 8, 3, 1.5, 'top'), GR(9, 30, 30, 8, 3, 'base'), GR(11, 38, 3, 6, 1, 'dark'), GR(34, 38, 3, 6, 1, 'dark')] },
+  'Coffee & side tables': { hue: '#a0643a', acc: '#e9573f', p: [GS('M22 11 q-2 -2.5 0 -5 M26.5 11 q-2 -2.5 0 -5', 'side', 1.6), GS('M29 16.5 h2 a2.8 2.8 0 0 1 0 5.6 h-2', 'acc', 2.2), GR(19, 13, 10, 11, 2.5, 'acc'), GR(19, 13, 10, 2.5, 1.2, '#ffffff'), GR(9.5, 29, 3, 15, 1, 'dark'), GR(35.5, 29, 3, 15, 1, 'dark'), GR(22.5, 29, 3, 13, 1, 'side'), GE(24, 28, 19, 4.5, 'side'), GE(24, 26, 19, 4.5, 'top')] },
+  'TV units & TV walls': { hue: '#b07040', acc: '#5fc4e8', p: [GR(22, 24, 4, 7, 1, 'side'), GR(7, 4, 34, 21, 2.5, 'dark'), GR(9.5, 6.5, 29, 16, 1.5, 'acc'), GP('M12 9 H21 L15 20 H12 Z', '#bfeaf8'), GR(5, 30, 38, 10, 2.5, 'base'), GR(5, 30, 38, 3.2, 1.5, 'top'), GR(23.2, 33.5, 1.6, 6, .5, 'side'), GC(15, 36, 1.3, 'dark'), GC(33, 36, 1.3, 'dark'), GR(8, 40, 3, 3.5, 1, 'dark'), GR(37, 40, 3, 3.5, 1, 'dark')] },
+  'Shelves & display': { hue: '#a86a3d', acc: '#f2c14e', p: [GR(9, 3, 30, 41, 2.5, 'base'), GR(12, 6, 24, 35, 1, 'side'), GR(14, 8.5, 3.5, 8.5, .8, '#e9573f'), GR(18, 7.5, 3.5, 9.5, .8, '#3f7fd1'), GR(22, 9.5, 3, 7.5, .8, '#f2c14e'), GP('M27 17 L30.5 8.5 L33.5 9.6 L30 17.6 Z', '#58a652'), GR(12, 17, 24, 2.5, .5, 'top'), GE(18, 25.5, 4, 4, '#5fb3c9'), GR(16.5, 20, 3, 2.6, .8, '#5fb3c9'), GR(26, 21, 3.5, 8, .8, '#8e5bb5'), GR(30, 22, 3.5, 7, .8, '#e07a45'), GR(12, 29, 24, 2.5, .5, 'top'), GR(14, 34, 10, 7, 1, 'acc'), GC(30.5, 36.5, 4.2, '#58a652'), GR(12, 41, 24, 2, .5, 'top')] },
+  // bedroom
+  Beds: G_BED,
+  Wardrobes: { hue: '#9a6a42', acc: '#f2c14e', p: [GR(10, 4, 28, 38, 2.5, 'base'), GR(9, 3, 30, 4, 1.5, 'top'), GR(13, 9, 8, 30, 1, 'top'), GR(27, 9, 8, 30, 1, 'top'), GR(23.2, 7, 1.6, 35, .5, 'side'), GR(20.2, 20, 1.6, 6, .8, 'acc'), GR(26.2, 20, 1.6, 6, .8, 'acc'), GR(12, 42, 3, 3, 1, 'dark'), GR(33, 42, 3, 3, 1, 'dark')] },
+  'Lofts over wardrobes': { hue: '#9a6a42', acc: '#e9a23b', p: [GR(10, 3, 28, 11, 2, 'acc'), GR(23.2, 3, 1.6, 11, .5, 'acc2'), GC(20.5, 8.5, 1.3, 'dark'), GC(27.5, 8.5, 1.3, 'dark'), GR(10, 15, 28, 28, 2.5, 'base'), GR(13, 18, 8, 22, 1, 'top'), GR(27, 18, 8, 22, 1, 'top'), GR(23.2, 15, 1.6, 28, .5, 'side'), GR(20.2, 26, 1.6, 5, .8, 'dark'), GR(26.2, 26, 1.6, 5, .8, 'dark'), GR(12, 43, 3, 2.5, 1, 'dark'), GR(33, 43, 3, 2.5, 1, 'dark')] },
+  Dressers: { hue: '#b0744a', acc: '#bfe3f0', p: [GC(24, 13, 10, 'base'), GC(24, 13, 7.8, 'acc'), GS('M19.5 12.5 q1 -4.5 5 -6', 'light', 1.8), GR(6, 24, 36, 4.5, 1.5, 'top'), GR(7, 28, 34, 9.5, 2, 'base'), GR(9.5, 30, 12.5, 5.5, 1, 'side'), GR(26, 30, 12.5, 5.5, 1, 'side'), GC(15.8, 32.8, 1.1, '#f2c14e'), GC(32.2, 32.8, 1.1, '#f2c14e'), GR(8, 37, 3, 7, 1, 'dark'), GR(37, 37, 3, 7, 1, 'dark'), GR(33, 18.5, 3.5, 5.5, 1, '#e98aa6'), GR(34, 16.5, 1.5, 2.2, .5, '#c9a23a')] },
+  Mirrors: { hue: '#c9a23a', acc: '#bfe3f0', p: [GS('M17 34 l-4.5 10', 'side', 2.6), GS('M31 34 l4.5 10', 'side', 2.6), GE(24, 20, 11, 17, 'base'), GE(24, 20, 8.5, 14.5, 'acc'), GS('M19 15 q1 -5 5 -7.5', 'light', 1.8), GS('M20 24 l6 -11', 'light', 1.3)] },
+  'Bedside & chests': { hue: '#9a6a42', acc: '#f4c95d', p: [GC(24, 11, 9, 'glow'), GR(22.5, 13.5, 3, 4.5, 1, 'dark'), GE(24, 18.5, 4.5, 1.5, 'dark'), GP('M16.5 14 H31.5 L28.5 4.5 H19.5 Z', 'acc'), GR(9, 19, 30, 4, 1.5, 'top'), GR(10, 22.5, 28, 18, 2, 'base'), GR(13, 25, 22, 6, 1, 'side'), GR(13, 32.5, 22, 6, 1, 'side'), GC(24, 28, 1.2, 'acc'), GC(24, 35.5, 1.2, 'acc'), GR(11, 40, 3, 4, 1, 'dark'), GR(34, 40, 3, 4, 1, 'dark')] },
+  // kitchen & dining
+  'Kitchen units': { hue: '#3f8f8a', acc: '#e9a23b', p: [GR(6, 3, 16, 11, 1.5, 'base'), GR(26, 3, 16, 11, 1.5, 'base'), GR(8, 5, 12, 7, 1, 'top'), GR(28, 5, 12, 7, 1, 'top'), GS('M13 20 V15.5 h4.5 v2', 'dark', 1.8), GE(33, 19.3, 6, 1.8, 'dark'), GR(30, 16.5, 6, 2.5, 1, 'acc'), GR(4, 20, 40, 4, 1.5, '#efe9df'), GR(5, 24, 38, 19, 2, 'base'), GR(7.5, 26.5, 10, 14, 1, 'top'), GR(19, 26.5, 10, 14, 1, 'top'), GR(30.5, 26.5, 10, 14, 1, 'top'), GR(15, 28.5, 1.4, 4, .7, 'dark'), GR(26.5, 28.5, 1.4, 4, .7, 'dark'), GR(32, 28.5, 1.4, 4, .7, 'dark')] },
+  'Kitchen lofts': { hue: '#3f8f8a', acc: '#e9a23b', p: [GR(5, 3, 38, 13, 2, 'acc'), GR(17.5, 3, 1.4, 13, .5, 'acc2'), GR(29.5, 3, 1.4, 13, .5, 'acc2'), GC(14.5, 12, 1.3, 'dark'), GC(21.5, 12, 1.3, 'dark'), GC(33.5, 12, 1.3, 'dark'), GS('M24 19 v5 M20.5 21.5 l3.5 -3 l3.5 3', 'acc2', 2), GR(4, 28, 40, 3.5, 1.5, '#efe9df'), GR(5, 31.5, 38, 12, 2, 'base'), GR(7.5, 33.5, 14, 8, 1, 'top'), GR(26.5, 33.5, 14, 8, 1, 'top')] },
+  Appliances: { hue: '#7f95aa', acc: '#e9573f', p: [GR(12, 3, 24, 41, 4, 'base'), GR(12, 17, 24, 1.6, .5, 'dark'), GR(30.5, 8, 2, 7, 1, 'dark'), GR(30.5, 21, 2, 11, 1, 'dark'), GR(15, 6, 3, 9, 1.5, 'light'), GR(15, 21, 3, 19, 1.5, 'light'), GC(21, 11, 1.6, 'acc'), GC(25, 12.5, 1.6, '#f2c14e'), GR(14, 44, 3, 2, .5, 'dark'), GR(31, 44, 3, 2, .5, 'dark')] },
+  'Pantry & coffee bar': { hue: '#8a5a3a', acc: '#e9573f', p: [GS('M16 14 q-2.5 -3 0 -6 t0 -5', 'side', 1.6), GS('M22 14 q-2.5 -3 0 -6 t0 -5', 'side', 1.6), GS('M33 24 h2.5 a4 4 0 0 1 0 8 h-2.5', 'acc', 3), GE(21, 41, 16, 3.2, 'side'), GP('M9 19 H33 V29 Q33 40 21 40 Q9 40 9 29 Z', 'acc'), GS('M12.5 23 V30 Q13 35 17 37', '#ffffff', 1.6), GE(21, 19, 12, 3, 'base'), GE(21, 19, 9, 1.8, 'top'), GE(41, 37, 2.6, 3.4, 'base'), GE(38.5, 42.5, 2.2, 2.8, 'base')] },
+  'Dining sets': { hue: '#a0643a', acc: '#e07a45', p: [GR(4, 10, 4, 33, 1.5, 'base'), GR(4, 27, 12, 3.5, 1.5, 'acc'), GR(12, 30.5, 2.5, 12.5, 1, 'base'), GR(40, 10, 4, 33, 1.5, 'base'), GR(32, 27, 12, 3.5, 1.5, 'acc'), GR(33.5, 30.5, 2.5, 12.5, 1, 'base'), GR(16, 25, 3, 18, 1, 'side'), GR(29, 25, 3, 18, 1, 'side'), GR(13, 22.5, 22, 3, 1, 'side'), GR(12, 20, 24, 3.5, 1.5, 'top'), GE(24, 19.2, 5.5, 1.6, '#ffffff'), GR(20.5, 13, 2.2, 6, 1, '#f2c14e'), GR(25.3, 13, 2.2, 6, 1, '#f2c14e')] },
+  'Statement dining tables': { hue: '#3d4a5c', acc: '#f2c14e', p: [GP('M24 2 L26 8 L32 10 L26 12 L24 18 L22 12 L16 10 L22 8 Z', 'acc'), GP('M37.5 5 l1 3 l3 1 l-3 1 l-1 3 l-1 -3 l-3 -1 l3 -1 z', 'acc'), GP('M10.5 10 l.8 2.2 l2.2 .8 l-2.2 .8 l-.8 2.2 l-.8 -2.2 l-2.2 -.8 l2.2 -.8 z', 'acc'), GP('M20 26 H28 L31.5 41 H16.5 Z', 'base'), GR(12, 40.5, 24, 4, 1.8, 'side'), GR(6, 24, 36, 3, 1, 'side'), GR(4, 20, 40, 5, 2, '#f4efe8'), GS('M10 22 q6 -1 11 .5 M27 21.5 q5 1 9 -.2', '#c9c0b3', 1)] },
+  'Dining chairs, stools & benches': { hue: '#a0643a', acc: '#e07a45', p: [GR(8, 3, 4, 41, 1.5, 'base'), GR(12, 7, 11, 3, 1, 'top'), GR(12, 13, 11, 3, 1, 'top'), GR(24, 29, 4, 15, 1.5, 'base'), GR(7, 25, 22, 4.5, 1.5, 'acc'), GS('M33 27 l-2.5 17 M41 27 l2.5 17', 'side', 2.6), GS('M32 36.5 h10', 'side', 1.8), GE(37, 25, 7.5, 2.8, 'acc'), GE(37, 24.3, 5.5, 1.5, 'top')] },
+  // bathroom
+  'Bathroom fittings': { hue: '#8fa3b5', acc: '#3fa9d6', p: [GS('M10 44 V12 Q10 6 16 6 H25', 'side', 3.2), GR(8, 24, 4, 2.5, 1, 'dark'), GR(24, 4, 5, 5, 1, 'side'), GP('M19 9 H35 L32 15 H22 Z', 'base'), GR(21.5, 14, 11, 1.8, .8, 'dark'), GP('M24 19 q1.5 2 0 3.4 q-1.5 -1.4 0 -3.4 z', 'acc'), GP('M29 21 q1.5 2 0 3.4 q-1.5 -1.4 0 -3.4 z', 'acc'), GP('M34 19 q1.5 2 0 3.4 q-1.5 -1.4 0 -3.4 z', 'acc'), GP('M26 28 q1.5 2 0 3.4 q-1.5 -1.4 0 -3.4 z', 'acc'), GP('M32 30 q1.5 2 0 3.4 q-1.5 -1.4 0 -3.4 z', 'acc'), GP('M28.5 37 q1.5 2 0 3.4 q-1.5 -1.4 0 -3.4 z', 'acc'), GR(18, 43, 24, 2.5, 1, 'acc2')] },
+  // study
+  Desks: { hue: '#a0643a', acc: '#f2c14e', p: [GC(17, 14, 8, 'glow'), GS('M9 22 V15 L15 9.5', 'dark', 2), GP('M13 6 L21.5 9.5 L18.5 14 L10.5 10 Z', 'acc'), GR(24, 18, 11, 4, 1, '#3f7fd1'), GR(25, 14.5, 9, 3.5, 1, '#e9573f'), GR(3, 22, 42, 4, 1.5, 'top'), GR(5, 26, 3.2, 18, 1, 'base'), GR(28, 26, 14, 18, 2, 'base'), GR(30, 28.5, 10, 6, 1, 'side'), GR(30, 36, 10, 6, 1, 'side'), GC(35, 31.5, 1.1, 'dark'), GC(35, 39, 1.1, 'dark')] },
+  'Office chairs': { hue: '#34495e', acc: '#5fc4e8', p: [GR(14, 3, 20, 19, 6, 'base'), GR(17, 6, 14, 4, 2, 'top'), GR(8, 18.5, 4, 9, 2, 'side'), GR(36, 18.5, 4, 9, 2, 'side'), GR(10, 23.5, 28, 6.5, 3, 'base'), GR(12, 23.5, 24, 2.5, 1.2, 'top'), GR(22.5, 30, 3, 8, 1, 'dark'), GS('M11 42 L24 37 L37 42', 'dark', 2.6), GC(11, 43, 2.2, 'dark'), GC(37, 43, 2.2, 'dark'), GC(24, 43, 2.2, 'dark')] },
+  // entrance & partitions
+  'Partitions & dividers': { hue: '#b0744a', acc: '#f2c14e', p: [GP('M5 7 L18 10 V43 L5 40 Z', 'side'), GP('M18 10 L30 7 V40 L18 43 Z', 'base'), GP('M30 7 L43 10 V43 L30 40 Z', 'side'), GC(11.5, 18, 2.4, 'acc'), GC(11.5, 27, 2.4, 'acc'), GC(11.5, 36, 2.4, 'acc'), GC(24, 17, 2.4, 'acc'), GC(24, 26, 2.4, 'acc'), GC(24, 35, 2.4, 'acc'), GC(36.5, 18, 2.4, 'acc'), GC(36.5, 27, 2.4, 'acc'), GC(36.5, 36, 2.4, 'acc')] },
+  'Shoe storage': { hue: '#e9573f', acc: '#a0643a', p: [GP('M5 25 L7 13 Q11 14.5 14.5 12.5 L17.5 18 Q24 21 33 22 Q43 23.5 43 30 V31 H5 Z', 'base'), GP('M7 13 Q11 14.5 14.5 12.5 L16 15.5 Q11 17.5 6.5 16 Z', 'top'), GS('M14 18 l3 -2 M16.5 20.5 l3 -2 M19 22.5 l3 -2', '#ffffff', 1.5), GS('M24 23.5 q5 3.5 11 2.5', 'top', 2), GR(4, 30, 40, 5, 2, 'light'), GR(3, 38, 42, 3, 1, 'acc'), GR(5, 41, 2.5, 5, 1, 'acc2'), GR(40.5, 41, 2.5, 5, 1, 'acc2')] },
+  // walls & ceiling
+  'Wall panelling': { hue: '#c8925a', acc: '#ffd36b', p: [GR(4, 5, 40, 37, 1, '#efe4d4'), GP('M6 8 H42 L40 22 H8 Z', 'glow'), GR(6.5, 8, 4.4, 34, .5, 'base'), GR(7.2, 8, 1.3, 34, .4, 'top'), GR(12.2, 8, 4.4, 34, .5, 'base'), GR(12.899999999999999, 8, 1.3, 34, .4, 'top'), GR(17.9, 8, 4.4, 34, .5, 'base'), GR(18.599999999999998, 8, 1.3, 34, .4, 'top'), GR(23.6, 8, 4.4, 34, .5, 'base'), GR(24.3, 8, 1.3, 34, .4, 'top'), GR(29.3, 8, 4.4, 34, .5, 'base'), GR(30.0, 8, 1.3, 34, .4, 'top'), GR(35, 8, 4.4, 34, .5, 'base'), GR(35.7, 8, 1.3, 34, .4, 'top'), GR(4, 4.5, 40, 3.5, 1, 'acc'), GR(3, 42, 42, 3, 1, 'side')] },
+  'Wall plant shelves': { hue: '#a0643a', acc: '#58a652', p: [GP('M14 18 Q7 16 7 8 Q14 10 14 18 Z', 'acc'), GP('M14 18 Q21 15 21 7 Q14 10 14 18 Z', 'acc2'), GP('M9 18 H19 L18 26 H10 Z', '#e07a45'), GS('M31 20 q-4 8 0 14 q3 4 0 9', 'acc2', 2), GC(29.5, 31, 1.9, 'acc'), GC(31.5, 39, 1.9, 'acc'), GC(32.5, 17, 3.6, 'acc'), GC(36.5, 15, 3, 'acc2'), GP('M28 20 H38 L37 26 H29 Z', '#4aa3c4'), GR(4, 26, 40, 4, 1.5, 'base'), GP('M8 30 h4.5 l-4.5 6 z', 'side'), GP('M35.5 30 h4.5 v6 z', 'side')] },
+  'False ceilings': { hue: '#d9cfc1', acc: '#ffd36b', p: [GP('M13 18 L7 40 H23 L19 18 Z', 'glow'), GP('M21 18 L17 40 H31 L27 18 Z', 'glow'), GP('M29 18 L25 40 H41 L35 18 Z', 'glow'), GR(3, 5, 42, 6, 1.5, 'top'), GR(5, 11, 38, 3, 1.2, 'acc'), GR(9, 11, 30, 7, 1, 'base'), GR(14.5, 17.2, 4, 1.8, .6, 'dark'), GR(22, 17.2, 4, 1.8, .6, 'dark'), GR(29.5, 17.2, 4, 1.8, .6, 'dark'), GR(3, 42, 42, 2.5, 1, 'side')] },
+  // lighting, fans & AC
+  'Ceiling lights': { hue: '#f0b429', acc: '#ffe27a', p: [GR(4, 4, 40, 3, 1.5, 'dark'), GC(24, 14, 13, 'glow'), GP('M10 7 H38 Q38 21 24 21 Q10 21 10 7 Z', 'base'), GS('M15 10 Q17 15.5 22 17', 'light', 2), GS('M24 26 v7 M13 23 l-4 4.5 M35 23 l4 4.5 M17.5 28 l-2 5.5 M30.5 28 l2 5.5', 'side', 2.3)] },
+  'Pendants & chandeliers': { hue: '#c9a23a', acc: '#ffb02e', p: [GS('M24 2 V14', 'dark', 1.6), GS('M8 21.5 Q8 30 24 30 Q40 30 40 21.5 M16 24 Q16 28 24 28 Q32 28 32 24', 'side', 2.4), GR(6.5, 14.5, 3, 6.5, 1, 'light'), GR(38.5, 14.5, 3, 6.5, 1, 'light'), GR(14.5, 17, 3, 6.5, 1, 'light'), GR(30.5, 17, 3, 6.5, 1, 'light'), GR(5, 20.5, 6, 2.5, 1, 'base'), GR(37, 20.5, 6, 2.5, 1, 'base'), GR(13, 23, 6, 2.5, 1, 'base'), GR(29, 23, 6, 2.5, 1, 'base'), GP('M8 9 q2.2 3 0 5.2 q-2.2 -2.2 0 -5.2 z', 'acc'), GP('M40 9 q2.2 3 0 5.2 q-2.2 -2.2 0 -5.2 z', 'acc'), GP('M16 11.5 q2.2 3 0 5.2 q-2.2 -2.2 0 -5.2 z', 'acc'), GP('M32 11.5 q2.2 3 0 5.2 q-2.2 -2.2 0 -5.2 z', 'acc'), GE(24, 20, 4, 6, 'base'), GE(23, 18.5, 1.2, 2.5, 'top'), GP('M24 30 L27.5 36 L24 43 L20.5 36 Z', '#bfe3f0')] },
+  'Floor lamps': { hue: '#3d4a5c', acc: '#f4c95d', p: [GC(24, 14, 12, 'glow'), GR(23, 19, 2.2, 22, 1, 'base'), GE(24, 42, 9, 2.6, 'base'), GE(24, 41.3, 6, 1.2, 'top'), GP('M13.5 20 H34.5 L30 4 H18 Z', 'acc'), GS('M19.5 7 L17 17', '#ffffff', 1.6)] },
+  'Ceiling fans': { hue: '#a0643a', acc: '#8fa3b5', p: [GS('M24 1.5 V19', 'dark', 2), GP(G_BLADE, 'base'), GP(G_BLADE, 'base', 'rotate(120 24 24)'), GP(G_BLADE, 'base', 'rotate(240 24 24)'), GS('M24 22 Q21 14 23.5 7', 'top', 1.4), GC(24, 24, 5.5, 'acc'), GC(24, 24, 2.4, 'acc2'), GS('M8 36 q-3 -5 -2.5 -11 M40 36 q3 -5 2.5 -11', 'side', 1.6)] },
+  'AC · indoor units': { hue: '#dfe7ee', acc: '#3fa9d6', p: [GR(3, 7, 42, 17, 4, 'base'), GR(6, 9.5, 36, 3, 1.5, 'light'), GR(7, 19, 34, 2.4, 1, 'side'), GC(38, 14.5, 1.3, 'acc'), GS('M13 29 q-2.5 4 0 8 t0 7', 'acc', 2.2), GS('M24 29 q-2.5 4 0 8 t0 7', 'acc', 2.2), GS('M35 29 q-2.5 4 0 8 t0 7', 'acc', 2.2)] },
+  'AC · outdoor units': { hue: '#b9c3cc', acc: '#3fa9d6', p: [GR(8, 38, 4, 5, 1, 'dark'), GR(36, 38, 4, 5, 1, 'dark'), GR(4, 8, 40, 30, 3, 'base'), GR(4, 8, 40, 4, 2, 'top'), GC(19, 24, 10, 'side'), GC(19, 24, 8, 'dark'), GP(G_FAN3, 'light'), GP(G_FAN3, 'light', 'rotate(120 19 24)'), GP(G_FAN3, 'light', 'rotate(240 19 24)'), GC(19, 24, 1.8, 'side'), GR(33, 16, 7, 1.8, .8, 'side'), GR(33, 21, 7, 1.8, .8, 'side'), GR(33, 26, 7, 1.8, .8, 'side'), GR(33, 31, 7, 1.8, .8, 'side')] },
+  // windows & curtains
+  'Sheer curtains': { hue: '#4f86b0', acc: '#cfe8f6', p: [GR(9, 9, 30, 34, 1.5, 'side'), GR(11, 11, 12, 14.5, 1, 'acc'), GR(25, 11, 12, 14.5, 1, 'acc'), GR(11, 27.5, 12, 13.5, 1, 'acc'), GR(25, 27.5, 12, 13.5, 1, 'acc'), GP('M5 8 H43 V44 H5 Z', 'veil'), GS('M12 8 q-2 18 0 36 M20 8 q2 18 0 36 M28 8 q-2 18 0 36 M36 8 q2 18 0 36', '#9fb9cc', 1.3), GR(3, 5, 42, 3, 1.4, 'dark')] },
+  'Layered drapes': { hue: '#9b3f5f', acc: '#f2c14e', p: [GR(11, 9, 26, 34, 1, '#d7ecf7'), GR(11, 9, 26, 34, 0, 'veil'), GS('M17 9 q-1.5 17 0 34 M24 9 q1.5 17 0 34 M31 9 q-1.5 17 0 34', '#9fb9cc', 1.1), GP('M4 8 H16 Q13 25 17 44 H4 Z', 'base'), GP('M44 8 H32 Q35 25 31 44 H44 Z', 'base'), GS('M9 9 Q8 26 10 43', 'side', 1.5), GS('M39 9 Q40 26 38 43', 'side', 1.5), GR(3, 5, 42, 3, 1.4, 'dark'), GC(3.5, 6.5, 2, 'acc'), GC(44.5, 6.5, 2, 'acc')] },
+  'Tie-back drapes': { hue: '#b3573c', acc: '#f2c14e', p: [GR(12, 9, 24, 35, 1, '#d7ecf7'), GP('M16 35 L22 20 L26 21 L20 36 Z', '#ffffff'), GP('M4 8 H19 Q18 17 13 25 Q17 33 18 44 H4 Z', 'base'), GP('M44 8 H29 Q30 17 35 25 Q31 33 30 44 H44 Z', 'base'), GS('M8 9 Q9 17 8 25 Q10 34 9 43', 'side', 1.4), GS('M40 9 Q39 17 40 25 Q38 34 39 43', 'side', 1.4), GR(5, 23, 10, 3.5, 1.7, 'acc'), GR(33, 23, 10, 3.5, 1.7, 'acc'), GR(3, 5, 42, 3, 1.4, 'dark')] },
+  Blinds: { hue: '#c8924a', acc: '#e9573f', p: [GR(5, 4, 38, 4, 1.5, 'dark'), GR(7, 10, 34, 3.8, 1.5, 'base'), GR(7, 15.3, 34, 3.8, 1.5, 'base'), GR(7, 20.6, 34, 3.8, 1.5, 'base'), GR(7, 25.9, 34, 3.8, 1.5, 'base'), GR(7, 31.2, 34, 3.8, 1.5, 'base'), GR(7, 36.5, 34, 3.8, 1.5, 'base'), GR(9, 10.6, 30, 1.2, .6, 'top'), GR(9, 15.9, 30, 1.2, .6, 'top'), GR(9, 21.2, 30, 1.2, .6, 'top'), GR(9, 26.5, 30, 1.2, .6, 'top'), GR(9, 31.8, 30, 1.2, .6, 'top'), GR(9, 37.1, 30, 1.2, .6, 'top'), GS('M43.5 8 V41', 'dark', 1.2), GE(43.5, 43, 1.8, 2.4, 'acc')] },
+  // mandir & decor
+  Mandirs: { hue: '#efe3cf', acc: '#e9573f', p: [GS('M24 1.5 V7', 'dark', 1.4), GP('M24 1.8 L31 3.8 L24 5.8 Z', 'acc'), GP('M14 17 Q14 9.5 24 6.5 Q34 9.5 34 17 Z', 'base'), GC(24, 6.8, 1.9, '#f2c14e'), GR(11, 16, 26, 4, 1.5, 'top'), GR(12, 20, 24, 18, 1, 'base'), GR(13.5, 21.5, 3, 16, .8, 'side'), GR(31.5, 21.5, 3, 16, .8, 'side'), GP('M18.5 38 V29 Q18.5 24 24 24 Q29.5 24 29.5 29 V38 Z', '#8a2e1e'), GP('M24 29.5 q1.8 2.3 0 4.5 q-1.8 -2.2 0 -4.5 z', '#ffb02e'), GP('M20.5 34.5 H27.5 Q26.5 37.5 24 37.5 Q21.5 37.5 20.5 34.5 Z', '#f2c14e'), GR(8, 38, 32, 5, 1.5, 'side')] },
+  'Rugs & wall art': { hue: '#c9a23a', acc: '#c0563f', p: [GR(5, 4, 38, 30, 2.5, 'base'), GR(8.5, 7.5, 31, 23, 1, '#d7ecf7'), GC(32, 13.5, 3.6, '#f2a33a'), GP('M8.5 30.5 L19 17 L26 25 L30 21 L39.5 30.5 Z', '#58a652'), GP('M19 17 L22.5 21 L19 22.5 L16 21 Z', '#ffffff'), GP('M8 38 H40 L43 45 H5 Z', 'acc'), GS('M11 41.5 H37', '#f2c14e', 1.5), GS('M6 45.5 v1.5 M10 45.5 v1.5 M14 45.5 v1.5 M34 45.5 v1.5 M38 45.5 v1.5 M42 45.5 v1.5', 'dark', 1)] },
+  'Indoor plants': { hue: '#d9774a', acc: '#3f9a4f', p: [GP('M24 31 Q10 30 7 14 Q22 14 24 31 Z', 'acc'), GP('M24 31 Q38 30 41 14 Q26 14 24 31 Z', 'acc2'), GP('M24 30 Q16.5 14 24 2.5 Q31.5 14 24 30 Z', 'acc'), GS('M24 30 Q13 25 11 17 M24 30 Q35 25 37 17 M24 29 V8', '#a8e0a0', 1), GP('M15 33 H33 L30 45 H18 Z', 'base'), GR(13.5, 30.5, 21, 4, 1.5, 'top')] },
+  // balcony & outdoor
+  'Balcony seating': { hue: '#3a7ca5', acc: '#f4c95d', p: [GR(3, 7, 42, 2.6, 1, 'side'), GR(6, 9.5, 1.8, 24, .8, 'side'), GR(14, 9.5, 1.8, 24, .8, 'side'), GR(22, 9.5, 1.8, 24, .8, 'side'), GR(30, 9.5, 1.8, 24, .8, 'side'), GR(38, 9.5, 1.8, 24, .8, 'side'), GR(3, 33, 42, 2, 1, 'side'), GR(29, 25.5, 2, 15.5, 1, 'dark'), GE(30, 42, 5.5, 1.6, 'dark'), GE(30, 25, 10.5, 2.8, 'top'), GC(32.5, 22, 2, '#ffffff'), GP('M6 13 Q6 11 8 11 H16 Q18 11 18 13 V27.5 H6 Z', 'base'), GR(5, 27, 15, 4.2, 1.5, 'acc'), GS('M7 31.5 l-1 12 M18 31.5 l1 12', 'dark', 2)] },
+  Greenery: { hue: '#a0643a', acc: '#4f9d48', p: [GC(13, 21, 8, 'acc'), GC(35, 21, 8, 'acc'), GC(24, 14, 9.5, 'acc2'), GC(19, 27, 7.5, '#7cc46a'), GC(30, 27, 7.5, '#6ab65a'), GC(21, 11, 2.2, '#a8e0a0'), GC(33, 18, 1.8, '#a8e0a0'), GR(6, 30, 36, 13, 2, 'base'), GR(6, 30, 36, 3, 1.5, 'top'), GS('M6 37 H42', 'side', 1.2)] },
+};
+const gHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const gMix = (a, b, t) => { const A = gHex(a), B = gHex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const G_CACHE = {};
+function gBody(key) {                                                  // one icon's SVG parts, worked out once
+  if (G_CACHE[key]) return G_CACHE[key];
+  const ic = GICONS[key], acc = ic.acc || '#ffffff', line = gMix(ic.hue, '#000000', .55);
+  const T = { base: ic.hue, top: gMix(ic.hue, '#ffffff', .38), side: gMix(ic.hue, '#000000', .28), light: '#ffffff', dark: '#2a211b', acc, acc2: gMix(acc, '#000000', .22), glow: acc, veil: '#ffffff' };
+  return G_CACHE[key] = ic.p.map(([tag, a, tone, tr]) => {
+    const fill = T[tone] || tone, tf = tr ? ` transform="${tr}"` : '';
+    if (tag === 'stroke') return `<path d="${a.d}" fill="none" stroke="${fill}" stroke-width="${a.w}" stroke-linecap="round" stroke-linejoin="round"${tf}/>`;
+    const soft = tone === 'glow' ? ' opacity=".35"' : tone === 'veil' ? ' opacity=".55"' : '', edge = tone === 'glow' ? '' : ` stroke="${line}" stroke-width="1.1" stroke-linejoin="round"`;
+    let s = '<' + tag; for (const k in a) s += ` ${k}="${a[k]}"`; return s + ` fill="${fill}"${edge}${soft}${tf}/>`;
+  }).join('');
+}
+const gIcon = (key, size) => GICONS[key] ? `<svg class="gi" viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${gBody(key)}</svg>` : wIcon(key, size);
+const wTile = (hex, t = .72) => gMix(hex, '#ffffff', t);                 // pale tint of a room colour, so the coloured objects stand out
 const PREM_PLACE = {lowplinth: ['living', 'Sofas & sectionals'], lounge: ['living', 'Accent chairs & loungers'], onyxtable: ['living', 'Coffee & side tables'], onyxtv: ['living', 'TV units & TV walls'], leatherwall: ['bedroom', 'Beds'], jewelisland: ['bedroom', 'Wardrobes'], hollywood: ['bedroom', 'Dressers'], champagne: ['kitchen', 'Kitchen units'], ovaldining: ['kitchen', 'Dining sets'], winewall: ['kitchen', 'Pantry & coffee bar'], doublevanity: ['bath', 'Bathroom fittings'], execdesk: ['study', 'Desks'], onyxpartition: ['entry', 'Partitions & dividers'], quiltedwall: ['walls', 'Wall panelling'], crystaltier: ['climate', 'Pendants & chandeliers'], goldrings: ['climate', 'Ceiling lights'], marbletemple: ['mandir', 'Mandirs'], goldart: ['mandir', 'Rugs & wall art'], daybed: ['outdoor', 'Balcony seating'], olivetree: ['mandir', 'Indoor plants']};
 function placeOf([, name, kind, , , ex = []]) {
   const v = ex[0], K2 = (g, sub) => [g, sub];
@@ -8400,7 +8492,7 @@ function wwedge(path, fill, icon, size, mid, label, on, pick, hover) {
   g.style.setProperty('--dx', wfx(7 * Math.cos(mid.a)) + 'px'); g.style.setProperty('--dy', wfx(-7 * Math.sin(mid.a)) + 'px');
   const inn = wsvg('g', { class: 'w' }), p = wsvg('path', { d: path }); p.style.fill = fill;
   p.setAttribute('class', 'sec');
-  const [x, y] = wpt(mid.r, mid.a), t = wsvg('g', { transform: `translate(${wfx(x - size / 2)} ${wfx(y - size / 2)})` }); t.innerHTML = wIcon(icon, size);
+  const [x, y] = wpt(mid.r, mid.a), t = wsvg('g', { transform: `translate(${wfx(x - size / 2)} ${wfx(y - size / 2)})` }); t.innerHTML = gIcon(icon, size);
   inn.append(p, t); g.append(inn);
   const [tx, ty] = wpt(mid.r1 + 4, mid.a), tipOn = () => showWTip(label, tx, ty);
   g.onclick = () => { pick(); if (wPtr === 'touch') { tipOn(); clearTimeout(wTipT); wTipT = setTimeout(hideWTip, 1400); } };
@@ -8517,13 +8609,13 @@ function buildHub() {
   hb('more', 'Save, share and reset', hr, 162 * WDEG, () => openPop('more'), 'more');
   return L;
 }
-const wIconSize = (r0, r1, step) => Math.round(Math.max(18, Math.min(46, (r1 - r0) * .66, (r0 + r1) / 2 * step * .62)));
+const wIconSize = (r0, r1, step) => Math.round(Math.max(20, Math.min(50, (r1 - r0) * .74, (r0 + r1) / 2 * step * .68)));
 function wOnTop(sv) { const on = sv.querySelector('.wedge.on'); if (on) sv.appendChild(on); }
 function buildRooms() {
   const [L, sv] = wlayer('rooms', 1), list = wheelGroups(), inner = Math.ceil(list.length / 2 - .5);
   [[CW.ri, list.slice(0, inner)], [CW.ro, list.slice(inner)]].forEach(([[r0, r1], items]) => items.forEach((g, k) => {
     const step = 90 * WDEG / items.length, a1 = 90 * WDEG + k * step, a2 = a1 + step;
-    const w = wwedge(wsector(r0, r1, a1, a2), WHEEL_COLORS[g[0]] || '#e0b46a', g[0], wIconSize(r0, r1, step),
+    const w = wwedge(wsector(r0, r1, a1, a2), wTile(WHEEL_COLORS[g[0]] || '#e0b46a'), g[0], wIconSize(r0, r1, step),
       { r: (r0 + r1) / 2, r1, a: (a1 + a2) / 2 }, `${g[2]}, ${g[4]} types`, g[0] === catGroup, () => pickRoom(g, w),
       () => {});
     sv.appendChild(w);
@@ -8534,8 +8626,8 @@ function buildRooms() {
 function buildSubs() {
   const [L, sv] = wlayer('subs', 2), subs = subsOf(catGroup), base = WHEEL_COLORS[catGroup] || '#e0b46a', [r0, r1] = CW.sb, n = Math.max(1, subs.length);
   subs.forEach(([sub, rows], k) => {
-    const step = 90 * WDEG / n, a1 = 90 * WDEG + k * step, a2 = a1 + step, pct = [100, 76, 90, 64, 84, 70, 95][k % 7];
-    const w = wwedge(wsector(r0, r1, a1, a2), `color-mix(in srgb, ${base} ${pct}%, #fff)`, sub, wIconSize(r0, r1, step),
+    const step = 90 * WDEG / n, a1 = 90 * WDEG + k * step, a2 = a1 + step, pale = [.70, .80, .66, .76, .62, .74, .68][k % 7];
+    const w = wwedge(wsector(r0, r1, a1, a2), wTile(base, pale), sub, wIconSize(r0, r1, step),
       { r: (r0 + r1) / 2, r1, a: (a1 + a2) / 2 }, `${sub}, ${rows.length} types`, sub === catSub && !catQuery.trim(), () => pickSub(sub, w),
       () => {});
     sv.appendChild(w);
