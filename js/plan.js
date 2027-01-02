@@ -1,6 +1,6 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701020152";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701020152";
-import { uploadField, wireUpload } from "./upload.js?v=202701020152";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021052";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021052";
+import { uploadField, wireUpload } from "./upload.js?v=202701021052";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -27,7 +27,9 @@ if (offerOn) {
   $("#offerLine").textContent = "Pick the plan that suits you.";
 }
 
-let want = "";  // plan the visitor clicked on
+// ?go=monthly|yearly opens that plan; ?go=premium comes from the 3D viewer's Premium paywall (Read me rule 43)
+const GO = new URLSearchParams(location.search).get("go"), fromPaywall = GO === "premium";
+let want = GO === "monthly" || GO === "yearly" ? GO : fromPaywall ? "yearly" : "";  // plan the visitor clicked on
 document.querySelectorAll("[data-go]").forEach(a => a.addEventListener("click", () => { want = a.dataset.go; if (S.user) render(); }));
 
 /* ---------- state ---------- */
@@ -212,8 +214,8 @@ function payBox(plan) {
     <p class="sub">${what}. Unused models carry forward, up to ${C.plans[plan].cap}.</p>`;
   if (C.subscribeButtonId) return `${head}
     <p style="margin:14px 0 6px"><b>Subscribe with a debit or credit card</b></p>${autoNote}
-    <ol><li>Press <b>Subscribe</b> below, pick the <b>${label}</b> plan (${price}) and use your registered email <b>${esc(S.user.email)}</b>. Your bank asks for an OTP once to approve the monthly or yearly charge.</li>${idSteps}</ol>
-    <form class="rzp-sub" aria-label="Subscribe with Razorpay"></form>
+    <ol><li>Press <b>Subscribe Here</b> below (the <b>${label}</b> plan, ${price}, is already ticked) and use your registered email <b>${esc(S.user.email)}</b>. Your bank asks for an OTP once to approve the monthly or yearly charge.</li>${idSteps}</ol>
+    <form class="rzp-sub" data-plan="${plan}" aria-label="Subscribe with Razorpay"></form>
     <p class="sub" style="font-size:13px;margin:10px 0 0"><b>Stay safe:</b> pay only with this Subscribe button on griharambha.com. We never send payment links or QR codes on WhatsApp, and we never ask for your OTP, UPI PIN, card number or password. <a href="readme.html">Rule 42</a></p>
     ${link ? `<details style="margin-top:16px"><summary>No card? Pay once by UPI instead</summary>${typedNote}<ol>${typedStep}</ol>
     <div class="row"><a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">Pay ${price} once on Razorpay</a></div></details>` : ""}
@@ -237,13 +239,42 @@ function mountSubscribe(root) {
     sc.setAttribute("data-subscription_button_id", C.subscribeButtonId);
     sc.setAttribute("data-button_theme", "brand-color");
     sc.async = true; f.appendChild(sc);
+    // Razorpay's box lists both plans with nothing ticked: tick the plan picked above and hide the other, so there is one clear choice.
+    // If Razorpay changes its box and no title matches, both plans stay visible as before.
+    const pick = f.dataset.plan === "yearly" ? "yearly" : "monthly";
+    const sync = () => {
+      const labels = [...f.querySelectorAll(".item-label")];
+      if (!labels.length) return false;
+      const mine = labels.find(l => (l.querySelector(".item-title") || l).textContent.toLowerCase().includes(pick));
+      if (!mine) return true;
+      labels.forEach(l => l.classList.toggle("rzp-other", l !== mine));
+      const r = mine.querySelector("input[type=radio]");
+      if (r && !r.checked) mine.click();
+      return true;
+    };
+    if (!sync()) { const mo = new MutationObserver(() => { if (sync()) mo.disconnect(); }); mo.observe(f, { childList: true, subtree: true }); setTimeout(() => mo.disconnect(), 20000); }
   });
 }
 function choosePlan(title, text) {
+  const y = want === "yearly", opt = (plan, on, name, per, note, badge) => `<button type="button" data-plan="${plan}" aria-pressed="${on}">
+      ${badge ? `<span class="pp-badge">${badge}</span>` : ""}<span class="pp-tick" aria-hidden="true"></span>
+      <span class="pp-name">${name}</span><span class="pp-price">${inr(C.prices[plan])}<small> / ${per}</small></span><span class="pp-note">${note}</span></button>`;
   return `<h3>${title}</h3><p>${text}</p>
-    <div class="tabs2" role="group" aria-label="Plan"><button type="button" data-plan="monthly" aria-pressed="${want !== "yearly"}">Monthly ${inr(C.prices.monthly)}</button>
-    <button type="button" data-plan="yearly" aria-pressed="${want === "yearly"}">Yearly ${inr(C.prices.yearly)}</button></div>
-    ${payBox(want === "yearly" ? "yearly" : "monthly")}`;
+    <div class="planpick" role="group" aria-label="Choose your plan">
+    ${opt("monthly", !y, "Monthly", "month", `${C.plans.monthly.perMonth} models a month`, "")}
+    ${opt("yearly", y, "Yearly", "year", `${C.plans.yearly.perMonth} models every month`, "Best value")}</div>
+    ${payBox(y ? "yearly" : "monthly")}`;
+}
+// Shown when the customer came from the 3D viewer's Premium paywall (Read me rule 43)
+function premiumNote(ps) {
+  if (!fromPaywall) return "";
+  if (ps.state === "active") return `<div class="msg ok" role="status"><b>Premium is open to you.</b> Your ${ps.plan === "yearly" ? "Yearly" : "Monthly"} plan is active until ${fmtDate(ps.until)}, so every Premium design (the ones with a gold crown) is unlocked. Go back to your 3D plan and reload it.</div>`;
+  return `<div class="premium-box"><h3><span class="crown" aria-hidden="true">♛</span> Unlock Premium designs</h3>
+    <ul><li>Every Premium design in the 3D furniture wheel, marked with a gold crown</li>
+    <li>${C.plans.monthly.perMonth} new 3D plans a month on Monthly, ${C.plans.yearly.perMonth} a month on Yearly</li>
+    <li>Unused 3D plans carry forward (pool up to ${C.plans.monthly.cap} on Monthly, ${C.plans.yearly.cap} on Yearly)</li>
+    <li>Walk through, redecorate and share every plan on phone or laptop</li></ul>
+    <p class="sub" style="margin:0">Pick Monthly or Yearly below. Premium opens as soon as we activate your plan.</p></div>`;
 }
 // Auto-renewal box for an active paid plan (readme rules 29-34)
 function renewBox(ps) {
@@ -401,12 +432,14 @@ function dashView() {
     <div><b>${nextLabel}</b><span>Next monthly top-up</span></div>
     <div><b>${ps.demoUsed ? "Used" : "Available"}</b><span>Free demo</span></div></div>
    ${renewBox(ps)}
+   ${admin ? "" : premiumNote(ps)}
    ${action}
    ${reqs ? `<h3 style="margin-top:30px">Your 3D models</h3><div class="tablewrap"><table><thead><tr><th>Plan</th><th>Status</th><th>3D model</th></tr></thead><tbody>${reqs}</tbody></table></div>
      ${ps.keep ? `<p class="sub" style="font-size:14px;margin-top:10px">Your models are saved until <b>${fmtDate(ps.keep)}</b>${ps.state === "none" ? "" : ` (${C.keepYears} years after your plan ends; renewing resets this)`}. <a href="readme.html">Plan rules</a></p>` : ""}` : ""}
    <div class="row" style="margin-top:26px">${admin ? "" : `<button class="btn ghost small" id="editKyc">Edit my details</button>`}<button class="btn ghost small" id="out">Sign out</button></div>`;
 
   app.querySelectorAll("button[data-plan]").forEach(b => b.onclick = () => { want = b.dataset.plan; S.msg = null; dashView(); });
+  if (fromPaywall && !S.pwShown) { const t = app.querySelector(".premium-box, .planpick"); if (t) { S.pwShown = true; requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "smooth" })); } }
   mountSubscribe(app);
   const cr = $("#cancelRenew");
   if (cr) cr.onclick = () => {

@@ -143,6 +143,28 @@
     display: flex; align-items: center; justify-content: center; transition: transform .15s, box-shadow .15s; }
   #catalog .chip img { width: 90%; height: 90%; object-fit: contain; opacity: 0; transition: opacity .3s; } #catalog .chip img.ok { opacity: 1; }
   #catalog .chip:hover, #catalog .chip:focus-visible { transform: scale(1.09); box-shadow: 0 0 0 2.5px var(--acc), 0 6px 14px rgba(0,0,0,.35); outline: none; z-index: 2; }
+  /* premium designs: gold crown on the picture; locked ones open the paywall (Read me rule 43) */
+  #catalog .chip.prem { overflow: visible; } #catalog .chip.prem img { border-radius: 50%; }
+  #catalog .chip .crown { position: absolute; top: -4px; right: -4px; width: 25px; height: 25px; border-radius: 50%; background: #1f1a14; box-shadow: 0 0 0 2px #e9b949, 0 2px 6px rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; }
+  #catalog .chip .crown svg { width: 15px; height: 15px; display: block; }
+  #paywall { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(12,9,6,.66); }
+  #paywall[hidden] { display: none; }
+  #paywall .pwCard { position: relative; width: min(420px, 100%); max-height: calc(100% - 8px); overflow: auto; background: #1f1a15; color: #f6efe6; border: 1px solid rgba(233,185,73,.5);
+    border-radius: 18px; padding: 26px 22px 20px; box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: popIn .2s ease-out both; }
+  #paywall .pwX { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #f6efe6; font-size: 22px; line-height: 1; cursor: pointer; }
+  #paywall .pwX:hover, #paywall .pwX:focus-visible { background: rgba(255,255,255,.22); outline: none; }
+  #paywall .pwCrown { width: 54px; height: 54px; border-radius: 50%; background: #2c241b; box-shadow: 0 0 0 2px #e9b949; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  #paywall .pwCrown svg { width: 30px; height: 30px; }
+  #paywall h3 { margin: 0 0 4px; font-size: 21px; font-weight: 700; color: #fff; }
+  #paywall .pwSub { margin: 0 0 14px; font-size: 14px; color: #d9cbbb; line-height: 1.45; }
+  #paywall ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 9px; }
+  #paywall li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: #f6efe6; }
+  #paywall li::before { content: ''; flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: #e9b949 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23241a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  #paywall .pwPrice { margin: 0 0 14px; font-size: 14px; color: #f6efe6; } #paywall .pwPrice b { color: #f2c14e; }
+  #paywall .pwGo { display: block; width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: #e9b949; color: #241a0c; font: 700 16px system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+  #paywall .pwGo:hover { background: #f2c85e; } #paywall .pwGo:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #paywall small { display: block; margin-top: 10px; font-size: 12px; color: #c9b9a7; text-align: center; line-height: 1.45; }
   #catalog .chip.txt { font-size: 11px; color: #2a2520; line-height: 1.15; padding: 6px; text-align: center; font-weight: 600; }
   #catalog .cpop { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(var(--R, 560px), calc(100vw - 24px)); display: none; flex-wrap: wrap; gap: 6px; padding: 8px;
     background: rgba(24,26,31,.95); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
@@ -354,6 +376,7 @@
   <small>Your layout saves automatically in this browser, and 💾 Save file downloads the page with your layout stored inside it, so it opens the same anywhere. Pick a style tab, then a piece. Select any piece and use 🎨 Colour to change its wood, fabric, accent, metal or stone colour. Resize: drag a gold corner handle, or hold Shift and drag the piece. Sofas gain seats and fridges gain doors as they get wider. Everything except walls can be selected and deleted: furniture, kitchen counters, bathroom fittings, doors, window glass and railings. Reset brings them all back. New pieces appear in the middle of the view. Your layout saves automatically in this browser; use Export to keep a copy or move it to another device.</small>
   </div>
 </div>
+<div id="paywall" role="dialog" aria-modal="true" aria-labelledby="pwT" hidden><div class="pwCard"><button type="button" class="pwX" id="pwX" aria-label="Close">&times;</button><div class="pwCrown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5l4.6 3.8L12 5l4.4 7.3L21 8.5l-1.9 10H4.9z" fill="#f2c14e" stroke="#7a4f08" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.2 20.2h13.6" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/></svg></div><h3 id="pwT">This is a Premium design</h3><p class="pwSub" id="pwSub"></p><ul id="pwList"></ul><p class="pwPrice" id="pwPrice"></p><button type="button" class="pwGo" id="pwGo">Get Premium</button><small>Opens our subscribe page in a new tab. Once your plan is active, reload this 3D plan to use every Premium design.</small></div></div>
 <div id="progress"></div>
 <div id="err">Could not load the 3D engine (Three.js from unpkg.com).<br>Please check your internet connection and reload.</div>
 
@@ -4389,6 +4412,11 @@ const LIV2_COLORS = {
   curio: { main: '#8a5a36', accent: '#c9a15a' }, tree: { main: '#7a4a2a' }, lowshelf: { main: '#6e4a33' },
 };
 const IMG_KINDS = new Set(['sSofa2', 'sChair2', 'sTable2', 'sTv2', 'sShelf2']);
+/* Premium designs (Read me rule 43): every type of these kinds wears a gold crown in the wheel. On griharambha.com the viewer is told
+   whether the signed-in customer has an active Monthly or Yearly plan; without one, picking a premium type opens the paywall. */
+const PREMIUM_KINDS = new Set();
+const PREMIUM_LOCKED = !!(VIEWCFG && VIEWCFG.premium === false);
+const CROWN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5l4.6 3.8L12 5l4.4 7.3L21 8.5l-1.9 10H4.9z" fill="#f2c14e" stroke="#7a4f08" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.2 20.2h13.6" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/></svg>';
 const liv2Colors = v => ({ ...LIV2_BASE, ...(LIV2_COLORS[v] || {}) });
 /* plan shapes are drawn in (u, v) and stored as (u, -v) so they extrude upwards with the helpers below */
 function planShape(pts) { const s = new THREE.Shape(); pts.forEach(([u, v], i) => i ? s.lineTo(u, -v) : s.moveTo(u, -v)); s.closePath(); return s; }
@@ -6108,8 +6136,185 @@ function sGreen2(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'potgrid') {
   else if (v === 'whitestand') { grid(0, W, 40, 84, 6, M.metal); for (const u of [W * .3, W * .7]) { f.rod(u, 1.5, 76, u, 6, 72, .2, M.metal, 4); f.cyl(u, 6, 3, 66, 72, M.ceramic, 14, 3.4); plant(u, 6, 72, .35, 1); } for (const [u, w] of [[0, 2], [W - 1, 2], [0, L - 1], [W - 1, L - 1]]) f(u, w - 1, u + 1, w, 0, 36, M.metal); for (const z of [2, 18, 34]) { f(0, 1, W, L, z, z + .8, M.metal); for (let u = 5; u < W - 3; u += 8) { f.cyl(u, (L + 1) / 2, 2.6, z + .8, z + 5, P[Math.floor(u) % 2], 14, 3); plant(u, (L + 1) / 2, z + 5, .38, Math.floor(u + z)); } } }
   else { for (const [u, w] of [[0, 0], [W - 2, 0], [0, L - 2], [W - 2, L - 2]]) f(u, w, u + 2, w + 2, 0, 48, M.wood); for (const z of [4, 20, 36, 47]) { f(0, 0, W, L, z, z + 1.5, M.wood); if (z < 47) for (let u = 5; u < W - 3; u += 8) { f.cyl(u, L / 2, 3, z + 1.5, z + 7, M.pot, 16, 3.6); plant(u, L / 2, z + 7, .42, Math.floor(u)); } } }
 }
+/* ---------- Premium collection (Read me rule 43): 20 luxury designs, each from a Pinterest reference; gold crown in the wheel, subscribers only ---------- */
+Object.assign(M, {
+  onyx: std({ map: TEX.trav, color: '#f2c98c', roughness: .18, emissive: '#ffb04a', emissiveMap: TEX.trav, emissiveIntensity: .55 }),
+  crystal: std({ color: '#f4f8ff', metalness: .1, roughness: .02, transparent: true, opacity: .6, emissive: '#fff3d6', emissiveIntensity: .18 }),
+  bottle: std({ color: '#1f3326', roughness: .12, metalness: .2 }),
+});
+Object.assign(BED2_COLORS, { sPrem: {
+  lowplinth: { fabric: '#b3a493', stone: '#d9c9ad' }, lounge: { main: '#4a2c1a', fabric: '#a35a2a', metal: '#1d1b1a' }, onyxtable: { accent: '#c9a15a' },
+  onyxtv: { stone: '#eeeae4', accent: '#c9a15a', main: '#4a2e1c' }, leatherwall: { fabric: '#6b3f26', main: '#2e2119', accent: '#c9a15a', lower: '#c9a27a' },
+  jewelisland: { main: '#ece6dc', fabric: '#2f3c55', accent: '#c9a15a' }, hollywood: { main: '#f4f1ec', accent: '#c9a15a', fabric: '#ecd6d0', stone: '#f3efe9' },
+  champagne: { main: '#c9ae84', stone: '#f1ede8', accent: '#d8b66a' }, ovaldining: { stone: '#f2efea', fabric: '#1f4a3c', accent: '#c9a15a' },
+  winewall: { metal: '#1d1b1a', main: '#4a2f1f', accent: '#c9a15a' }, doublevanity: { main: '#5a3826', stone: '#ece7df', accent: '#c9a15a' },
+  execdesk: { main: '#4a2c1a', fabric: '#2f2a28', accent: '#c9a15a' }, onyxpartition: { accent: '#c9a15a' }, quiltedwall: { fabric: '#e8dccb', accent: '#c9a15a' },
+  crystaltier: { accent: '#d4af37' }, goldrings: { accent: '#d4af37' }, marbletemple: { stone: '#f4f1ea', accent: '#c9a15a' },
+  goldart: { art: '#1f2a3a', accent: '#c9a15a' }, daybed: { main: '#a8743f', fabric: '#ece6da', lower: '#b5653a' }, olivetree: { stone: '#e3d6bf', main: '#6b5a45' },
+} });
+IMG_KINDS.add('sPrem'); PREMIUM_KINDS.add('sPrem');
+function premRing(f, u, v, z, r, tube, mat) {                              // horizontal ring (LED / gold hoop)
+  const [x, y] = f.xy(u, v), g = new THREE.TorusGeometry(r * K, tube * K, 8, 72); g.rotateX(Math.PI / 2);
+  const m = new THREE.Mesh(g, mat); m.position.set(x * K, z * K, -y * K); m.castShadow = false; BUILD_PARENT.add(m); return m;
+}
+function sPrem(x1, y1, x2, y2, back = 'S', st = 'modern', v = 'lowplinth') {
+  const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L, c = W / 2, cv = L / 2;
+  const rect = (u1, v1, u2, v2, z1, z2, t, mat) => { f(u1, v1, u2, v1 + t, z1, z2, mat); f(u1, v2 - t, u2, v2, z1, z2, mat); f(u1, v1, u1 + t, v2, z1, z2, mat); f(u2 - t, v1, u2, v2, z1, z2, mat); };
+  const knob = (u, vv, z, w = 4) => f(u - w / 2, vv, u + w / 2, vv + .7, z, z + .7, M.accent);
+  if (v === 'lowplinth') {                     // Italian low-slung taupe sofa on a travertine plinth (Siena plinth-base sofa, Mateo low modular)
+    f(3, 3, W - 3, L - 3, 0, 5, M.trav); pShape(f, rrPlan(0, 0, W, L, 4), 5, 12, M.fabric, 1.5);
+    pShape(f, rrPlan(0, 0, W, 11, 4), 12, 27, M.fabric, 2.5); for (const a of [0, W - 7]) pShape(f, rrPlan(a, 0, a + 7, L, 3), 12, 21, M.fabric, 2);
+    const cw = (W - 14) / 3; for (let i = 0; i < 3; i++) { const a = 7 + i * cw; pShape(f, rrPlan(a + .4, 10, a + cw - .4, L - .5, 3), 12, 18, M.fabric, 2); pShape(f, rrPlan(a + 1, 8, a + cw - 1, 15, 3), 18, 31, M.fabric, 2.6); }
+    for (const u of [11, W - 11]) f.rod(u, 14, 21.5, u, L - 5, 21.5, 3.2, M.fabric2, 16);
+    pShape(f, rrPlan(20, 13.5, 33, 17, 2), 18, 29, M.trav, 1.2);
+  } else if (v === 'lounge') {                 // cognac leather lounge chair + ottoman, walnut shell on a black star base
+    const star = (vv, n, r, z) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + .3; f.rod(c, vv, z, c + Math.cos(a) * r, vv + Math.sin(a) * r, .6, .8, M.metal, 8); } };
+    f.cyl(c, 17, 1.3, 1, 13, M.metal, 12); star(17, 5, 12, 2);
+    pShape(f, rrPlan(3, 6, W - 3, 30, 5), 12, 15, M.wood, .8); pShape(f, rrPlan(4, 7, W - 4, 29, 4), 15, 20, M.leather, 2);
+    for (let k = 0; k < 8; k++) { const z = 19 + k * 3.6, vb = 6 - k * .9; pShape(f, rrPlan(3, vb, W - 3, vb + 3, 2), z, z + 3.7, M.wood, .3); pShape(f, rrPlan(4.5, vb + 2.6, W - 4.5, vb + 6.6, 2), z, z + 3.7, M.leather, 1); }
+    pShape(f, rrPlan(7, -2, W - 7, 4, 3), 48, 56, M.leather, 1.6);
+    for (const a of [1, W - 4.5]) { f(a, 10, a + 3.5, 26, 20, 24.5, M.wood); pShape(f, rrPlan(a, 10, a + 3.5, 26, 1.2), 24.5, 26.2, M.leather, .5); }
+    f.cyl(c, 43, 1, 1, 9, M.metal, 10); star(43, 4, 7, 1.5);
+    pShape(f, rrPlan(5, 36, W - 5, L, 4), 9, 12, M.wood, .6); pShape(f, rrPlan(6, 37, W - 6, L - 1, 3), 12, 17, M.leather, 1.8);
+  } else if (v === 'onyxtable') {              // backlit honey-onyx slab top on a gilt-brass frame (vintage onyx + gold coffee tables)
+    for (const [a, b] of [[2, 2], [W - 3.2, 2], [2, L - 3.2], [W - 3.2, L - 3.2]]) f(a, b, a + 1.2, b + 1.2, 0, 14, M.accent);
+    rect(2, 2, W - 2, L - 2, 12.6, 14, 1.2, M.accent); rect(2, 2, W - 2, L - 2, 4, 5, 1.2, M.accent);
+    f(3.2, 3.2, W - 3.2, L - 3.2, 4.6, 5, M.glass, false); pShape(f, rrPlan(0, 0, W, L, 3), 14, 16.2, M.onyx, .3);
+  } else if (v === 'onyxtv') {                 // full-height backlit onyx TV wall, gold inlay lines, floating marble console (backlit onyx TV walls)
+    f(0, 0, W, 1.2, 0, 96, M.onyx, false);
+    for (const u of [W / 3, W * 2 / 3]) f(u - .3, 1.2, u + .3, 1.5, 0, 96, M.accent, false);
+    f(0, 1.2, W, 1.5, 94.8, 96, M.accent, false); f(0, 1.2, W, 1.5, 0, 1.2, M.accent, false);
+    f(c - 30.5, 1.2, c + 30.5, 2.2, 38.5, 74.5, M.accent); f(c - 29.5, 2.2, c + 29.5, 3.6, 39.5, 73.5, M.black); f(c - 28.8, 3.6, c + 28.8, 3.65, 40.2, 72.8, M.screen, false);
+    pShape(f, rrPlan(10, 1.2, W - 10, 16, 1), 14, 22, M.marble, .3); f(12, 15.8, W - 12, 16.1, 17.6, 18.4, M.accent);
+    wGlow(f, 10, 2, W - 10, 14, 1.3, 'down');
+    for (const a of [3, W - 25]) for (const z of [52, 64]) f(a, 1.2, a + 22, 10, z, z + 1.2, M.wood);
+  } else if (v === 'leatherwall') {            // hotel-style bed: full-wall leather channel headboard, lit side panels, floating nightstands (hotel headboard lights, LED leather beds)
+    const n = 7, pw = W / n;
+    for (let i = 0; i < n; i++) wShape(f, rrShape(i * pw + .25, 14, (i + 1) * pw - .25, 70, 1.8), 0, 3.2, M.leather, 1);
+    f(0, 0, W, 3.7, 70, 71.2, M.accent); f(0, 0, W, 3.7, 12.8, 14, M.accent);
+    for (const u of [18.5, W - 18.5]) { f(u - .4, 3.2, u + .4, 3.6, 24, 66, M.cove, false); wGlow(f, u - 9, 24, u + 9, 66, 3.7, 'band'); }
+    for (const a of [1, W - 17]) { f(a, 3.2, a + 16, 19, 14, 22, M.wood); knob(a + 8, 19, 18.5, 5); f(a + 1, 3.6, a + 15, 18, 13.6, 14, M.cove, false); }
+    const b1 = c - 33, b2 = c + 33; f(b1 + 3, 4, b2 - 3, 83, 0, 4, M.black); pShape(f, rrPlan(b1, 3.2, b2, 86, 2), 4, 12, M.wood, .6);
+    f(b1 + 1.5, 4, b2 - 1.5, 84.5, 12, 21, M.sheet); pShape(f, rrPlan(b1 + 1, 32, b2 - 1, 85.5, 2), 18.5, 22.5, M.linen, 1.2);
+    f(b1 + .5, 68, b2 - .5, 80, 21.8, 23.2, M.cabLow); for (let k = 0; k < 2; k++) pShape(f, rrPlan(b1 + 5 + k * 30, 5, b1 + 31 + k * 30, 16, 4), 21, 27, M.sheet, 2.4);
+    pShape(f, rrPlan(c - 12, 14, c + 12, 18, 2), 21, 31, M.cabLow, 1.5);
+  } else if (v === 'jewelisland') {            // closet island: cream lacquer drawers, glass top over a velvet jewellery tray (glass-top closet islands)
+    f(2, 2, W - 2, L - 2, 0, 3, M.black); pShape(f, rrPlan(0, 0, W, L, 2), 3, 32, M.wood, .4);
+    for (const z of [10, 18, 26]) for (const u of [W * .25, W * .75]) { knob(u, -.6, z, 7); knob(u, L - .1, z, 7); f(1, -.05, W - 1, .05, z + 3.6, z + 3.9, M.black); f(1, L - .05, W - 1, L + .05, z + 3.6, z + 3.9, M.black); }
+    f(1.5, 1.5, W - 1.5, L - 1.5, 32, 33, M.velvet); f(1, 1, W - 1, L - 1, 33, 36, M.glass, false); rect(0, 0, W, L, 32, 36.6, 1, M.accent);
+    for (const [u, w] of [[12, 9], [20, 14], [30, 10], [40, 22], [48, 12]]) { f.sph(u, w, 33.5, .7, M.gold); premRing(f, u + 2, w + 5, 33.2, 1.6, .2, M.gold); }
+    f(1, 1, W - 1, L - 1, 3, 3.3, M.cove, false);
+  } else if (v === 'hollywood') {              // white-and-gold Hollywood dressing table, bulb-lit mirror, velvet stool (Hollywood dressing table sets)
+    for (const a of [0, W - 14]) { f(a + .5, .5, a + 13.5, 19.5, 0, 1.5, M.accent); f(a, 0, a + 14, 20, 1.5, 26, M.wood); for (const z of [8, 15, 22]) { knob(a + 7, 20, z, 3); f(a + .5, 19.95, a + 13.5, 20.05, z + 2.5, z + 2.8, M.black); } }
+    f(0, 0, W, 20, 26, 30, M.wood); knob(c, 20, 27.6, 6); f(-.5, -.5, W + .5, 20.5, 30, 31, M.marble);
+    wShape(f, rrShape(4, 34, W - 4, 74, 3), 0, 1, M.accent, .3); wShape(f, rrShape(8, 38, W - 8, 70, 2), 1, 1.3, M.mirror, .1); wGlow(f, 2, 32, W - 2, 76, .2, 'halo');
+    for (let z = 40; z <= 68; z += 7) for (const u of [6, W - 6]) glowShade(f.sph(u, 1.8, z, 1.1, M.bulb));
+    for (let u = 12; u <= W - 12; u += 6) glowShade(f.sph(u, 1.8, 72, 1.1, M.bulb));
+    f.cyl(c, 28, 6.2, 0, 2, M.accent, 28); f.cyl(c, 28, 7, 2, 17, M.velvet, 28, 6.6);
+    for (const [a, b] of [[12, 10], [16, 8]]) f.cyl(a, b, 1.2, 31, 35, M.glass, 12);
+  } else if (v === 'champagne') {              // champagne-gold handleless kitchen with lit glass uppers and marble (ivory-and-gold glass-front kitchens)
+    f(0, 1, W, 22, 0, 4, M.black); const n = 6, dw = W / n;
+    for (let i = 0; i < n; i++) f(i * dw + .15, 0, (i + 1) * dw - .15, 24, 4, 32.4, M.cabinet);
+    f(0, 22.5, W, 24, 32.4, 33.6, M.black); f(0, 23.6, W, 24.1, 33.2, 33.6, M.accent); f(0, 0, W, 24, 33.6, 34.5, M.cabinet);
+    f(0, 0, W, 25.5, 34.5, 36, M.marble); f(0, 0, W, 1, 36, 54, M.marble); kSink2(f, W * .3, 3, 36);
+    f(W * .7 - 12, 4, W * .7 + 12, 21, 36, 36.3, M.black); for (const [du, dv] of [[-6, 8], [6, 8], [-6, 17], [6, 17]]) f.cyl(W * .7 + du, dv, 2.4, 36.3, 36.5, M.metal, 16);
+    f(0, 0, W, 1.2, 54, 90, M.cabinet); f(0, 0, W, 13, 54, 55.5, M.cabinet); f(0, 0, W, 13, 88.5, 90, M.cabinet); f(0, 0, 1, 13, 54, 90, M.cabinet); f(W - 1, 0, W, 13, 54, 90, M.cabinet);
+    for (const z of [66, 78]) f(1, 1.2, W - 1, 12, z, z + .5, M.glass, false);
+    for (let i = 0; i <= n; i++) f(Math.min(W - .8, i * dw), 12.4, Math.min(W, i * dw + .8), 13, 55.5, 88.5, M.accent);
+    f(0, 12.4, W, 13, 55.5, 56.3, M.accent); f(0, 12.4, W, 13, 87.7, 88.5, M.accent); f(0, 12.6, W, 12.8, 56.3, 87.7, M.glass, false);
+    f(1, 2, W - 1, 11, 88.1, 88.5, M.cove, false); wGlow(f, 1, 56, W - 1, 88, 1.3, 'down'); f(1, 10, W - 1, 12, 53.6, 54, M.cove, false);
+    for (let u = 8; u < W - 4; u += 12) { f.cyl(u, 6, 3.6, 66.5, 67.3, M.ceramic, 20); f.cyl(u + 5, 7, 1.3, 78.5, 83, M.glass, 12); }
+  } else if (v === 'ovaldining') {             // 8-seat oval marble table on gold pedestals, emerald velvet chairs with gold legs (marble + velvet dining sets)
+    pShape(f, ovalPlan(c, cv, 42, 22), 28.5, 30, M.marble, .5, 64);
+    for (const u of [c - 18, c + 18]) { f.cyl(u, cv, 7, 0, 2, M.accent, 28); f.cyl(u, cv, 5, 2, 28.5, M.marble, 28, 3.6); f.cyl(u, cv, 5.4, 27, 28.5, M.accent, 28); }
+    const chair = (u, w, du, dv) => {
+      for (const [a, b] of [[-7.5, -7.5], [7.5, -7.5], [-7.5, 7.5], [7.5, 7.5]]) f(u + a - .5, w + b - .5, u + a + .5, w + b + .5, 0, 17, M.accent);
+      pShape(f, rrPlan(u - 9, w - 9, u + 9, w + 9, 3), 17, 20.5, M.velvet, 1.2);
+      if (dv) { const b = w - dv * 8.5; pShape(f, rrPlan(u - 9, b - 1.6, u + 9, b + 1.6, 1.5), 20.5, 36, M.velvet, 1); }
+      else { const a = u - du * 8.5; pShape(f, rrPlan(a - 1.6, w - 9, a + 1.6, w + 9, 1.5), 20.5, 36, M.velvet, 1); }
+    };
+    for (const du of [-27, 0, 27]) { chair(c + du, cv - 30, 0, 1); chair(c + du, cv + 30, 0, -1); }
+    chair(c - 51, cv, 1, 0); chair(c + 51, cv, -1, 0);
+    for (const du of [-14, 14]) f.cyl(c + du, cv, 2.5, 30, 38, M.glass, 16, 1.5);
+  } else if (v === 'winewall') {               // floor-to-ceiling wine wall: black steel frames, glass doors, lit walnut racks (steel-framed glass wine walls)
+    const n = 4, cw = W / n;
+    f(0, 0, W, 1, 0, 90, M.wood); f(0, 0, 1.5, 18, 0, 90, M.metal); f(W - 1.5, 0, W, 18, 0, 90, M.metal); f(0, 0, W, 18, 88.5, 90, M.metal); f(0, 0, W, 18, 0, 3, M.metal);
+    for (let i = 1; i < n; i++) f(i * cw - .5, 0, i * cw + .5, 18, 3, 88.5, M.metal);
+    for (let i = 0; i < n; i++) {
+      const a = i * cw + 1.5, b = (i + 1) * cw - 1.5; f(a, 1.5, b, 16, 88, 88.4, M.cove, false); wGlow(f, a, 4, b, 88, 1.1, 'down');
+      for (let z = 11; z < 86; z += 9.5) { f(a, 1, b, 16, z - 2.2, z - 1.8, M.wood); for (let j = 0; j < 3; j++) { const u = a + (b - a) * (j + .5) / 3; f.rod(u, 2, z, u, 13.5, z, 1.5, M.bottle, 10); f.rod(u, 13.5, z, u, 16, z, .55, M.bottle, 6); } }
+      f(a - 1, 17, a, 18, 3, 88.5, M.metal); f(b - 3, 18, b - 2.2, 19, 38, 58, M.accent);
+    }
+    f(1.5, 17.3, W - 1.5, 17.6, 3, 88.5, M.glass, false);
+  } else if (v === 'doublevanity') {           // floating walnut double vanity, marble top + splash, stone vessels, two backlit round mirrors (walnut double vanities)
+    f(0, 0, W, 21, 16, 33, M.wood); f(c - .15, 20.9, c + .15, 21.05, 16, 33, M.black); f(0, 20.9, W, 21.05, 24.8, 25.1, M.black);
+    for (const u of [W * .25, W * .75]) { knob(u, 21, 29, 8); knob(u, 21, 20.5, 8); }
+    f(1, 1, W - 1, 20, 15.7, 16, M.cove, false); f(-.5, 0, W + .5, 22, 33, 35, M.marble); f(0, 0, W, .8, 35, 78, M.marble);
+    for (const u of [W * .27, W * .73]) {
+      f.cyl(u, 12, 7.2, 35, 40.5, M.ceramic, 32, 8.4); f.cyl(u, 12, 7.4, 40.4, 40.6, M.black, 32);
+      f.rod(u, .8, 46, u, 6.5, 45.5, .5, M.accent, 8); f.cyl(u, .8, 1.2, 45, 47, M.accent, 12);
+      wGlow(f, u - 16, 44, u + 16, 76, .85, 'halo'); wMirror(f, u, 60, 11, .8, M.accent, 1);
+    }
+  } else if (v === 'execdesk') {               // walnut executive desk with leather inlay, L-return cabinet and a brass desk lamp (walnut executive desks with return)
+    f(0, 6, W, 36, 28.5, 30, M.wood); f(4, 10, W - 4, 32, 30, 30.15, M.leather);
+    f(1, 8, 19, 34, 0, 28.5, M.wood); for (const z of [8, 16, 24]) { knob(10, 34, z, 5); f(1.5, 33.95, 18.5, 34.05, z + 3, z + 3.3, M.black); }
+    f(19, 8, W - 22, 9.5, 8, 28.5, M.wood); f(W - 22, 8, W - 1, 34, 0, 28.5, M.wood);
+    f(W - 22, 34, W, 60, 28.5, 30, M.wood); f(W - 21, 34, W - 1, 59, 0, 28.5, M.wood); for (const z of [9, 19]) knob(W - 22.1, 46, z, 6);
+    f(W - 20.5, 38, W - 1.5, 57, 30, 30.15, M.leather); f(1.5, 6.5, W - 1.5, 7, 29, 29.6, M.accent);
+    f.cyl(9, 14, 2.6, 30.15, 30.8, M.accent, 16); f.cyl(9, 14, .35, 30.8, 44, M.accent, 8); glowShade(f.cyl(9, 14, 4.2, 42, 47, M.shade, 20, 2.6));
+  } else if (v === 'onyxpartition') {          // backlit onyx partition in a brass frame (backlit onyx entry niches and lobby walls)
+    f(0, 5, 1.5, 9, 0, 96, M.accent); f(W - 1.5, 5, W, 9, 0, 96, M.accent); f(0, 4, W, 10, 0, 3, M.accent); f(0, 5, W, 9, 93, 96, M.accent);
+    f(1.5, 6.4, W - 1.5, 7.6, 3, 93, M.onyx, false); f(1.5, 6, W - 1.5, 8, 47.5, 48.5, M.accent); f(c - .3, 6, c + .3, 8, 3, 93, M.accent);
+  } else if (v === 'quiltedwall') {            // cream quilted leather wall panels with gold trims (quilted leather wall boards)
+    for (let z = 12; z < 84; z += 12) for (let u = 0; u < W - 1; u += 12) wShape(f, rrShape(u + .3, z + .3, u + 11.7, z + 11.7, 2.6), 0, 2.2, M.leather, 1);
+    f(0, 0, W, 2.6, 11, 12, M.accent); f(0, 0, W, 2.6, 84, 85, M.accent); f(0, 0, .8, 2.6, 11, 85, M.accent); f(W - .8, 0, W, 2.6, 11, 85, M.accent);
+    f(0, 0, W, 1, 0, 11, M.wood); for (const u of [8, W - 8]) { f(u - 1.5, 2.6, u + 1.5, 4, 86, 92, M.accent); glowShade(f.cyl(u, 6, 2.4, 88, 93, M.shade, 16, 2.8)); }
+  } else if (v === 'crystaltier') {            // four-tier gold crystal chandelier with raindrop strands (gold tiered crystal chandeliers)
+    f.cyl(c, cv, 4, H - 1.5, H, M.accent, 24); f.cyl(c, cv, .3, H - 14, H - 1.5, M.accent, 8);
+    let z = H - 14, lowest = z;
+    for (const r of [13, 10.5, 8, 5.5]) {
+      premRing(f, c, cv, z, r, .45, M.accent); const n = Math.round(r * 1.7);
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, u = c + Math.cos(a) * r, w = cv + Math.sin(a) * r; f.cyl(u, w, .3, z - 6, z, M.crystal, 6); f.sph(u, w, z - 6.6, .75, M.crystal); }
+      glowShade(f.sph(c, cv, z - 3, 1.8, M.bulb)); lowest = z - 7; z -= 6;
+    }
+    f.sph(c, cv, lowest - 2, 1.6, M.crystal);
+  } else if (v === 'goldrings') {              // three staggered gold LED rings (gold three-ring LED chandeliers)
+    f.cyl(c, cv, 3, H - 1, H, M.accent, 24);
+    for (const [r, dz] of [[16, 20], [12, 26], [8, 32]]) {
+      const z = H - dz; premRing(f, c, cv, z, r, .9, M.accent); glowShade(premRing(f, c, cv, z - .9, r, .45, M.led));
+      for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + r; f.rod(c + Math.cos(a) * r, cv + Math.sin(a) * r, z, c + Math.cos(a) * 2, cv + Math.sin(a) * 2, H - 1, .07, M.black, 4); }
+    }
+  } else if (v === 'marbletemple') {           // white Makrana-marble home temple: pillars, gold arches, domed shikhara, brass bells (white marble mandirs)
+    f(0, 0, W, L, 0, 6, M.marble); f(0, L, W, L + .3, 2.5, 3.5, M.accent); f(2, 1, W - 2, L - 1, 6, 30, M.marble);
+    for (const [a, b] of [[5, c - 1], [c + 1, W - 5]]) { f(a, L - 1, b, L - .6, 10, 28, M.marble); rect(a + 1.5, L - .6, b - 1.5, L - .4, 12, 26, .5, M.accent); knob(a === 5 ? b - 2.5 : a + 2.5, L - .4, 19, 1); }
+    f(0, 0, W, L, 29, 30.5, M.marble); f(2, 1, W - 2, 3, 30.5, 62, M.marble); wArches(f, c, 34, 10, 14, 2, 1.5, .25, 3.1, M.accent); wGlow(f, 4, 31, W - 4, 61, 3.2, 'halo');
+    for (const [u, w] of [[4, 5], [W - 4, 5], [4, L - 4], [W - 4, L - 4]]) { f.cyl(u, w, 2.4, 30.5, 32.5, M.marble, 12); f.cyl(u, w, 1.5, 32.5, 60, M.marble, 12); f.cyl(u, w, 2.4, 60, 62, M.marble, 12); premRing(f, u, w, 46, 1.6, .25, M.accent); }
+    f(0, 0, W, L, 62, 65, M.marble); f(0, L, W, L + .3, 63, 64, M.accent); f.cyl(c, cv, 8.5, 65, 71, M.marble, 32); f.sph(c, cv, 71, 8, M.marble, 1.15);
+    f.cyl(c, cv, 1.2, 79.5, 82, M.accent, 12); f.sph(c, cv, 83.2, 1.5, M.accent); f.cyl(c, cv, .3, 84.5, 86.5, M.accent, 6);
+    for (const [u, w] of [[4, 4], [W - 4, 4], [4, L - 4], [W - 4, L - 4]]) { f.cyl(u, w, 2.6, 65, 67, M.marble, 16); f.sph(u, w, 67, 2.6, M.marble, 1.2); f.sph(u, w, 70.5, .6, M.accent); }
+    for (const u of [c - 9, c + 9]) { f.rod(u, L - 5, 62, u, L - 5, 56, .08, M.accent, 4); f.cyl(u, L - 5, 1.3, 53.5, 56, M.accent, 12, .5); }
+    f(c - 6, 6, c + 6, 12, 30.5, 33, M.marble); glowShade(f.sph(c, L - 8, 31.3, .7, M.bulb));
+  } else if (v === 'goldart') {                // gold-leaf abstract on a navy canvas in a gold frame, backlit (gold-leaf abstract paintings)
+    wBacklight(f, 0, 40, W, 76, .1, 6); wShape(f, rrShape(0, 40, W, 76, .5), .2, 1.6, M.accent, .2); wShape(f, rrShape(1.5, 41.5, W - 1.5, 74.5, .2), 1.6, 1.8, M.petal, .05);
+    for (const [u, z, len, w, a] of [[8, 46, 22, 3.2, -.55], [15, 44, 28, 4, -.5], [24, 49, 19, 2.6, -.62], [31, 45, 25, 3.4, -.48], [38, 52, 15, 2.2, -.6], [12, 60, 9, 1.6, -.7], [41, 44, 12, 1.8, -.4]])
+      wLeaf(f, u, z, len, w, a, 1.8, .25, M.gold);
+    for (const [u, z, len, a] of [[20, 44, 16, -.5], [34, 58, 10, -.6]]) wLeaf(f, u, z, len, 1.2, a, 1.85, .2, M.sheet);
+  } else if (v === 'daybed') {                 // teak canopy daybed with canvas roof, linen drapes and rust pillows (teak canopy daybeds)
+    for (const [a, b] of [[0, 0], [W - 2, 0], [0, L - 2], [W - 2, L - 2]]) f(a, b, a + 2, b + 2, 0, 78, M.wood);
+    f(2, 2, W - 2, L - 2, 4, 12, M.wood); rect(0, 0, W, L, 76, 78, 2, M.wood); f(0, 0, W, L, 78, 78.6, M.linen);
+    pShape(f, rrPlan(3, 3, W - 3, L - 3, 3), 12, 18, M.fabric, 1.6); pShape(f, rrPlan(4, 3, W - 4, 11, 3), 18, 32, M.fabric, 2.4);
+    for (const u of [14, 30, W - 30, W - 14]) pShape(f, rrPlan(u - 7, 10, u + 7, 14, 2), 18, 30, u < c ? M.cabLow : M.fabric2, 1.6);
+    for (const [a, b] of [[2, 1], [W - 12, 1], [2, L - 1.6], [W - 12, L - 1.6]]) f(a, b, a + 10, b + .6, 14, 76, M.linen);
+  } else if (v === 'olivetree') {              // olive tree in a travertine drum planter (olive trees in stone planters)
+    f.cyl(c, cv, 9, 0, 16, M.trav, 32, 9.6); f.cyl(c, cv, 9, 15.2, 15.7, M.moss, 32);
+    const tr = [[c, cv, 15.5], [c + 1.2, cv - .8, 30], [c - .8, cv + .6, 44], [c + .4, cv + .2, 54]];
+    for (let i = 0; i < tr.length - 1; i++) f.rod(...tr[i], ...tr[i + 1], 1.3 - i * .25, M.woodDark, 8);
+    const leafs = [[c - 6, cv, 52, 5.5], [c + 6, cv - 2, 55, 6], [c, cv + 5, 58, 5.5], [c + 1, cv - 5, 60, 5], [c - 4, cv - 3, 63, 5], [c + 4, cv + 3, 64, 5.5], [c, cv, 68, 5.5]];
+    for (const [u, w, z, r] of leafs) { f.rod(c + .4, cv + .2, 50, u, w, z - 2, .35, M.woodDark, 5); f.sph(u, w, z, r, M.leaf2, .8); }
+  }
+}
 /* ---- every piece of furniture is one movable item: { kind, args } (+ pos / rot once moved) ---- */
-const BUILDERS = { sGreen2, sBalc2, sFan2, sFLamp2, sPend2, sShoe2, sPart2, sOChair2, sDesk2, sBath2, sKUnit2, sAppl2, sKLoft2, sPantry2, sDChair2, sDSet2, sDTable2, sWard2, sLoft2, sDress2, sMirror2, sNight2, sBed2, sSofa2, sChair2, sTable2, sTv2, sShelf2, sFloorMirror, sMirrorDresser, sMandirWall, sKitLoft, sAC, sACOut, sDrape, sLoft, sCeilLight, sTvFeature, sWallPanel, sPlantShelf, sPartition, sShapeDining, sPantry, sLadderChair, sWindsor, sRocker, sRecliner, sReclinerSofa, sWingback, sBarrel, sEgg, sPapasan, sBeanBag, sOfficeChair, sDirector, sBarStool, sBench, sChaise, sSwingChair, sJhoola, sSectional, sChesterfield, sFuton, sDiwan, sDaybed, sRoundTable, sGlassTable, sNesting, sTrunk, sCTable, sBenchDining, sWallDining, sBarTable, sFloorDining, sStorageBed, sCanopyBed, sBunkBed, sKidsBed, sFloorBed, sDresser, sChest, sSlidingWardrobe, sTvWall, sLadderShelf, sDisplay, sSideboard, sShoeRack, sWallShelves, sLDesk, sHutchDesk, sWallDesk, sArcLamp, sPendant, sChandelier, sFan, sMirror, sArt, sCurtain, sTallPlant, sPlantStand, sScreen, sBistro, sLounger, sGreenWall, sBathtub, sKitchen, sChair, sStool, sSofa, sTable, sDesk, sDining, sRoundDining, sBed, sNight, sWardrobe, sTvUnit, sBookcase, sLamp, sRug, sMandir, doorLeaf, windowSet, railing, bed, nightstand, wardrobe, sofa, armchair, table, chair, tvUnit, counter, fridge, wc, vanity, shower, desk, plant, shelf, rug, planter, floorLamp, pendant, crate };
+const BUILDERS = { sPrem, sGreen2, sBalc2, sFan2, sFLamp2, sPend2, sShoe2, sPart2, sOChair2, sDesk2, sBath2, sKUnit2, sAppl2, sKLoft2, sPantry2, sDChair2, sDSet2, sDTable2, sWard2, sLoft2, sDress2, sMirror2, sNight2, sBed2, sSofa2, sChair2, sTable2, sTv2, sShelf2, sFloorMirror, sMirrorDresser, sMandirWall, sKitLoft, sAC, sACOut, sDrape, sLoft, sCeilLight, sTvFeature, sWallPanel, sPlantShelf, sPartition, sShapeDining, sPantry, sLadderChair, sWindsor, sRocker, sRecliner, sReclinerSofa, sWingback, sBarrel, sEgg, sPapasan, sBeanBag, sOfficeChair, sDirector, sBarStool, sBench, sChaise, sSwingChair, sJhoola, sSectional, sChesterfield, sFuton, sDiwan, sDaybed, sRoundTable, sGlassTable, sNesting, sTrunk, sCTable, sBenchDining, sWallDining, sBarTable, sFloorDining, sStorageBed, sCanopyBed, sBunkBed, sKidsBed, sFloorBed, sDresser, sChest, sSlidingWardrobe, sTvWall, sLadderShelf, sDisplay, sSideboard, sShoeRack, sWallShelves, sLDesk, sHutchDesk, sWallDesk, sArcLamp, sPendant, sChandelier, sFan, sMirror, sArt, sCurtain, sTallPlant, sPlantStand, sScreen, sBistro, sLounger, sGreenWall, sBathtub, sKitchen, sChair, sStool, sSofa, sTable, sDesk, sDining, sRoundDining, sBed, sNight, sWardrobe, sTvUnit, sBookcase, sLamp, sRug, sMandir, doorLeaf, windowSet, railing, bed, nightstand, wardrobe, sofa, armchair, table, chair, tvUnit, counter, fridge, wc, vanity, shower, desk, plant, shelf, rug, planter, floorLamp, pendant, crate };
 const DEFAULT_LAYOUT = (PLAN.blank ? [] : [
   // Bedroom 1
   ['bed', [0, 170, 80, 230, 'W']], ['nightstand', [0, 148, 18, 166, 'W']], ['nightstand', [0, 234, 18, 252, 'W']],
@@ -6183,7 +6388,7 @@ const KIND_NAMES = { doorLeaf: 'Door', windowSet: 'Window glass', railing: 'Balc
 
 const items = [];
 /* kinds whose first four args are the footprint rectangle (x1, y1, x2, y2): these can be resized */
-const RESIZE_KINDS = new Set(['sGreen2', 'sBalc2', 'sFan2', 'sFLamp2', 'sPend2', 'sShoe2', 'sPart2', 'sOChair2', 'sDesk2', 'sBath2', 'sKUnit2', 'sAppl2', 'sKLoft2', 'sPantry2', 'sDChair2', 'sDSet2', 'sDTable2', 'sWard2', 'sLoft2', 'sDress2', 'sMirror2', 'sNight2', 'sBed2', 'sSofa2', 'sChair2', 'sTable2', 'sTv2', 'sShelf2', 'sFloorMirror', 'sMirrorDresser', 'sMandirWall', 'sKitLoft', 'sAC', 'sACOut', 'sDrape', 'sLoft', 'sCeilLight', 'sTvFeature', 'sWallPanel', 'sPlantShelf', 'sPartition', 'sShapeDining', 'sPantry', 'bed', 'nightstand', 'wardrobe', 'sofa', 'armchair', 'table', 'tvUnit', 'counter', 'fridge', 'wc', 'vanity', 'shower', 'desk', 'shelf', 'rug', 'planter', 'crate',
+const RESIZE_KINDS = new Set(['sPrem', 'sGreen2', 'sBalc2', 'sFan2', 'sFLamp2', 'sPend2', 'sShoe2', 'sPart2', 'sOChair2', 'sDesk2', 'sBath2', 'sKUnit2', 'sAppl2', 'sKLoft2', 'sPantry2', 'sDChair2', 'sDSet2', 'sDTable2', 'sWard2', 'sLoft2', 'sDress2', 'sMirror2', 'sNight2', 'sBed2', 'sSofa2', 'sChair2', 'sTable2', 'sTv2', 'sShelf2', 'sFloorMirror', 'sMirrorDresser', 'sMandirWall', 'sKitLoft', 'sAC', 'sACOut', 'sDrape', 'sLoft', 'sCeilLight', 'sTvFeature', 'sWallPanel', 'sPlantShelf', 'sPartition', 'sShapeDining', 'sPantry', 'bed', 'nightstand', 'wardrobe', 'sofa', 'armchair', 'table', 'tvUnit', 'counter', 'fridge', 'wc', 'vanity', 'shower', 'desk', 'shelf', 'rug', 'planter', 'crate',
   'sLadderChair', 'sWindsor', 'sRocker', 'sRecliner', 'sReclinerSofa', 'sWingback', 'sBarrel', 'sEgg', 'sPapasan', 'sBeanBag', 'sOfficeChair', 'sDirector', 'sBarStool', 'sBench', 'sChaise', 'sSwingChair', 'sJhoola', 'sSectional', 'sChesterfield', 'sFuton', 'sDiwan', 'sDaybed', 'sRoundTable', 'sGlassTable', 'sNesting', 'sTrunk', 'sCTable', 'sBenchDining', 'sWallDining', 'sBarTable', 'sFloorDining', 'sStorageBed', 'sCanopyBed', 'sBunkBed', 'sKidsBed', 'sFloorBed', 'sDresser', 'sChest', 'sSlidingWardrobe', 'sTvWall', 'sLadderShelf', 'sDisplay', 'sSideboard', 'sShoeRack', 'sWallShelves', 'sLDesk', 'sHutchDesk', 'sWallDesk', 'sArcLamp', 'sPendant', 'sChandelier', 'sFan', 'sMirror', 'sArt', 'sCurtain', 'sTallPlant', 'sPlantStand', 'sScreen', 'sBistro', 'sLounger', 'sGreenWall', 'sBathtub',
   'sKitchen', 'sChair', 'sStool', 'sSofa', 'sTable', 'sDesk', 'sDining', 'sRoundDining', 'sBed', 'sNight', 'sWardrobe', 'sTvUnit', 'sBookcase', 'sLamp', 'sRug', 'sMandir']);
 /* per-piece colours: each base material belongs to a colour slot; a piece can override any slot */
@@ -7119,6 +7324,26 @@ function toggleCatalog(v) {
 ed.add.onclick = () => toggleCatalog(!catIsOpen());
 /* styled catalogue: [category, name, kind, width, depth, extra args] — every type exists in all 6 styles */
 const CAT_TYPES = [
+  ['Premium', 'Italian low sofa · travertine plinth', 'sPrem', 100, 38, ['lowplinth']],
+  ['Premium', 'Cognac leather lounger + ottoman', 'sPrem', 34, 50, ['lounge']],
+  ['Premium', 'Backlit onyx coffee table · gold frame', 'sPrem', 48, 28, ['onyxtable']],
+  ['Premium', 'Backlit onyx TV wall · gold inlay', 'sPrem', 120, 16, ['onyxtv']],
+  ['Premium', 'Hotel bed · leather wall headboard, lit', 'sPrem', 110, 86, ['leatherwall']],
+  ['Premium', 'Glass-top jewellery island', 'sPrem', 60, 36, ['jewelisland']],
+  ['Premium', 'Hollywood bulb-mirror dressing table', 'sPrem', 48, 34, ['hollywood']],
+  ['Premium', 'Champagne-gold kitchen · lit glass uppers', 'sPrem', 120, 25, ['champagne']],
+  ['Premium', 'Oval marble dining · 8 emerald velvet chairs', 'sPrem', 120, 80, ['ovaldining']],
+  ['Premium', 'Backlit wine wall · steel glass doors', 'sPrem', 96, 18, ['winewall']],
+  ['Premium', 'Walnut double vanity · backlit round mirrors', 'sPrem', 72, 22, ['doublevanity']],
+  ['Premium', 'Walnut executive desk · leather inlay + return', 'sPrem', 72, 60, ['execdesk']],
+  ['Premium', 'Backlit onyx partition · brass frame', 'sPrem', 48, 14, ['onyxpartition']],
+  ['Premium', 'Quilted leather wall · gold trims', 'sPrem', 96, 3, ['quiltedwall']],
+  ['Premium', 'Four-tier gold crystal chandelier', 'sPrem', 28, 28, ['crystaltier']],
+  ['Premium', 'Three gold LED rings', 'sPrem', 36, 36, ['goldrings']],
+  ['Premium', 'White marble temple · dome + pillars', 'sPrem', 36, 24, ['marbletemple']],
+  ['Premium', 'Gold-leaf abstract art · backlit', 'sPrem', 48, 3, ['goldart']],
+  ['Premium', 'Teak canopy daybed', 'sPrem', 80, 60, ['daybed']],
+  ['Premium', 'Olive tree · travertine planter', 'sPrem', 24, 24, ['olivetree']],
   ['Chairs', 'Dining chair', 'sChair', 18, 20], ['Chairs', 'Wooden ladder-back chair', 'sLadderChair', 18, 19], ['Chairs', 'Windsor spindle chair', 'sWindsor', 20, 19],
   ['Chairs', 'Rocking chair', 'sRocker', 26, 34], ['Chairs', 'Recliner chair', 'sRecliner', 34, 56], ['Chairs', 'Wingback chair', 'sWingback', 32, 34],
   ['Chairs', 'Barrel chair', 'sBarrel', 30, 30], ['Chairs', 'Lounge armchair', 'sSofa', 32, 32], ['Chairs', 'Egg chair', 'sEgg', 34, 34],
@@ -7827,9 +8052,11 @@ const WICONS = {
   next: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M18.5 2.8v4.4h-4.4"/>',
 };
 const wIcon = (key, size, cls = '') => `<svg class="wi${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${WICONS[key] || '<circle cx="12" cy="12" r="5"/>'}</svg>`;
+const PREM_PLACE = {lowplinth: ['living', 'Sofas & sectionals'], lounge: ['living', 'Accent chairs & loungers'], onyxtable: ['living', 'Coffee & side tables'], onyxtv: ['living', 'TV units & TV walls'], leatherwall: ['bedroom', 'Beds'], jewelisland: ['bedroom', 'Wardrobes'], hollywood: ['bedroom', 'Dressers'], champagne: ['kitchen', 'Kitchen units'], ovaldining: ['kitchen', 'Dining sets'], winewall: ['kitchen', 'Pantry & coffee bar'], doublevanity: ['bath', 'Bathroom fittings'], execdesk: ['study', 'Desks'], onyxpartition: ['entry', 'Partitions & dividers'], quiltedwall: ['walls', 'Wall panelling'], crystaltier: ['climate', 'Pendants & chandeliers'], goldrings: ['climate', 'Ceiling lights'], marbletemple: ['mandir', 'Mandirs'], goldart: ['mandir', 'Rugs & wall art'], daybed: ['outdoor', 'Balcony seating'], olivetree: ['mandir', 'Indoor plants']};
 function placeOf([, name, kind, , , ex = []]) {
   const v = ex[0], K2 = (g, sub) => [g, sub];
   switch (kind) {
+    case 'sPrem': return K2(...(PREM_PLACE[v] || ['living', 'Sofas & sectionals']));
     case 'sGreen2': return K2('outdoor', 'Greenery');
     case 'sBalc2': return K2('outdoor', 'Balcony seating');
     case 'sFan2': return K2('climate', 'Ceiling fans');
@@ -7980,15 +8207,35 @@ function setCatLabel(main, sub) {
 function pieceItem(row, st) {
   const [, name, kind, w, d, extra = []] = row, colors = defaultColors(kind, st, extra[0]);
   const spec = { kind, args: [-w / 2, -d / 2, w / 2, d / 2, 'S', st, ...extra], name: `${STYLE_NAMES[st]} ${name.toLowerCase()}`, colors };
-  return { title: `${name} · ${ftIn(w)} × ${ftIn(d)}`, key: st + '|' + kind + '|' + name + '|' + extra.join(','), spec, add: () => addFromCatalog(spec) };
+  const premium = PREMIUM_KINDS.has(kind);
+  return { title: `${name} · ${ftIn(w)} × ${ftIn(d)}` + (premium ? ' · Premium' : ''), key: st + '|' + kind + '|' + name + '|' + extra.join(','), spec, premium,
+    add: () => premium && PREMIUM_LOCKED ? showPaywall(name) : addFromCatalog(spec) };
 }
+/* ---------- paywall: one button that opens the subscribe page in a new tab ---------- */
+function showPaywall(name) {
+  const V = VIEWCFG || {}, pr = V.prices || {}, md = V.models || {}, n = PREMIUM_KINDS.size ? catPremiumCount() : 0;
+  const inr = v => '₹' + Number(v).toLocaleString('en-IN'), pw = $('paywall');
+  $('pwSub').textContent = `${name} is part of our Premium collection. Subscribe to Monthly or Yearly to add it to your home.`;
+  const li = [`Every Premium design in the furniture wheel${n ? ` (${n} and counting)` : ''}, marked with a gold crown`,
+    md.monthly ? `${md.monthly} new 3D plans a month on Monthly, ${md.yearly} a month on Yearly` : 'New 3D plans of your homes every month',
+    'Unused 3D plans carry forward to the next month', 'Walk through, redecorate and share every plan on phone or laptop'];
+  const ul = $('pwList'); ul.textContent = ''; for (const t of li) { const e = document.createElement('li'); e.textContent = t; ul.appendChild(e); }
+  $('pwPrice').innerHTML = pr.monthly ? `From <b>${inr(pr.monthly)} a month</b> or <b>${inr(pr.yearly)} a year</b>` : '';
+  pw.hidden = false; hideWTip(); setTimeout(() => $('pwGo').focus(), 30);
+}
+function catPremiumCount() { let n = 0; for (const [gk] of CAT_GROUPS) for (const rows of (CAT_INDEX.get(gk) || new Map()).values()) for (const r of rows) if (PREMIUM_KINDS.has(r[2])) n++; return n; }
+function hidePaywall() { $('paywall').hidden = true; }
+$('pwX').onclick = hidePaywall;
+$('paywall').addEventListener('click', e => { if (e.target.id === 'paywall') hidePaywall(); });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('paywall').hidden) { e.stopImmediatePropagation(); hidePaywall(); } }, true);
+$('pwGo').onclick = () => { window.open((VIEWCFG && VIEWCFG.payUrl) || 'plan.html?go=premium#app', '_blank', 'noopener'); hidePaywall(); };
 function catItems() {                                                  // what the outer arcs show right now
   const st = catTab, q = catQuery.trim().toLowerCase();
   if (st === 'essentials') return { title: 'Basic pieces (no style)', unit: 'pieces', items: ESSENTIALS.map(c => ({ text: c.name, title: c.name, add: () => addFromCatalog({ kind: c.kind, args: c.args }) })) };
   if (q) {
     const rows = [];
     for (const [gk, , gname, subs] of CAT_GROUPS) for (const sub of subs) for (const r of ((CAT_INDEX.get(gk) || new Map()).get(sub) || []))
-      if ((r[1] + ' ' + sub + ' ' + gname).toLowerCase().includes(q)) rows.push(r);
+      if ((r[1] + ' ' + sub + ' ' + gname + (PREMIUM_KINDS.has(r[2]) ? ' premium' : '')).toLowerCase().includes(q)) rows.push(r);   // "premium" finds every crowned design
     return { title: rows.length ? `Search “${catQuery.trim()}”` : `Nothing matches “${catQuery.trim()}”`, unit: 'found', items: rows.map(r => pieceItem(r, st)) };
   }
   const g = CAT_GROUPS.find(x => x[0] === catGroup) || CAT_GROUPS[0];
@@ -8099,6 +8346,7 @@ function buildPieces() {
         else { if (!thumbWait.has(it.key)) thumbWait.set(it.key, []); thumbWait.get(it.key).push(img); thumbQueue.push({ key: it.key, spec: it.spec }); }
         b.appendChild(img);
       } else b.textContent = it.text;
+      if (it.premium) { b.classList.add('prem'); b.insertAdjacentHTML('beforeend', '<span class="crown">' + CROWN_SVG + '</span>'); b.setAttribute('aria-label', (PREMIUM_LOCKED ? 'Premium, locked: ' : 'Add premium ') + it.title); }
       b.onclick = it.add; b.onmouseenter = b.onfocus = () => showWTip(it.title, x, y - CW.t / 2 - 6); b.onmouseleave = b.onblur = hideWTip;
       L.appendChild(b);
   });

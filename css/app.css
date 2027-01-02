@@ -55,8 +55,35 @@ nav .wrap{display:flex;align-items:center;gap:16px;min-height:68px;padding-inlin
 
 .panel{background:var(--card);border-radius:24px;padding:clamp(20px,3.5vw,40px)}
 .tabs2{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
-.tabs2 button{min-height:42px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:inherit;font:600 15px Mulish,sans-serif;cursor:pointer}
+.tabs2 button{min-height:42px;padding:0 18px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--ink) 32%,transparent);background:transparent;color:inherit;font:600 15px Mulish,sans-serif;cursor:pointer}
 .tabs2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Monthly / Yearly picker: two clear cards, the chosen one outlined in the accent colour with a tick */
+.planpick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:20px}
+.planpick button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px 16px 14px 48px;border-radius:16px;
+ border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.planpick button:hover{border-color:color-mix(in srgb,var(--ink) 55%,transparent)}
+.planpick button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,var(--bg));box-shadow:0 0 0 1px var(--acc)}
+.pp-tick{position:absolute;left:16px;top:18px;width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent)}
+.planpick button[aria-pressed=true] .pp-tick{border-color:var(--acc);background:var(--acc)}
+.planpick button[aria-pressed=true] .pp-tick::after{content:"";position:absolute;left:5px;top:3px;width:6px;height:10px;border:solid var(--onacc);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.pp-name{font:700 16px Mulish,sans-serif;color:var(--ink)}
+.pp-price{font:400 26px/1.15 Marcellus,Georgia,serif;color:var(--ink)}.pp-price small{font:600 14px Mulish,sans-serif;color:var(--soft)}
+.pp-note{font-size:14px;color:var(--soft)}
+.pp-badge{position:absolute;top:-11px;right:12px;padding:2px 10px;border-radius:999px;background:var(--acc);color:var(--onacc);font:700 12px Mulish,sans-serif;letter-spacing:.2px}
+@media(max-width:420px){.planpick{grid-template-columns:minmax(0,1fr)}}
+/* Razorpay's Subscribe box: darker text (its own greys are too faint) and only the plan picked above */
+form.rzp-sub .subscription-button-widget{border:1.5px solid #d6cbc1!important;border-radius:16px!important;color:#1d1612!important;max-width:440px}
+form.rzp-sub .item-title{color:#1d1612!important;font-weight:700!important;font-size:15px!important}
+form.rzp-sub .item-description,form.rzp-sub .plan-frequency{color:#4a3d34!important}
+form.rzp-sub .amount,form.rzp-sub .amount b{color:#1d1612!important}
+form.rzp-sub .item-label.rzp-other{display:none!important}
+/* Premium paywall landing box (Read me rule 43) */
+.premium-box{border:1.5px solid light-dark(#b8891f,#d9a93a);background:color-mix(in srgb,#e9b949 10%,var(--card));border-radius:18px;padding:18px 20px;margin:18px 0 22px}
+.premium-box h3{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.premium-box .crown{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1f1a14;color:#f2c14e;font-size:20px;box-shadow:0 0 0 2px #e9b949}
+.premium-box ul{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;font-size:15.5px}
+.premium-box li{padding-left:26px;position:relative}
+.premium-box li::before{content:"";position:absolute;left:3px;top:7px;width:12px;height:7px;border:solid light-dark(#8a5a0b,#f2c14e);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .fgrid .full{grid-column:1/-1}
 @media(max-width:560px){.fgrid{grid-template-columns:minmax(0,1fr)}}
