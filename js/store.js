@@ -1,4 +1,4 @@
-import { capOf, topUp } from "./pool.js?v=202701021108";
+import { capOf, topUp } from "./pool.js?v=202701021122";
 // Data layer for the 3D plan service.
 // Live: Firebase Auth + Firestore (rules in firestore.rules enforce the limits).
 // Preview: on localhost with no Firebase config, a browser-only stand-in for testing.
@@ -181,6 +181,9 @@ async function firebaseStore(cfg) {
     file: async id => (await get(d("files", id)) || {}).img || "",
     // 3D engine: drafts in models/<id>; the customer can open one only after approval
     model: id => get(d("models", id)),
+    // Premium designs list (Read me rule 44): everyone reads it; only the admin can save it (firestore.rules)
+    premiumList: () => get(d("config", "premium")),
+    savePremium: (add, remove) => F.setDoc(d("config", "premium"), { add, remove, updated: now(), by: (auth.currentUser && auth.currentUser.email) || "" }),
     async approve(rid, mid, link) {
       const b = F.writeBatch(db);
       b.update(d("models", mid), { approved: true });
@@ -343,6 +346,9 @@ function previewStore(cfg) {
       if (!m || (!m.approved && !(u && (m.uid === u.uid || (u.verified && cfg.adminEmails.includes(u.email)))))) fail("permission-denied");
       return { id: mid, ...m };
     },
+    async premiumList() { return (load().config || {}).premium || null; },
+    async savePremium(add, remove) { const db = load(), u = cur(); if (!(u && u.verified && cfg.adminEmails.includes(u.email))) fail("permission-denied");
+      db.config = db.config || {}; db.config.premium = { add, remove, updated: Date.now(), by: u.email }; save(db); },
     async approve(rid, mid, link) { const db = load(); db.models[mid].approved = true; Object.assign(db.requests[rid], { status: "delivered", link, checked: true }); save(db); },
     async retryEngine(rid) { const db = load(); db.requests[rid].status = "new"; db.requests[rid].studioRetry = true; delete db.requests[rid].engine; save(db); },
     async refundModel(rid, uid) { const db = load(), p = db.pools[uid]; if (p) { p.credits = p.credits + 1; p.used = Math.max(0, p.used - 1); }

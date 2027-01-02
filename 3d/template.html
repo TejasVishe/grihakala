@@ -144,8 +144,7 @@
   #catalog .chip img { width: 90%; height: 90%; object-fit: contain; opacity: 0; transition: opacity .3s; } #catalog .chip img.ok { opacity: 1; }
   #catalog .chip:hover, #catalog .chip:focus-visible { transform: scale(1.09); box-shadow: 0 0 0 2.5px var(--acc), 0 6px 14px rgba(0,0,0,.35); outline: none; z-index: 2; }
   /* premium designs: gold crown on the picture; locked ones open the paywall (Read me rule 43) */
-  #catalog .chip.prem { overflow: visible; } #catalog .chip.prem img { border-radius: 50%; }
-  #catalog .chip .crown { position: absolute; top: -4px; right: -4px; width: 25px; height: 25px; border-radius: 50%; background: #1f1a14; box-shadow: 0 0 0 2px #e9b949, 0 2px 6px rgba(0,0,0,.45);
+  #catalog .chip .crown { position: absolute; top: calc(14.6% + 3px); right: calc(14.6% + 3px); width: 25px; height: 25px; border-radius: 50%; background: #1f1a14; box-shadow: 0 0 0 2px #e9b949, 0 2px 6px rgba(0,0,0,.45);
     display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; }
   #catalog .chip .crown svg { width: 15px; height: 15px; display: block; }
   #paywall { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(12,9,6,.66); }
@@ -165,6 +164,16 @@
   #paywall .pwGo { display: block; width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: #e9b949; color: #241a0c; font: 700 16px system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
   #paywall .pwGo:hover { background: #f2c85e; } #paywall .pwGo:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #paywall small { display: block; margin-top: 10px; font-size: 12px; color: #c9b9a7; text-align: center; line-height: 1.45; }
+  /* admin only (Read me rule 44): + / − beside each picture marks it Premium; the Save bar stores the list for every customer */
+  #catalog .pmark { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; pointer-events: auto; z-index: 3;
+    background: #2a2d33; color: #fff; font: 700 17px/24px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.45); }
+  #catalog .pmark.on { background: #e9b949; color: #241a0c; box-shadow: 0 0 0 2px #241a0c, 0 2px 6px rgba(0,0,0,.45); }
+  #catalog .pmark:hover, #catalog .pmark:focus-visible { transform: scale(1.12); outline: none; }
+  #premAdmin { position: fixed; z-index: 7; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px;
+    background: rgba(31,26,21,.92); color: #f6efe6; border: 1px solid #e9b949; border-radius: 999px; font: 600 13px system-ui, sans-serif; white-space: nowrap; }
+  #premAdmin[hidden] { display: none; }
+  #premAdmin button { border: 0; border-radius: 999px; padding: 7px 14px; font: 700 13px system-ui, sans-serif; cursor: pointer; background: #e9b949; color: #241a0c; }
+  #premAdmin button:disabled { background: #5a5046; color: #cfc3b5; cursor: default; }
   #catalog .chip.txt { font-size: 11px; color: #2a2520; line-height: 1.15; padding: 6px; text-align: center; font-weight: 600; }
   #catalog .cpop { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(var(--R, 560px), calc(100vw - 24px)); display: none; flex-wrap: wrap; gap: 6px; padding: 8px;
     background: rgba(24,26,31,.95); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
@@ -377,6 +386,7 @@
   </div>
 </div>
 <div id="paywall" role="dialog" aria-modal="true" aria-labelledby="pwT" hidden><div class="pwCard"><button type="button" class="pwX" id="pwX" aria-label="Close">&times;</button><div class="pwCrown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5l4.6 3.8L12 5l4.4 7.3L21 8.5l-1.9 10H4.9z" fill="#f2c14e" stroke="#7a4f08" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.2 20.2h13.6" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/></svg></div><h3 id="pwT">This is a Premium design</h3><p class="pwSub" id="pwSub"></p><ul id="pwList"></ul><p class="pwPrice" id="pwPrice"></p><button type="button" class="pwGo" id="pwGo">Get Premium</button><small>Opens our subscribe page in a new tab. Once your plan is active, reload this 3D plan to use every Premium design.</small></div></div>
+<div id="premAdmin" role="region" aria-label="Premium admin" hidden><span>Admin · Premium marks: <b id="paN">saved</b></span><button type="button" id="paSave" disabled>Save</button></div>
 <div id="progress"></div>
 <div id="err">Could not load the 3D engine (Three.js from unpkg.com).<br>Please check your internet connection and reload.</div>
 
@@ -4416,6 +4426,11 @@ const IMG_KINDS = new Set(['sSofa2', 'sChair2', 'sTable2', 'sTv2', 'sShelf2']);
    whether the signed-in customer has an active Monthly or Yearly plan; without one, picking a premium type opens the paywall. */
 const PREMIUM_KINDS = new Set();
 const PREMIUM_LOCKED = !!(VIEWCFG && VIEWCFG.premium === false);
+/* the admin's own choices, saved in the website's database (config/premium): add = extra Premium types, remove = built-in ones made free */
+const PREM_ADMIN = !!(VIEWCFG && VIEWCFG.admin && !VIEW_ONLY);
+const PREM_ADD = new Set((VIEWCFG && VIEWCFG.premAdd) || []), PREM_REMOVE = new Set((VIEWCFG && VIEWCFG.premRemove) || []);
+const premKey = row => row[2] + '|' + ((row[5] || []).join(',')) + '|' + row[1];
+const isPremiumRow = row => { const k = premKey(row); return PREM_ADD.has(k) ? true : PREM_REMOVE.has(k) ? false : PREMIUM_KINDS.has(row[2]); };
 const CROWN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5l4.6 3.8L12 5l4.4 7.3L21 8.5l-1.9 10H4.9z" fill="#f2c14e" stroke="#7a4f08" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.2 20.2h13.6" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/></svg>';
 const liv2Colors = v => ({ ...LIV2_BASE, ...(LIV2_COLORS[v] || {}) });
 /* plan shapes are drawn in (u, v) and stored as (u, -v) so they extrude upwards with the helpers below */
@@ -8207,8 +8222,8 @@ function setCatLabel(main, sub) {
 function pieceItem(row, st) {
   const [, name, kind, w, d, extra = []] = row, colors = defaultColors(kind, st, extra[0]);
   const spec = { kind, args: [-w / 2, -d / 2, w / 2, d / 2, 'S', st, ...extra], name: `${STYLE_NAMES[st]} ${name.toLowerCase()}`, colors };
-  const premium = PREMIUM_KINDS.has(kind);
-  return { title: `${name} · ${ftIn(w)} × ${ftIn(d)}` + (premium ? ' · Premium' : ''), key: st + '|' + kind + '|' + name + '|' + extra.join(','), spec, premium,
+  const premium = isPremiumRow(row);
+  return { title: `${name} · ${ftIn(w)} × ${ftIn(d)}` + (premium ? ' · Premium' : ''), key: st + '|' + kind + '|' + name + '|' + extra.join(','), spec, premium, row,
     add: () => premium && PREMIUM_LOCKED ? showPaywall(name) : addFromCatalog(spec) };
 }
 /* ---------- paywall: one button that opens the subscribe page in a new tab ---------- */
@@ -8223,19 +8238,42 @@ function showPaywall(name) {
   $('pwPrice').innerHTML = pr.monthly ? `From <b>${inr(pr.monthly)} a month</b> or <b>${inr(pr.yearly)} a year</b>` : '';
   pw.hidden = false; hideWTip(); setTimeout(() => $('pwGo').focus(), 30);
 }
-function catPremiumCount() { let n = 0; for (const [gk] of CAT_GROUPS) for (const rows of (CAT_INDEX.get(gk) || new Map()).values()) for (const r of rows) if (PREMIUM_KINDS.has(r[2])) n++; return n; }
+function catPremiumCount() { let n = 0; for (const [gk] of CAT_GROUPS) for (const rows of (CAT_INDEX.get(gk) || new Map()).values()) for (const r of rows) if (isPremiumRow(r)) n++; return n; }
 function hidePaywall() { $('paywall').hidden = true; }
 $('pwX').onclick = hidePaywall;
 $('paywall').addEventListener('click', e => { if (e.target.id === 'paywall') hidePaywall(); });
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('paywall').hidden) { e.stopImmediatePropagation(); hidePaywall(); } }, true);
 $('pwGo').onclick = () => { window.open((VIEWCFG && VIEWCFG.payUrl) || 'plan.html?go=premium#app', '_blank', 'noopener'); hidePaywall(); };
+/* ---------- admin: mark designs Premium and save the list to the website's database (Read me rule 44) ---------- */
+let premDirty = 0;
+function togglePremium(row) {
+  const k = premKey(row), built = PREMIUM_KINDS.has(row[2]);
+  if (isPremiumRow(row)) { PREM_ADD.delete(k); if (built) PREM_REMOVE.add(k); }
+  else { PREM_REMOVE.delete(k); if (!built) PREM_ADD.add(k); }
+  premDirty++; premBar(); swapPieces(0);
+}
+function premBar(msg) {
+  if (!PREM_ADMIN) return;
+  $('premAdmin').hidden = false;
+  $('paN').textContent = msg || (premDirty ? `${premDirty} unsaved change${premDirty === 1 ? '' : 's'}` : `${catPremiumCount()} Premium, saved`);
+  $('paSave').disabled = !premDirty;
+}
+$('paSave').onclick = async () => {
+  const save = window.GR_PREMIUM_SAVE;
+  if (!save) { premBar('Save works on griharambha.com only'); return; }
+  $('paSave').disabled = true; premBar('Saving…');
+  try { await save([...PREM_ADD].sort(), [...PREM_REMOVE].sort()); premDirty = 0; premBar(`${catPremiumCount()} Premium, saved for every customer`); }
+  catch (e) { premBar('Not saved: ' + ((e && e.code) || 'error') + '. Try again'); $('paSave').disabled = false; }
+};
+addEventListener('beforeunload', e => { if (PREM_ADMIN && premDirty) { e.preventDefault(); e.returnValue = ''; } });
+premBar();
 function catItems() {                                                  // what the outer arcs show right now
   const st = catTab, q = catQuery.trim().toLowerCase();
   if (st === 'essentials') return { title: 'Basic pieces (no style)', unit: 'pieces', items: ESSENTIALS.map(c => ({ text: c.name, title: c.name, add: () => addFromCatalog({ kind: c.kind, args: c.args }) })) };
   if (q) {
     const rows = [];
     for (const [gk, , gname, subs] of CAT_GROUPS) for (const sub of subs) for (const r of ((CAT_INDEX.get(gk) || new Map()).get(sub) || []))
-      if ((r[1] + ' ' + sub + ' ' + gname + (PREMIUM_KINDS.has(r[2]) ? ' premium' : '')).toLowerCase().includes(q)) rows.push(r);   // "premium" finds every crowned design
+      if ((r[1] + ' ' + sub + ' ' + gname + (isPremiumRow(r) ? ' premium' : '')).toLowerCase().includes(q)) rows.push(r);   // "premium" finds every crowned design
     return { title: rows.length ? `Search “${catQuery.trim()}”` : `Nothing matches “${catQuery.trim()}”`, unit: 'found', items: rows.map(r => pieceItem(r, st)) };
   }
   const g = CAT_GROUPS.find(x => x[0] === catGroup) || CAT_GROUPS[0];
@@ -8349,6 +8387,16 @@ function buildPieces() {
       if (it.premium) { b.classList.add('prem'); b.insertAdjacentHTML('beforeend', '<span class="crown">' + CROWN_SVG + '</span>'); b.setAttribute('aria-label', (PREMIUM_LOCKED ? 'Premium, locked: ' : 'Add premium ') + it.title); }
       b.onclick = it.add; b.onmouseenter = b.onfocus = () => showWTip(it.title, x, y - CW.t / 2 - 6); b.onmouseleave = b.onblur = hideWTip;
       L.appendChild(b);
+      if (PREM_ADMIN && it.row) {                                        // admin: + marks this type Premium, − makes it free again
+        const m = document.createElement('button'), nm = it.row[1];
+        m.type = 'button'; m.className = 'pmark' + (it.premium ? ' on' : ''); m.textContent = it.premium ? '−' : '+';
+        m.setAttribute('aria-label', (it.premium ? 'Make free: ' : 'Mark as Premium: ') + nm);
+        const inset = Math.max(0, CW.t / 2 - 20) * Math.SQRT1_2;                         // inside the picture's circle, top-left
+        m.style.left = wfx(x - inset) + 'px'; m.style.top = wfx(y - inset) + 'px';
+        m.onmouseenter = m.onfocus = () => showWTip(it.premium ? 'Make free' : 'Mark as Premium', x, y - CW.t / 2 - 6); m.onmouseleave = m.onblur = hideWTip;
+        m.onclick = e => { e.stopPropagation(); togglePremium(it.row); };
+        L.appendChild(m);
+      }
   });
   if (catPages > 1) for (const [x, y, dir] of wheelPeeks()) {             // faded half circles: there are more pieces this way
     const pi = (catPage + dir + catPages) % catPages, it = dir > 0 ? items[pi * per] : items[Math.min(items.length, pi * per + per) - 1];

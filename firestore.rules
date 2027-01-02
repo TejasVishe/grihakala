@@ -185,6 +185,17 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Premium designs list (Read me rule 44): the 3D viewer reads it for everyone; only the admin's Save button writes it
+    match /config/{cid} {
+      allow get: if cid == 'premium';
+      allow list: if false;
+      allow create, update: if isAdmin() && cid == 'premium' && request.resource.data.keys().hasOnly(['add','remove','updated','by'])
+                    && request.resource.data.add is list && request.resource.data.remove is list
+                    && request.resource.data.add.size() <= 2000 && request.resource.data.remove.size() <= 2000
+                    && request.resource.data.updated == request.time && request.resource.data.by == request.auth.token.email;
+      allow delete: if false;
+    }
+
     match /files/{fid} {
       allow get: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
       allow delete: if isAdmin();                          // after the 3-year saving period

@@ -1,6 +1,6 @@
 // Signed-in badge at the top right of every page: the customer's initial, with My account, Dashboard (admin only)
 // and Sign out. Visitors who are not signed in see a "Sign in" button (customers and the studio admin use the same one).
-import { createStore } from "./store.js?v=202701021108";
+import { createStore } from "./store.js?v=202701021122";
 
 const C = window.GR_CONFIG || {};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
