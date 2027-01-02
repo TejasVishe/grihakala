@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="A floor plan sketched by hand in pencil on lined paper">
+<rect width="400" height="300" fill="#fffdf4"/>
+<g stroke="#cfe0ef" stroke-width="1">
+<path d="M0 30H400M0 54H400M0 78H400M0 102H400M0 126H400M0 150H400M0 174H400M0 198H400M0 222H400M0 246H400M0 270H400M0 294H400"/>
+</g>
+<path d="M34 0V300" stroke="#f2b8b0" stroke-width="1.4"/>
+<g fill="none" stroke="#4a4f57" stroke-linecap="round" stroke-linejoin="round">
+<path d="M62 44.5 C130 42 250 46 352 43.5 L354.5 150 C355 200 353 236 352.5 262 L61 263.5 C63 200 60.5 120 62 44.5Z" stroke-width="3.2"/>
+<path d="M63 46 C150 44.5 260 47.5 351 45" stroke-width="1.2" opacity=".55"/>
+<path d="M178 44 C179 90 177.5 120 178.5 150" stroke-width="2.6"/>
+<path d="M178.5 184 C178 220 179.5 240 178.5 263" stroke-width="2.6"/>
+<path d="M62 150.5 C90 151.5 120 149.5 146 150.5" stroke-width="2.6"/>
+<path d="M178 150 C220 151.5 250 148.5 278 150.5" stroke-width="2.6"/>
+<path d="M312 150 C330 150.5 342 149.5 354 150" stroke-width="2.6"/>
+<path d="M146 150.5 A32 32 0 0 1 178 182.5" stroke-width="1.4" stroke-dasharray="3 4"/>
+<path d="M278 150.5 A34 34 0 0 0 312 184" stroke-width="1.4" stroke-dasharray="3 4"/>
+<path d="M98 263 C110 262.5 122 263.5 134 263" stroke="#fffdf4" stroke-width="6"/>
+<path d="M98 263 A36 36 0 0 0 134 227" stroke-width="1.4" stroke-dasharray="3 4"/>
+<path d="M220 44 L300 44.5" stroke-width="6" stroke="#fffdf4"/>
+<path d="M220 40 L300 41 M220 48 L300 48.5" stroke-width="1.6"/>
+<path d="M352 190 L352.5 236" stroke-width="6" stroke="#fffdf4"/>
+<path d="M348 190 L349 236 M356.5 190 L357 236" stroke-width="1.6"/>
+<path d="M198 66 l44 0 0 30 -44 0z M198 72 l44 0" stroke-width="1.5"/>
+<path d="M82 64 l60 0 0 44 -60 0z M82 74 l60 0" stroke-width="1.5"/>
+<path d="M280 190 l54 0 M280 204 l54 0 M280 190 l0 14" stroke-width="1.5"/>
+</g>
+<g font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" fill="#3b4048">
+<text x="86" y="132" font-size="17">Bed 1</text>
+<text x="86" y="148" font-size="12.5">11'×10'</text>
+<text x="236" y="122" font-size="17">Bed 2</text>
+<text x="236" y="138" font-size="12.5">12'×10'</text>
+<text x="84" y="210" font-size="17">Kitchen</text>
+<text x="84" y="226" font-size="12.5">9'×8'</text>
+<text x="212" y="222" font-size="18">Hall</text>
+<text x="212" y="240" font-size="12.5">16'×12'</text>
+<text x="300" y="228" font-size="12" transform="rotate(-90 300 228)">balcony</text>
+</g>
+<g stroke="#4a4f57" stroke-width="1.2" fill="none">
+<path d="M62 280 L354 281 M62 276 L62 285 M354 276 L354 285"/>
+</g>
+<text x="190" y="296" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="12" fill="#3b4048">32'</text>
+<g transform="rotate(-24 330 20)"><rect x="300" y="14" width="96" height="9" rx="2" fill="#f2c14e"/><path d="M300 14 L288 18.5 L300 23Z" fill="#e8caa0"/><path d="M288 18.5 L292 17 L292 20Z" fill="#333"/><rect x="392" y="14" width="8" height="9" fill="#e28a8a"/></g>
+</svg>

@@ -5,19 +5,20 @@
 <script>if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.style.display = "none"; } }</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Get a 3D plan of your home · Griharambha Design Studio</title>
-<meta name="description" content="Get an interactive 3D model of your home from your floor plan. First 3D plan free for registered users. Plans from ₹399/month for 20 models.">
+<title>Turn your 2D plan into a 3D home · free · Griharambha Design Studio</title>
+<meta name="description" content="Upload your 2D floor plan, a screenshot or even a hand sketch on paper, and get a 3D home you can walk through in about 2 minutes. Your first 3D plan is free.">
 <link rel="icon" href="brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="brand/griharambha-favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <meta name="theme-color" content="#2e211a">
-<meta property="og:title" content="Get a 3D plan of your home · free demo">
-<meta property="og:description" content="Interactive 3D model of your home from your floor plan. First one free. Plans from ₹399/month.">
+<meta property="og:title" content="Turn your 2D plan into a 3D home, in minutes · first one free">
+<meta property="og:description" content="Upload a floor plan, screenshot or hand sketch. Walk through your home in 3D in about 2 minutes. First one free.">
 <meta property="og:image" content="https://griharambha.com/brand/og-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;700&family=Tiro+Devanagari+Marathi&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=202701021619">
+<link rel="stylesheet" href="css/app.css?v=202701021804">
+<link rel="stylesheet" href="css/drop.css?v=202701021804">
 </head>
 <body>
 <nav>
@@ -26,35 +27,85 @@
    <svg width="38" height="44" viewBox="-8 -2 116 126" aria-hidden="true"><path d="M0.00 120.0 V50.27 A50.00 50.00 0 0 1 100.00 50.27 V120.0" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><path d="M19.10 120.0 V76.90 A30.90 30.90 0 0 1 80.90 76.90 V120.0" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round"/><path d="M30.90 120.0 V93.36 A19.10 19.10 0 0 1 69.10 93.36 V120.0" fill="none" stroke="var(--acc)" stroke-width="3.6" stroke-linejoin="round"/><path d="M38.20 120.0 V103.54 A11.80 11.80 0 0 1 61.80 103.54 V120.0 Z" fill="var(--acc)"/><path d="M-6 120 H106" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
    <div><b>Griharambha</b><small>Design studio · <span class="dev">गृहारंभ</span></small></div>
   </a>
-  <div class="navlinks"><a class="hide-sm" href="index.html">Home</a><a class="hide-sm" href="#pricing">Pricing</a><a class="btn small" href="#app" id="navAcc">Sign in</a></div>
+  <div class="navlinks"><a class="hide-sm" href="index.html">Home</a><a class="hide-sm" href="#pricing">Pricing</a><a class="hide-sm" href="#app" id="navAcc">Sign in</a><a class="btn small" href="#upload">Upload plan</a></div>
  </div>
 </nav>
 
-<header class="band hero2">
- <div class="wrap">
-  <span class="pill" id="offerPill">🎄 Christmas &amp; New Year Offer · up to 69% off</span>
-  <div class="dev">गृहारंभ</div>
-  <h1>Get a 3D plan of your home</h1>
-  <p>Send us your floor plan and we build an interactive 3D model of your home that you can walk through on your phone or laptop. Your <b>first 3D plan is free</b>. Just register and answer 4 quick questions.</p>
-  <div class="row"><a class="btn" href="#app" data-go="demo">Start my free demo</a><a class="btn ghost" href="#pricing" style="color:#fff">See plans</a></div>
+<header class="band hero2" id="upload">
+ <div class="wrap hero-up">
+  <div>
+   <span class="pill">Free · your first 3D plan costs nothing</span>
+   <div class="dev">गृहारंभ</div>
+   <h1>Turn your 2D plan into a <em>3D home</em>, in minutes</h1>
+   <p>Upload the builder's floor plan, a screenshot, or even a sketch you drew on paper. We turn it into a 3D home you can walk through on your phone or laptop. It's ready in <b>about 2 minutes</b>.</p>
+   <ul class="hero-ticks">
+    <li>No software to install, no drawing skills needed</li>
+    <li>Walk room to room, try furniture and colours</li>
+    <li>Made by Griharambha Design Studio, Kalyan</li>
+   </ul>
+  </div>
+  <div class="drop" id="drop">
+   <div class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
+   <b class="drop-title">Upload your 2D plan</b>
+   <span class="drop-hint">Builder's plan, a scan, a screenshot, or a sketch on paper</span>
+   <img class="drop-thumb" alt="The plan you picked" hidden>
+   <div class="row">
+    <button class="btn big" type="button" data-pick="file">Choose your plan</button>
+    <button class="btn ghost cam-only" type="button" data-pick="camera">Take a photo</button>
+   </div>
+   <p class="drop-msg" aria-live="polite"></p>
+   <p class="drop-free"><span>First 3D plan free</span><span>No card needed</span><span>About 2 minutes</span></p>
+   <input type="file" accept="image/*" hidden aria-label="Choose your plan picture">
+   <input type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of your plan">
+  </div>
  </div>
 </header>
 
 <section class="band">
  <div class="wrap">
-  <h2>How it works</h2>
-  <div class="how">
-   <div><b>Register</b><span>Sign up with Google or your email. It takes a minute.</span></div>
-   <div><b>4 quick questions</b><span>Your name, WhatsApp number, city and home type. That's it.</span></div>
-   <div><b>Free demo</b><span>Upload your floor plan and get your first interactive 3D model free.</span></div>
-   <div><b>Subscribe for more</b><span>Need more homes or options? Get up to 35 models every month on a plan.</span></div>
+  <h2>3 easy steps to your 3D home</h2>
+  <div class="easy">
+   <div><b>Upload your plan</b><span>Choose a picture or take a photo of your plan. A pencil sketch is fine.</span><br><small>10 seconds</small></div>
+   <div><b>Create your free account</b><span>Continue with Google, verify your mobile number and answer 4 quick questions.</span><br><small>About 1 minute</small></div>
+   <div><b>Walk through your 3D home</b><span>Our 3D engine builds your plan while you watch. Open it on any phone or laptop.</span><br><small>About 2 minutes</small></div>
   </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Anything works, even paper</h2>
+  <p class="sub">You don't need CAD files or an architect. If you can see the rooms, we can build them.</p>
+  <div class="inputs">
+   <figure><img src="images/sketch.svg" alt="A floor plan sketched by hand in pencil on lined paper" loading="lazy"><figcaption><b>A sketch on paper</b><span>Draw the rooms, write the sizes if you know them, and take a photo from straight above.</span></figcaption></figure>
+   <figure><img src="images/plan.jpg" alt="A builder's dimensioned floor plan of a three-bedroom flat" loading="lazy"><figcaption><b>The builder's brochure plan</b><span>The plan from your booking brochure or agreement works perfectly.</span></figcaption></figure>
+   <figure><svg viewBox="0 0 400 300" role="img" aria-label="A phone showing a screenshot of a floor plan" style="width:100%;aspect-ratio:4/3;display:block;background:color-mix(in srgb,var(--acc) 10%,var(--card))"><rect x="128" y="18" width="144" height="268" rx="22" fill="#2e211a"/><rect x="136" y="38" width="128" height="228" rx="8" fill="#fff"/><image href="images/plan.jpg" x="138" y="96" width="124" height="93" preserveAspectRatio="xMidYMid slice"/><rect x="178" y="26" width="44" height="6" rx="3" fill="#5a463a"/><rect x="146" y="52" width="70" height="8" rx="4" fill="#e9e1da"/><rect x="146" y="66" width="100" height="6" rx="3" fill="#f1ebe6"/><rect x="146" y="206" width="108" height="30" rx="15" fill="#c9573b"/><text x="200" y="226" text-anchor="middle" font-family="Mulish,sans-serif" font-size="13" font-weight="700" fill="#fff">Upload</text></svg><figcaption><b>A photo, scan or screenshot</b><span>JPG, PNG or WEBP, from your phone, WhatsApp or Google Drive. Got a PDF? Screenshot the plan page.</span></figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>From a sketch to a home you can walk through</h2>
+  <div class="ba">
+   <figure><img src="images/sketch.svg" alt="" loading="lazy"><figcaption>What you upload</figcaption></figure>
+   <div class="arrow"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 24h34M28 12l12 12-12 12"/></svg>about 2 minutes</div>
+   <figure><img src="images/dollhouse.jpg" alt="3D dollhouse view of a complete flat with furniture in every room" loading="lazy"><figcaption>What you get: your home in 3D</figcaption></figure>
+  </div>
+  <div class="row" style="margin-top:26px"><a class="btn" href="#upload">Upload my plan · it's free</a></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap narrow">
+  <div class="panel" id="app" aria-live="polite"><p>Loading…</p></div>
  </div>
 </section>
 
 <section class="band" id="pricing" style="padding-top:0">
  <div class="wrap">
-  <h2>Simple plans</h2>
+  <span class="pill" id="offerPill">🎄 Christmas &amp; New Year Offer · up to 69% off</span>
+  <h2>Need more 3D plans? Simple plans</h2>
   <p class="sub" id="offerLine">Festive prices for a limited time.</p>
   <div class="plans">
    <div class="plan">
@@ -89,17 +140,13 @@
 
 <section class="band" style="padding-top:0">
  <div class="wrap narrow">
-  <div class="panel" id="app" aria-live="polite"><p>Loading…</p></div>
- </div>
-</section>
-
-<section class="band" style="padding-top:0">
- <div class="wrap narrow">
   <h2>Questions</h2>
+  <details open><summary>Can I really use a hand-drawn sketch?</summary><p>Yes. Draw the rooms on paper, write each room's size (for example 12'×10') if you know it, and take a clear photo from straight above in good light. Our 3D engine reads the rooms, doors and windows from it. If something is unclear, you can upload a clearer picture and try again, and our team may ask you on WhatsApp.</p></details>
+  <details><summary>I only have a PDF. What do I do?</summary><p>Open the PDF, take a screenshot of the page with the floor plan, and upload the screenshot.</p></details>
   <details><summary>Who can get the free demo?</summary><p>Anyone who registers, verifies their email and answers 4 quick questions (name, WhatsApp number, city and home type). There is one free demo per person and per mobile number.</p></details>
   <details><summary>How do I cancel auto-renewal?</summary><p>Press "Cancel auto-renewal" under My account, at least 48 hours before your plan's end date. You keep every benefit until the end date, and the plan then ends without renewing. You can also cancel the mandate in your UPI app or bank. If you cancel later than 48 hours before, your bank may still charge the next month or year in full, and that charge isn't refunded.</p></details>
   <details><summary>What counts as one model?</summary><p>One interactive 3D model of one floor plan. A new home, or a second layout of the same home, is another model.</p></details>
-  <details><summary>What do I need to send?</summary><p>A photo or scan of your floor plan (the builder's brochure plan is fine), or a hand sketch with measurements. Photos of the rooms help too.</p></details>
+  <details><summary>What do I need to send?</summary><p>One picture of your floor plan: the builder's brochure plan, a scan, a screenshot, or a photo of a hand sketch with the room sizes written on it.</p></details>
   <details><summary>What happens to models I don't use?</summary><p>They stay in your pool and carry forward to the next month, up to 50 models on the monthly plan and 250 on the yearly plan. If your plan ends, the pool is frozen. Renew within 1 month to keep it; after that the unused models expire.</p></details>
   <details><summary>How long do you keep my 3D models?</summary><p>Every model we deliver stays saved in your account for 3 years after your plan ends. If you renew within those 3 years, the clock starts again when the new plan ends.</p></details>
   <details><summary>Does my plan renew automatically?</summary><p>Yes. Plans renew automatically at the price you subscribed at, until you cancel. Cancel at least 48 hours before the end date to stop the next renewal; your benefits continue until the end date (<a href="readme.html">plan rules</a>).</p></details>
@@ -114,8 +161,9 @@
  </div>
 </footer>
 
-<script src="js/config.js?v=202701021619"></script>
-<script type="module" src="js/plan.js?v=202701021619"></script>
-<script type="module" src="js/account.js?v=202701021619"></script>
+<script src="js/config.js?v=202701021804"></script>
+<script type="module" src="js/plan.js?v=202701021804"></script>
+<script type="module">import { wireDrop } from "./js/pending.js?v=202701021804"; wireDrop(document.getElementById("drop"), { doneText: "Got it! Next: your free account, just below (about a minute)." });</script>
+<script type="module" src="js/account.js?v=202701021804"></script>
 </body>
 </html>

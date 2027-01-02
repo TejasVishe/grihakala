@@ -153,5 +153,5 @@ export function wireUpload(root, cfg, onError, onPick) {
     set(f, "From Google Drive");
   }
 
-  return { file: () => chosen };
+  return { file: () => chosen, set };
 }

@@ -1,6 +1,7 @@
-import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021619";
-import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021619";
-import { uploadField, wireUpload } from "./upload.js?v=202701021619";
+import { createStore, shrinkImage, cleanPhone } from "./store.js?v=202701021804";
+import { poolStatus, dueGrants, keepUntil, autoRenewal } from "./pool.js?v=202701021804";
+import { uploadField, wireUpload } from "./upload.js?v=202701021804";
+import { readPending, pendingFile, clearPending } from "./pending.js?v=202701021804";
 
 const C = window.GR_CONFIG, $ = s => document.querySelector(s), app = $("#app");
 const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -83,9 +84,14 @@ function notReady() {
 
 const G_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
 
+// "Upload first": the plan picked in the hero waits in this browser until the account is ready
+function pendNote(next) {
+  const r = readPending();
+  return r ? `<div class="msg ok pend"><img src="${esc(r.url)}" alt=""><span><b>Your plan is saved ✓</b> ${next}</span></div>` : "";
+}
 function authView() {
   const up = S.authTab === "signup";
-  app.innerHTML = `${previewNote()}${journey(0)}<h2>${up ? "Create your free account" : "Sign in"}</h2>
+  app.innerHTML = `${previewNote()}${journey(0)}${pendNote(up ? "Create your free account to turn it into 3D. It takes about a minute." : "Sign in to turn it into 3D.")}<h2>${up ? "Create your free account" : "Sign in"}</h2>
    <p class="sub">${up ? "Register to get your free 3D plan demo." : "Welcome back."}</p>
    <div class="tabs2" role="group" aria-label="Account">
     <button type="button" data-tab="signup" aria-pressed="${up}">Create account</button>
@@ -119,7 +125,7 @@ function authView() {
 }
 
 function verifyView() {
-  app.innerHTML = `${previewNote()}${journey(0)}<h2>Verify your email</h2>${msgHtml()}
+  app.innerHTML = `${previewNote()}${journey(0)}${pendNote("Verify your email, then we'll start your 3D plan.")}<h2>Verify your email</h2>${msgHtml()}
    <p>We sent a link to <b>${esc(S.user.email)}</b>. Open it to confirm your email, then come back and press the button below. Check your spam folder if you don't see it.</p>
    <div class="row"><button class="btn" id="vDone">I've verified my email</button><button class="btn ghost small" id="vAgain">Send the link again</button><button class="btn ghost small" id="out">Sign out</button></div>`;
   $("#vDone").onclick = e => busy(e.currentTarget, async () => {
@@ -177,7 +183,7 @@ function fillStep(form) {
 function kycView() {
   const i = S.kycStep, st = STEPS[i];
   S.kyc.email = S.user.email; if (!S.kyc.name) S.kyc.name = S.user.name;
-  app.innerHTML = `${previewNote()}${S.verifyPhone ? `<div class="msg warn"><b>Please verify your mobile number once.</b> Every account now needs a mobile number checked with a one-time SMS code, so each number has one account only (<a href="readme.html">Read me rule 45</a>).</div>` : ""}${S.editKyc || S.verifyPhone ? "" : journey(0)}${STEPS.length > 1 ? `<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div><p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p>` : `<p class="sub" style="margin:0">${S.editKyc ? "Your details" : "Takes about 30 seconds · then upload your plan"}</p>`}<h2>${S.editKyc ? "Edit your details" : st.title}</h2>${msgHtml()}
+  app.innerHTML = `${previewNote()}${S.verifyPhone ? `<div class="msg warn"><b>Please verify your mobile number once.</b> Every account now needs a mobile number checked with a one-time SMS code, so each number has one account only (<a href="readme.html">Read me rule 45</a>).</div>` : ""}${S.editKyc || S.verifyPhone ? "" : journey(0) + pendNote("Answer these quick questions, then press Create my 3D plan.")}${STEPS.length > 1 ? `<div class="wizard-head" aria-hidden="true">${STEPS.map((_, k) => `<span class="${k <= i ? "on" : ""}"></span>`).join("")}</div><p class="sub" style="margin:0">Step ${i + 1} of ${STEPS.length} · KYC</p>` : `<p class="sub" style="margin:0">${S.editKyc ? "Your details" : "Takes about 30 seconds · then upload your plan"}</p>`}<h2>${S.editKyc ? "Edit your details" : st.title}</h2>${msgHtml()}
    <form id="kyc" class="fgrid" novalidate>${st.html()}
     <div class="full row">${i ? `<button class="btn ghost" type="button" id="back">Back</button>` : ""}
      <button class="btn" type="submit">${i < STEPS.length - 1 ? "Continue" : S.otp ? "Verify code & continue →" : S.kyc.phone && S.user.phone === "+91" + S.kyc.phone ? (S.editKyc || S.verifyPhone ? "Save changes" : "Continue to upload →") : "Get OTP on SMS →"}</button>
@@ -508,6 +514,11 @@ function dashView() {
     up = wireUpload(rf, C, t => { if (t) { say("err", t); const old = rf.querySelector(".msg.err.up-msg"); if (old) old.remove(); rf.insertAdjacentHTML("afterbegin", `<div class="msg err up-msg full" role="alert">${esc(t)}</div>`); } },
       () => { go.disabled = false; go.classList.add("ready"); hint.textContent = "Ready! Press to send your plan."; const m = rf.querySelector(".up-msg"); if (m) m.remove(); S.msg = null; });
     if (S.jump) { S.jump = false; requestAnimationFrame(() => app.scrollIntoView({ block: "start", behavior: "smooth" })); }
+    if (readPending() && up.set) pendingFile().then(f => {
+      if (!f || up.file() || !rf.isConnected) return;
+      up.set(f, "The plan you picked above");
+      requestAnimationFrame(() => go.scrollIntoView({ block: "center", behavior: "smooth" }));
+    }).catch(e => console.warn(e));
   }
   if (rf) rf.onsubmit = e => {
     e.preventDefault(); const f = new FormData(rf), file = up && up.file(), kind = rf.dataset.kind;
@@ -520,6 +531,7 @@ function dashView() {
       try { img = await shrinkImage(file); }
       catch { say("err", "We couldn't read this image. iPhone HEIC photos aren't supported yet: please upload a JPG or PNG, or a screenshot of the plan."); dashView(); return; }
       S.live = await S.store.request(S.user.uid, kind, { title, home: String(f.get("home")).trim(), notes: String(f.get("notes")).trim() }, img);
+      clearPending();
       want = ""; S.msg = null;
       await load();
     });
@@ -556,6 +568,10 @@ function render() {
   dashView();
 }
 
+window.addEventListener("gr-pending", () => {
+  if (S.store) render();
+  requestAnimationFrame(() => app.scrollIntoView({ block: "start", behavior: "smooth" }));
+});
 (async () => {
   try { S.store = await createStore(C); } catch (e) { console.warn(e); S.store = null; }
   if (!S.store) return notReady();
