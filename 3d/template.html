@@ -169,10 +169,10 @@
     background: #2a2d33; color: #fff; font: 700 17px/24px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.45); }
   #catalog .pmark.on { background: #e9b949; color: #241a0c; box-shadow: 0 0 0 2px #241a0c, 0 2px 6px rgba(0,0,0,.45); }
   #catalog .pmark:hover, #catalog .pmark:focus-visible { transform: scale(1.12); outline: none; }
-  #premAdmin { position: fixed; z-index: 7; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px;
-    background: rgba(31,26,21,.92); color: #f6efe6; border: 1px solid #e9b949; border-radius: 999px; font: 600 13px system-ui, sans-serif; white-space: nowrap; }
+  #premAdmin { position: fixed; z-index: 4; top: 96px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 12px;   /* top-left under the title, clear of the item toolbar */
+    background: rgba(31,26,21,.92); color: #f6efe6; border: 1px solid #e9b949; border-radius: 999px; font: 600 12px system-ui, sans-serif; white-space: nowrap; }
   #premAdmin[hidden] { display: none; }
-  #premAdmin button { border: 0; border-radius: 999px; padding: 7px 14px; font: 700 13px system-ui, sans-serif; cursor: pointer; background: #e9b949; color: #241a0c; }
+  #premAdmin button { border: 0; border-radius: 999px; padding: 5px 12px; font: 700 12px system-ui, sans-serif; cursor: pointer; background: #e9b949; color: #241a0c; }
   #premAdmin button:disabled { background: #5a5046; color: #cfc3b5; cursor: default; }
   #catalog .chip.txt { font-size: 11px; color: #2a2520; line-height: 1.15; padding: 6px; text-align: center; font-weight: 600; }
   #catalog .cpop { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(var(--R, 560px), calc(100vw - 24px)); display: none; flex-wrap: wrap; gap: 6px; padding: 8px;
@@ -229,6 +229,7 @@
   #hint { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); padding: 7px 14px; font-size: 12px; color: var(--mut); white-space: nowrap; }
   .btn.on { background: var(--fg); color: #1d1f23; }
   @media (max-width: 640px) { #catalog, #colorPanel { left: 12px; right: 12px; width: auto; top: 64px; max-height: calc(100% - 230px); } #hint { display: none !important; } }
+  @media (max-width: 640px) { #premAdmin { top: 64px; left: 6px; } }
   @media (max-width: 640px) { #title { display: none; } input[type=range] { width: 90px; } .seg button, .btn { padding: 8px 9px; font-size: 12px; } }
   /* slim bottom toolbar */
   #bar { padding: 4px; gap: 0; flex-wrap: nowrap; border-radius: 999px; border: 1px solid rgba(255,255,255,.09); box-shadow: 0 8px 28px rgba(0,0,0,.28); width: max-content; }
@@ -386,7 +387,7 @@
   </div>
 </div>
 <div id="paywall" role="dialog" aria-modal="true" aria-labelledby="pwT" hidden><div class="pwCard"><button type="button" class="pwX" id="pwX" aria-label="Close">&times;</button><div class="pwCrown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5l4.6 3.8L12 5l4.4 7.3L21 8.5l-1.9 10H4.9z" fill="#f2c14e" stroke="#7a4f08" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.2 20.2h13.6" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/></svg></div><h3 id="pwT">This is a Premium design</h3><p class="pwSub" id="pwSub"></p><ul id="pwList"></ul><p class="pwPrice" id="pwPrice"></p><button type="button" class="pwGo" id="pwGo">Get Premium</button><small>Opens our subscribe page in a new tab. Once your plan is active, reload this 3D plan to use every Premium design.</small></div></div>
-<div id="premAdmin" role="region" aria-label="Premium admin" hidden><span>Admin · Premium marks: <b id="paN">saved</b></span><button type="button" id="paSave" disabled>Save</button></div>
+<div id="premAdmin" role="region" aria-label="Premium admin" hidden><span title="Admin only: + / − on each picture marks it Premium">♛ Admin · <b id="paN">saved</b></span><button type="button" id="paSave" disabled>Save</button></div>
 <div id="progress"></div>
 <div id="err">Could not load the 3D engine (Three.js from unpkg.com).<br>Please check your internet connection and reload.</div>
 
@@ -4219,6 +4220,7 @@ const CEIL_COLORS = {
   frame: { main: '#f6f4ef', metal: '#1d1d1f' }, wallwash: { main: '#f6f4ef', metal: '#2a2a2c' }, cove: { main: '#f4efe6', metal: '#f2f1ee' },
   floating: { main: '#f4efe6', metal: '#f2f1ee' }, tray: { main: '#f6f3ec', metal: '#1d1d1f' }, roundtray: { main: '#f6f3ec', metal: '#f2f1ee' },
   spider: { main: '#f6f4ef', metal: '#1d1d1f' },
+  rafters: { main: '#f4efe6', niche: '#4a2e1c', metal: '#f2f1ee' }, woodcentre: { main: '#f4efe6', niche: '#9a6a42' }, slats: { main: '#f4efe6', niche: '#b8865a' }, circle: { main: '#f4efe6' }, doublering: { main: '#f4efe6' }, oval: { main: '#f4efe6' }, octagon: { main: '#f4efe6', accent: '#c9a15a' }, coffered: { main: '#f4efe6', niche: '#6e4426' }, stretch: { main: '#f4efe6' }, skylight: { main: '#f4efe6' }, baffle: { main: '#f4efe6', niche: '#a8743f' }, metalbaffle: { lower: '#1d1d1f' }, mirror: { main: '#f4efe6', accent: '#c9a15a' }, beams: { niche: '#c8a070' }, wave: { niche: '#b8865a' }, lband: { main: '#f4efe6' }, woodband: { main: '#f4efe6', niche: '#5a3826' }, twotone: { main: '#f4efe6', lower: '#2b3a55', accent: '#c9a15a' }, goldinlay: { main: '#f4efe6', accent: '#c9a15a' }, floatpanels: { main: '#f4efe6' }, geoled: { main: '#f4efe6' }, planks: { main: '#f4efe6', niche: '#a8743f' }, cane: { main: '#f4efe6', niche: '#7b4a2b', cane: '#d2a86c' }, dome: { main: '#f4efe6' },
 };
 const noPick = m => { m.raycast = () => {}; return m; };
 /** glow plane just under the ceiling, facing down; t(s, t) remaps the wash gradient (t = 1 is brightest) */
@@ -4314,6 +4316,201 @@ function rrLine(f, rect, r, w, z1, z2, mat) {      // thin rounded-rect outline
   p.holes.push(rrPathUV(u1, v1, u2, v2, r, new THREE.Path())); return hShape(f, p, z1, z2, mat, 32);
 }
 
+/* ---------- false ceilings · batch 2: 24 designs, each from a Pinterest / Indian false-ceiling reference (gypsum + wood, circles, coffers,
+   stretch, baffles, mirror, cane). Wood, paint, cane and mirror parts turn see-through in the dollhouse view like the gypsum. ---------- */
+Object.assign(M, {
+  cwood: std({ map: TEX.woodFurn, color: '#8a5a36', roughness: .6 }),             // ceiling wood (veneer, rafters, slats)
+  gyp2: std({ color: '#2b3a55', roughness: .9 }),                                  // painted second colour / black metal
+  ccane: std({ map: TEX.cane, color: '#d2a86c', roughness: .8 }),
+  cmirror: std({ color: '#d5dee3', metalness: .3, roughness: .05 }),
+  backlit: std({ color: '#fbf8f2', emissive: '#fff3de', emissiveIntensity: .85, roughness: .6 }),
+  halo: new THREE.MeshBasicMaterial({ map: TEX.halo, color: '#ffb35c', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }),
+});
+const CEIL_GHOST_KEYS = new Set(['gyp', 'gyp2', 'cwood', 'ccane', 'cmirror', 'backlit']);
+/** soft round glow on the real ceiling, facing down (inside a round recess) */
+function cHalo(f, u, v, r, z = H - .15) {
+  const g = new THREE.PlaneGeometry(r * 2, r * 2); g.translate(u, v, 0); g.rotateX(Math.PI / 2); g.translate(0, z, 0);
+  const m = onWall(f, g, M.halo, false); m.receiveShadow = false; m.renderOrder = 2; return noPick(m);
+}
+const rectShape = (u1, v1, u2, v2) => { const s = new THREE.Shape(); s.moveTo(u1, -v2); s.lineTo(u2, -v2); s.lineTo(u2, -v1); s.lineTo(u1, -v1); s.closePath(); return s; };
+const ellPath = (cu, cv, ru, rv) => { const p = new THREE.Path(); p.absellipse(cu, -cv, ru, rv, 0, Math.PI * 2, true); return p; };
+const polyPath = (cu, cv, r, n, rot = Math.PI / n) => { const p = new THREE.Path(); for (let k = 0; k <= n; k++) { const a = rot + k * Math.PI * 2 / n, x = cu + Math.cos(a) * r, y = -cv + Math.sin(a) * r; k ? p.lineTo(x, y) : p.moveTo(x, y); } return p; };
+const polyShape = (cu, cv, r, n, rot = Math.PI / n) => { const s = new THREE.Shape(); for (let k = 0; k <= n; k++) { const a = rot + k * Math.PI * 2 / n, x = cu + Math.cos(a) * r, y = -cv + Math.sin(a) * r; k ? s.lineTo(x, y) : s.moveTo(x, y); } return s; };
+/** flat slab (the whole rectangle, or a ring) with a hole of the given path, from z1 to z2 */
+function holeSlab(f, outer, hole, z1, z2, mat) { const s = outer; s.holes.push(hole); return hShape(f, s, z1, z2, mat, 48); }
+/** annulus between two ellipses */
+function ellRing(f, cu, cv, ru1, rv1, ru2, rv2, z1, z2, mat) { const s = new THREE.Shape(); s.absellipse(cu, -cv, ru2, rv2, 0, Math.PI * 2, false); s.holes.push(ellPath(cu, cv, ru1, rv1)); return hShape(f, s, z1, z2, mat, 48); }
+/** LED line along an ellipse (a thin glowing ring) */
+function ellLED(f, cu, cv, ru, rv, z) { const s = new THREE.Shape(); s.absellipse(cu, -cv, ru + .5, rv + .5, 0, Math.PI * 2, false); s.holes.push(ellPath(cu, cv, ru - .4, rv - .4)); return hShape(f, s, z, z + .35, M.cove, 48); }
+/** round or oval cove recess cut in a full false ceiling: body + lip with LED on top, light on the ceiling inside */
+function ovalCove(f, cu, cv, ru, rv, drop = 9, lip = 5) {
+  const W = f.W, L = f.L, zl = H - drop * .45;
+  holeSlab(f, rectShape(0, 0, W, L), ellPath(cu, cv, ru + lip, rv + lip), H - drop, H, M.gyp);
+  ellRing(f, cu, cv, ru, rv, ru + lip, rv + lip, H - drop, zl, M.gyp);
+  ellLED(f, cu, cv, ru + lip * .55, rv + lip * .55, zl);
+  cHalo(f, cu, cv, Math.max(ru, rv) + lip + 6);
+}
+/** gypsum slab with a polygon recess (octagon etc.) and cove */
+function polyCove(f, cu, cv, r, n, drop = 9, lip = 5) {
+  const W = f.W, L = f.L, zl = H - drop * .45;
+  holeSlab(f, rectShape(0, 0, W, L), polyPath(cu, cv, r + lip, n), H - drop, H, M.gyp);
+  const s = polyShape(cu, cv, r + lip, n); s.holes.push(polyPath(cu, cv, r, n)); hShape(f, s, H - drop, zl, M.gyp, 8);
+  const l = polyShape(cu, cv, r + lip * .55 + .5, n); l.holes.push(polyPath(cu, cv, r + lip * .55 - .4, n)); hShape(f, l, zl, zl + .35, M.cove, 8);
+  cHalo(f, cu, cv, r + lip + 8);
+}
+/** rectangle outline of strips, t wide */
+function rectFrame(f, u1, v1, u2, v2, t, z1, z2, mat) { f(u1, v1, u2, v1 + t, z1, z2, mat, false); f(u1, v2 - t, u2, v2, z1, z2, mat, false); f(u1, v1 + t, u1 + t, v2 - t, z1, z2, mat, false); f(u2 - t, v1 + t, u2, v2 - t, z1, z2, mat, false); }
+const bandW = (f, lo = 10, hi = 22) => Math.max(lo, Math.min(hi, f.W / 4, f.L / 4));
+/** downlights on a grid inside a rectangle */
+function gridDowns(f, u1, v1, u2, v2, z, step = 44, r = 2.2) {
+  const nu = Math.max(1, Math.round((u2 - u1) / step)), nv = Math.max(1, Math.round((v2 - v1) / step));
+  for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) cDown(f, u1 + (u2 - u1) * (a + .5) / nu, v1 + (v2 - v1) * (b + .5) / nv, z, r, 20);
+}
+const CEIL2 = {
+  rafters(f) {                 // white gypsum cove frame with parallel dark-wood rafters across the recess (gypsum + dark hardwood rafters)
+    const W = f.W, L = f.L, b = bandW(f), k = coveRing(f, 0, b, 9, 5); bandDowns(f, (b - 5) / 2, 42, H - 9);
+    const n = Math.max(2, Math.round((L - 2 * k) / 22));
+    for (let i = 0; i < n; i++) { const v = k + (L - 2 * k) * (i + .5) / n; f(k - 4, v - 2, W - k + 4, v + 2, H - 5, H - .05, M.cwood, false); }
+  },
+  woodcentre(f) {              // wooden veneer panel in the centre, white gypsum border with cove + downlights
+    const W = f.W, L = f.L, b = bandW(f), k = coveRing(f, 0, b, 9, 5); bandDowns(f, (b - 5) / 2, 42, H - 9);
+    f(k + 3, k + 3, W - k - 3, L - k - 3, H - 1.2, H - .05, M.cwood, false);
+    for (let u = k + 9; u < W - k - 5; u += 6) f(u, k + 3, u + .25, L - k - 3, H - 1.3, H - 1.15, M.black, false);
+  },
+  slats(f) {                   // white ceiling with wooden slats running across, warm backlight between them
+    const W = f.W, L = f.L, b = 8; cRing(f, 0, b, H - 6, H, M.gyp);
+    for (let u = b + 2; u < W - b - 1; u += 4.5) f(u, b + 1, u + 2, L - b - 1, H - 3.5, H - .05, M.cwood, false);
+    cGlow(f, b, b, W - b, L - b, H - .12, 'uband'); cLine(f, b + 2, b - 3, W - b - 2, b - 3, H - 6, 0); cLine(f, b + 2, L - b + 3, W - b - 2, L - b + 3, H - 6, 0);
+  },
+  circle(f) {                  // circular recessed panel in the centre with a hidden cove (fan point in the middle), downlights in the corners
+    const W = f.W, L = f.L, R = Math.max(12, Math.min(W, L) / 2 - 16); ovalCove(f, W / 2, L / 2, R, R);
+    for (const [u, v] of [[14, 14], [W - 14, 14], [14, L - 14], [W - 14, L - 14]]) cDown(f, u, v, H - 9, 2.2, 18);
+  },
+  doublering(f) {              // circle recess with a floating inner ring, both lit
+    const W = f.W, L = f.L, R = Math.max(14, Math.min(W, L) / 2 - 16); ovalCove(f, W / 2, L / 2, R, R);
+    ellRing(f, W / 2, L / 2, R * .42, R * .42, R * .62, R * .62, H - 5, H - 3.8, M.gyp); ellLED(f, W / 2, L / 2, R * .62 + .2, R * .62 + .2, H - 5);
+    for (const [u, v] of [[14, 14], [W - 14, 14], [14, L - 14], [W - 14, L - 14]]) cDown(f, u, v, H - 9, 2.2, 18);
+  },
+  oval(f) {                    // oval cove opening, long way along the room
+    const W = f.W, L = f.L, b = 16; ovalCove(f, W / 2, L / 2, W / 2 - b, L / 2 - b);
+    for (const [u, v] of [[10, 10], [W - 10, 10], [10, L - 10], [W - 10, L - 10]]) cDown(f, u, v, H - 9, 2, 16);
+  },
+  octagon(f) {                 // traditional octagon recess with a cove and a round centre medallion
+    const W = f.W, L = f.L, R = Math.max(14, Math.min(W, L) / 2 - 14); polyCove(f, W / 2, L / 2, R, 8);
+    ellRing(f, W / 2, L / 2, 6, 6, 11, 11, H - 1.4, H - .05, M.gyp); ellRing(f, W / 2, L / 2, 11, 11, 12.2, 12.2, H - 1.8, H - .05, M.accent);
+    for (const [u, v] of [[12, 12], [W - 12, 12], [12, L - 12], [W - 12, L - 12]]) cDown(f, u, v, H - 9, 2, 16);
+  },
+  coffered(f) {                // grid of coffers: gypsum beams with walnut veneer inserts and a downlight in each
+    const W = f.W, L = f.L, b = 8, bw = 5, nu = Math.max(2, Math.round((W - 2 * b) / 36)), nv = Math.max(2, Math.round((L - 2 * b) / 36));
+    cRing(f, 0, b, H - 8, H, M.gyp);
+    for (let i = 1; i < nu; i++) { const u = b + (W - 2 * b) * i / nu; f(u - bw / 2, b, u + bw / 2, L - b, H - 8, H, M.gyp, false); }
+    for (let j = 1; j < nv; j++) { const v = b + (L - 2 * b) * j / nv; f(b, v - bw / 2, W - b, v + bw / 2, H - 8, H, M.gyp, false); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const u1 = b + (W - 2 * b) * i / nu + bw / 2, u2 = b + (W - 2 * b) * (i + 1) / nu - bw / 2, v1 = b + (L - 2 * b) * j / nv + bw / 2, v2 = b + (L - 2 * b) * (j + 1) / nv - bw / 2;
+      f(u1 + .5, v1 + .5, u2 - .5, v2 - .5, H - 1, H - .05, M.cwood, false); rectFrame(f, u1, v1, u2, v2, 1, H - 2, H - .05, M.gyp);
+      cDown(f, (u1 + u2) / 2, (v1 + v2) / 2, H - 1, 2, 18);
+    }
+  },
+  stretch(f) {                 // backlit stretch-film ceiling in a gypsum frame: the whole centre glows
+    const W = f.W, L = f.L, b = bandW(f, 12, 20); cRing(f, 0, b, H - 8, H, M.gyp); bandDowns(f, b / 2, 42, H - 8);
+    f(b, b, W - b, L - b, H - 6.2, H - 5.8, M.backlit, false); rectFrame(f, b - .6, b - .6, W - b + .6, L - b + .6, 1.2, H - 6.6, H - 5.8, M.black);
+    cGlow(f, b, b, W - b, L - b, H - 6.5, 'vband');
+  },
+  skylight(f) {                // faux skylight: backlit panel divided by black mullions, in a gypsum frame
+    const W = f.W, L = f.L, b = bandW(f, 14, 24); cRing(f, 0, b, H - 8, H, M.gyp); bandDowns(f, b / 2, 44, H - 8);
+    f(b, b, W - b, L - b, H - 3.2, H - 2.8, M.backlit, false); const nu = Math.max(2, Math.round((W - 2 * b) / 24)), nv = Math.max(2, Math.round((L - 2 * b) / 24));
+    rectFrame(f, b, b, W - b, L - b, 1.5, H - 4, H - 2.8, M.black);
+    for (let i = 1; i < nu; i++) { const u = b + (W - 2 * b) * i / nu; f(u - .6, b, u + .6, L - b, H - 4, H - 2.8, M.black, false); }
+    for (let j = 1; j < nv; j++) { const v = b + (L - 2 * b) * j / nv; f(b, v - .6, W - b, v + .6, H - 4, H - 2.8, M.black, false); }
+    cGlow(f, b, b, W - b, L - b, H - 4.2, 'vband');
+  },
+  baffle(f) {                  // wooden baffles hung in rows, white border with linear lights
+    const W = f.W, L = f.L, b = 8; cRing(f, 0, b, H - 7, H, M.gyp);
+    for (let v = b + 3; v < L - b - 1; v += 6) f(b + 2, v, W - b - 2, v + 1.4, H - 7, H - .5, M.cwood, false);
+    cLine(f, 3, b / 2, W - 3, b / 2, H - 7, 6); cLine(f, 3, L - b / 2, W - 3, L - b / 2, H - 7, 6);
+  },
+  metalbaffle(f) {             // black aluminium baffles with recessed linear LED rows between them (modern open plan)
+    const W = f.W, L = f.L, n = Math.max(3, Math.round(L / 30));
+    for (let v = 3; v < L - 1; v += 8) f(1, v, W - 1, v + .9, H - 4.5, H - .3, M.gyp2, false);
+    for (let i = 0; i < n; i++) cLine(f, 3, L * (i + .5) / n, W - 3, L * (i + .5) / n, H - .1, 10);
+  },
+  mirror(f) {                  // mirror panel in the centre with a gold frame, gypsum cove border
+    const W = f.W, L = f.L, b = bandW(f), k = coveRing(f, 0, b, 9, 5); bandDowns(f, (b - 5) / 2, 42, H - 9);
+    f(k + 5, k + 5, W - k - 5, L - k - 5, H - .6, H - .1, M.cmirror, false); rectFrame(f, k + 4, k + 4, W - k - 4, L - k - 4, 1.4, H - 1.2, H - .1, M.accent);
+  },
+  beams(f) {                   // Japandi exposed wooden beam grid with a perimeter beam
+    const W = f.W, L = f.L, nu = Math.max(2, Math.round(W / 30)), nv = Math.max(2, Math.round(L / 30));
+    rectFrame(f, 0, 0, W, L, 3.5, H - 6, H - .05, M.cwood);
+    for (let i = 1; i < nu; i++) { const u = W * i / nu; f(u - 1.5, 3.5, u + 1.5, L - 3.5, H - 5, H - .05, M.cwood, false); }
+    for (let j = 1; j < nv; j++) { const v = L * j / nv; f(3.5, v - 1.5, W - 3.5, v + 1.5, H - 4, H - .05, M.cwood, false); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) cDown(f, W * (i + .5) / nu, L * (j + .5) / nv, H, 1.8, 16);
+  },
+  wave(f) {                    // wooden slat wave: slats hang lower and higher in a soft wave across the room
+    const W = f.W, L = f.L, seg = 10;
+    for (let u = 3; u < W - 2; u += 5) for (let s = 0; s < seg; s++) {
+      const v1 = 2 + (L - 4) * s / seg, v2 = 2 + (L - 4) * (s + 1) / seg, t = (s + .5) / seg, d = 3 + 7 * (.5 + .5 * Math.sin(t * Math.PI * 2.2 + u / W * 1.4));
+      f(u, v1, u + 1.6, v2 + .01, H - d, H - .05, M.cwood, false);
+    }
+    cGlow(f, 0, 0, W, L, H - .12, 'vband');
+  },
+  lband(f) {                   // L-shaped drop band along two walls (TV side), linear light on its edge and downlights, cove on the ceiling
+    const W = f.W, L = f.L, bw = Math.min(26, W / 3, L / 3);
+    f(0, 0, W, bw, H - 10, H, M.gyp, false); f(0, bw, bw, L, H - 10, H, M.gyp, false);
+    cLine(f, bw + 2, bw - 3, W - 2, bw - 3, H - 10, 0); cLine(f, bw - 3, bw + 2, bw - 3, L - 2, H - 10, 0);
+    f(bw, bw - .6, W, bw + .4, H - 4, H - 3.6, M.cove, false); f(bw - .6, bw, bw + .4, L, H - 4, H - 3.6, M.cove, false);
+    cGlow(f, bw, bw, W, bw + 30, H - .15, 'v1'); cGlow(f, bw, bw, bw + 30, L, H - .15, 'u1');
+    for (let u = 16; u < W - 8; u += 34) cDown(f, u, bw / 2, H - 10, 2, 18);
+    for (let v = bw + 18; v < L - 8; v += 34) cDown(f, bw / 2, v, H - 10, 2, 18);
+  },
+  woodband(f) {                // walnut band over the bed / TV wall with downlights, white cove band on the other three sides
+    const W = f.W, L = f.L, d = Math.min(34, L / 3), b = 10;
+    f(0, 0, W, d, H - 8, H, M.cwood, false); for (let u = 6; u < W - 2; u += 6) f(u, 0, u + .25, d, H - 8.1, H - 7.9, M.black, false);
+    for (let u = 18; u < W - 8; u += 30) cDown(f, u, d / 2, H - 8.1, 2, 20);
+    f(0, d, b, L, H - 8, H, M.gyp, false); f(W - b, d, W, L, H - 8, H, M.gyp, false); f(b, L - b, W - b, L, H - 8, H, M.gyp, false);
+    f(b, d, b + 1, L - b, H - 4, H - 3.6, M.cove, false); f(W - b - 1, d, W - b, L - b, H - 4, H - 3.6, M.cove, false); f(b, L - b - 1, W - b, L - b, H - 4, H - 3.6, M.cove, false);
+    cGlow(f, b, d, b + 30, L - b, H - .15, 'u1'); cGlow(f, W - b - 30, d, W - b, L - b, H - .15, 'u2'); cGlow(f, b, L - b - 30, W - b, L - b, H - .15, 'v2');
+  },
+  twotone(f) {                 // white cove band, deep painted inner recess with a gold edge line (navy + gold)
+    const W = f.W, L = f.L, b = bandW(f), k = coveRing(f, 0, b, 9, 5); bandDowns(f, (b - 5) / 2, 42, H - 9);
+    f(k - 5, k - 5, W - k + 5, L - k + 5, H - .5, H - .05, M.gyp2, false); rectFrame(f, k + 3, k + 3, W - k - 3, L - k - 3, .8, H - .9, H - .5, M.accent);
+  },
+  goldinlay(f) {               // white tray with thin gold inlay strips in a grid
+    const W = f.W, L = f.L, b = bandW(f), k = coveRing(f, 0, b, 9, 5); bandDowns(f, (b - 5) / 2, 42, H - 9);
+    const u1 = k + 4, v1 = k + 4, u2 = W - k - 4, v2 = L - k - 4; rectFrame(f, u1, v1, u2, v2, .7, H - .45, H - .1, M.accent);
+    for (const t of [1 / 3, 2 / 3]) { f(u1 + (u2 - u1) * t - .35, v1, u1 + (u2 - u1) * t + .35, v2, H - .45, H - .1, M.accent, false); f(u1, v1 + (v2 - v1) * t - .35, u2, v1 + (v2 - v1) * t + .35, H - .45, H - .1, M.accent, false); }
+  },
+  floatpanels(f) {             // three staggered floating panels at different drops, each with a lit shadow gap
+    const W = f.W, L = f.L, P = [[.06, .08, .56, .52, 6], [.44, .3, .94, .74, 10], [.12, .58, .62, .94, 8]];
+    for (const [a, b, c, d, dr] of P) {
+      const u1 = W * a, v1 = L * b, u2 = W * c, v2 = L * d; f(u1, v1, u2, v2, H - dr, H - dr + 1.8, M.gyp, false);
+      rectFrame(f, u1 + 2, v1 + 2, u2 - 2, v2 - 2, .6, H - dr + 1.8, H - dr + 2.1, M.cove); cGlow(f, u1 - 6, v1 - 6, u2 + 6, v2 + 6, H - .15, 'vband');
+      cDown(f, (u1 + u2) / 2, (v1 + v2) / 2, H - dr, 2, 18);
+    }
+  },
+  geoled(f) {                  // flat false ceiling with a geometric pattern of recessed LED lines (interlocking frames + cross)
+    const W = f.W, L = f.L, z = H - 6; f(0, 0, W, L, z, H, M.gyp, false);
+    const a = Math.min(W, L) * .16, w = .85, line = (u1, v1, u2, v2) => cLine(f, u1, v1, u2, v2, z, 7);
+    const fr = (u1, v1, u2, v2) => { line(u1 - w, v1, u2 + w, v1); line(u1 - w, v2, u2 + w, v2); line(u1, v1 + w, u1, v2 - w); line(u2, v1 + w, u2, v2 - w); };
+    fr(a, a, W * .62, L * .62); fr(W * .38, L * .38, W - a, L - a); line(W / 2, 4, W / 2, a - 3); line(W / 2, L - a + 3, W / 2, L - 4);
+  },
+  planks(f) {                  // full wooden plank ceiling (PVC / veneer planks) with downlights, slim gypsum border
+    const W = f.W, L = f.L, b = 6; cRing(f, 0, b, H - 5, H, M.gyp);
+    f(b, b, W - b, L - b, H - 5, H - 4.4, M.cwood, false); for (let v = b + 6; v < L - b - 2; v += 6) f(b, v, W - b, v + .25, H - 5.1, H - 4.9, M.black, false);
+    gridDowns(f, b, b, W - b, L - b, H - 5, 40, 2);
+  },
+  cane(f) {                    // boho cane panel set in a wooden frame, gypsum cove border
+    const W = f.W, L = f.L, b = bandW(f), k = coveRing(f, 0, b, 9, 5); bandDowns(f, (b - 5) / 2, 42, H - 9);
+    f(k + 6, k + 6, W - k - 6, L - k - 6, H - 1.4, H - 1, M.ccane, false); rectFrame(f, k + 3, k + 3, W - k - 3, L - k - 3, 3, H - 2.2, H - .05, M.cwood);
+    cGlow(f, k + 6, k + 6, W - k - 6, L - k - 6, H - 1.6, 'vband');
+  },
+  dome(f) {                    // stepped round dome: three rings rising to the centre, each lit at its edge
+    const W = f.W, L = f.L, R = Math.max(18, Math.min(W, L) / 2 - 12), cu = W / 2, cv = L / 2;
+    holeSlab(f, rectShape(0, 0, W, L), ellPath(cu, cv, R, R), H - 12, H, M.gyp);
+    ellRing(f, cu, cv, R * .72, R * .72, R, R, H - 8, H, M.gyp); ellLED(f, cu, cv, R + 1.2, R + 1.2, H - 12.3);
+    ellRing(f, cu, cv, R * .46, R * .46, R * .72, R * .72, H - 4, H, M.gyp); ellLED(f, cu, cv, R * .72 + 1.2, R * .72 + 1.2, H - 8.3); ellLED(f, cu, cv, R * .46 + 1.2, R * .46 + 1.2, H - 4.3);
+    cHalo(f, cu, cv, R * .6); for (const [u, v] of [[12, 12], [W - 12, 12], [12, L - 12], [W - 12, L - 12]]) cDown(f, u, v, H - 12, 2, 16);
+  },
+};
 function sCeilLight(x1, y1, x2, y2, back = 'S', st = 'modern', variant = 'downlights') {
   const f = frame(x1, y1, x2, y2, back), W = f.W, L = f.L;
   if (variant === 'downlights') {                      // recessed round downlights on a grid
@@ -4394,6 +4591,7 @@ function sCeilLight(x1, y1, x2, y2, back = 'S', st = 'modern', variant = 'downli
     cGlow(f, j + r, j, W - j - r, j + sp, H - .15, 'v1'); cGlow(f, j + r, L - j - sp, W - j - r, L - j, H - .15, 'v2');
     cGlow(f, j, j + r, j + sp, L - j - r, H - .15, 'u1'); cGlow(f, W - j - sp, j + r, W - j, L - j - r, H - .15, 'u2');
     bandDowns(f, (b - lip) / 2, 42, H - 9);
+  } else if (CEIL2[variant]) { CEIL2[variant](f);        // false ceilings · batch 2
   } else {                                             // spider / cobweb light: arms radiating from a hub, bulbs on drop cords
     const cu = W / 2, cv = L / 2, R = Math.max(8, Math.min(W, L) / 2 - 3), n = 8;
     f.cyl(cu, cv, 2.6, H - 1.4, H - .05, M.trim, 20).castShadow = false; f.cyl(cu, cv, 1.4, H - 4, H - 1.4, M.trim, 14);
@@ -6411,7 +6609,7 @@ const SLOT_LABELS = { ceramic: 'Ceramic (WC, basin, tub)', main: 'Main / body', 
 const MAT_SLOT = { cabLow: ['lower', 1], niche: ['niche', 1], glow: ['niche', 1], glowFlat: ['niche', 1], wood: ['main', 1], woodDark: ['main', .6], cabinet: ['main', 1], door: ['main', 1], mainDoor: ['main', 1],
   fabric: ['fabric', 1], fabric2: ['fabric', 1.15], rug: ['fabric', 1], accent: ['accent', 1], gold: ['accent', 1],
   fmetal: ['metal', 1], metal: ['metal', 1], fridge: ['metal', 1], fridgeDoor: ['metal', 1.08], frame: ['metal', 1],
-  ceramic: ['ceramic', 1], marble: ['stone', 1], counter: ['stone', 1], acBody: ['main', 1], acGrille: ['metal', 1], drape: ['fabric', 1], velvet: ['fabric', 1], silk: ['fabric', 1], stripeC: ['fabric', 1], blockC: ['fabric', 1], bambooC: ['fabric', 1], ombre: ['fabric', 1], sheerC: ['lower', 1], drapeBand: ['accent', 1], petal: ['art', 1], plaster: ['main', 1], plaster2: ['lower', 1], gyp: ['main', 1], trim: ['metal', 1], cane: ['cane', 1], boucle: ['fabric', 1], leather: ['fabric', 1], trav: ['stone', 1], viola: ['stone', 1] };
+  ceramic: ['ceramic', 1], marble: ['stone', 1], counter: ['stone', 1], acBody: ['main', 1], acGrille: ['metal', 1], drape: ['fabric', 1], velvet: ['fabric', 1], silk: ['fabric', 1], stripeC: ['fabric', 1], blockC: ['fabric', 1], bambooC: ['fabric', 1], ombre: ['fabric', 1], sheerC: ['lower', 1], drapeBand: ['accent', 1], petal: ['art', 1], plaster: ['main', 1], plaster2: ['lower', 1], gyp: ['main', 1], cwood: ['niche', 1], gyp2: ['lower', 1], ccane: ['cane', 1], trim: ['metal', 1], cane: ['cane', 1], boucle: ['fabric', 1], leather: ['fabric', 1], trav: ['stone', 1], viola: ['stone', 1] };
 const MAT_KEY = new Map(Object.entries(M).map(([k, m]) => [m, k]));
 const tintCache = new Map(), WHITE = new THREE.Color('#ffffff');
 function tinted(key, hex, fac) {
@@ -6431,7 +6629,7 @@ let CEIL_GHOST = true;
 const GHOST_MAT = std({ color: '#ffffff', transparent: true, opacity: .12, depthWrite: false, roughness: 1 });
 function ghostCeil(g, on) {
   g.traverse(o => {
-    if (!o.isMesh || o.userData.mk !== 'gyp') return;
+    if (!o.isMesh || !CEIL_GHOST_KEYS.has(o.userData.mk)) return;
     if (on) { if (o.material !== GHOST_MAT) { o.userData.realMat = o.material; o.material = GHOST_MAT; } }
     else if (o.material === GHOST_MAT && o.userData.realMat) o.material = o.userData.realMat;
   });
@@ -7630,6 +7828,30 @@ const CAT_TYPES = [
   ['Ceiling lights', 'Floating ceiling · lit shadow gap', 'sCeilLight', 132, 120, ['floating']],
   ['Ceiling lights', 'Two-step tray ceiling', 'sCeilLight', 132, 120, ['tray']],
   ['Ceiling lights', 'Rounded cove ceiling', 'sCeilLight', 132, 120, ['roundtray']],
+  ['Ceiling lights', 'Gypsum cove · dark wood rafters', 'sCeilLight', 132, 120, ['rafters']],
+  ['Ceiling lights', 'Wooden veneer centre · cove border', 'sCeilLight', 132, 120, ['woodcentre']],
+  ['Ceiling lights', 'White ceiling · wooden slats, backlit', 'sCeilLight', 132, 120, ['slats']],
+  ['Ceiling lights', 'Round recess · hidden cove (fan point)', 'sCeilLight', 132, 120, ['circle']],
+  ['Ceiling lights', 'Round recess · floating inner ring', 'sCeilLight', 132, 120, ['doublering']],
+  ['Ceiling lights', 'Oval cove opening', 'sCeilLight', 132, 120, ['oval']],
+  ['Ceiling lights', 'Octagon recess · gold medallion', 'sCeilLight', 132, 120, ['octagon']],
+  ['Ceiling lights', 'Coffered grid · walnut inserts', 'sCeilLight', 132, 120, ['coffered']],
+  ['Ceiling lights', 'Backlit stretch ceiling', 'sCeilLight', 132, 120, ['stretch']],
+  ['Ceiling lights', 'Faux skylight · black grid', 'sCeilLight', 132, 120, ['skylight']],
+  ['Ceiling lights', 'Wooden baffles · linear lights', 'sCeilLight', 132, 120, ['baffle']],
+  ['Ceiling lights', 'Black metal baffles · LED rows', 'sCeilLight', 132, 120, ['metalbaffle']],
+  ['Ceiling lights', 'Mirror centre panel · gold frame', 'sCeilLight', 132, 120, ['mirror']],
+  ['Ceiling lights', 'Japandi wooden beam grid', 'sCeilLight', 132, 120, ['beams']],
+  ['Ceiling lights', 'Wooden slat wave', 'sCeilLight', 132, 120, ['wave']],
+  ['Ceiling lights', 'L-shaped drop band · TV side', 'sCeilLight', 132, 120, ['lband']],
+  ['Ceiling lights', 'Walnut band over bed / TV wall', 'sCeilLight', 132, 120, ['woodband']],
+  ['Ceiling lights', 'Navy recess · gold edge line', 'sCeilLight', 132, 120, ['twotone']],
+  ['Ceiling lights', 'White tray · gold inlay grid', 'sCeilLight', 132, 120, ['goldinlay']],
+  ['Ceiling lights', 'Staggered floating panels', 'sCeilLight', 132, 120, ['floatpanels']],
+  ['Ceiling lights', 'Geometric LED line ceiling', 'sCeilLight', 132, 120, ['geoled']],
+  ['Ceiling lights', 'Wooden plank ceiling · downlights', 'sCeilLight', 132, 120, ['planks']],
+  ['Ceiling lights', 'Cane panel · wood frame', 'sCeilLight', 132, 120, ['cane']],
+  ['Ceiling lights', 'Stepped round dome', 'sCeilLight', 132, 120, ['dome']],
   ['Ceiling lights', 'Spider (cobweb) light', 'sCeilLight', 48, 48, ['spider']],
   ['Dressers', 'Walnut lit-shelf tower + LED mirror + fluted chest', 'sMirrorDresser', 48, 17, ['tower']],
   ['Dressers', 'White capsule mirror + lit shelf & drawer tower', 'sMirrorDresser', 40, 14, ['capsule']],
@@ -7907,7 +8129,7 @@ function thumbRender(spec) {
 function thumbOf(spec) { return thumbRender(spec).toDataURL('image/png'); }
 function thumbVer() {                                                   // changes whenever the furniture code or colours change
   if (thumbVerS) return thumbVerS;
-  let src = [thumbRender, applyColors, defaultColors, defaultColorsRaw, woodBrown, whiteBeige, ...Object.values(BUILDERS)].map(String).join('');
+  let src = [thumbRender, applyColors, defaultColors, defaultColorsRaw, woodBrown, whiteBeige, ...Object.values(BUILDERS), ...Object.values(CEIL2)].map(String).join('');
   try { src += JSON.stringify([STYLE_COLORS, MANDIR_COLORS, MANDIR2_COLORS, PANTRY_COLORS, PARTITION_COLORS, TVWALL_COLORS, CEIL_COLORS, PANEL_COLORS, PLANTSHELF_COLORS, KITLOFT_COLORS, MIRROR_COLORS, MDRESSER_COLORS, AC_COLORS, CURTAIN_COLORS]); } catch (e) {}
   let h = 7; for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
   return (thumbVerS = THUMB_REV + '-' + (h >>> 0).toString(36));
@@ -8126,7 +8348,7 @@ function placeOf([, name, kind, , , ex = []]) {
     case 'sShoeRack': return K2('entry', 'Shoe storage');
     case 'sWallPanel': return K2('walls', 'Wall panelling');
     case 'sPlantShelf': return K2('walls', 'Wall plant shelves');
-    case 'sCeilLight': return ['cove', 'floating', 'tray', 'roundtray'].includes(v) ? K2('walls', 'False ceilings') : K2('climate', 'Ceiling lights');
+    case 'sCeilLight': return ['cove', 'floating', 'tray', 'roundtray'].includes(v) || CEIL2[v] ? K2('walls', 'False ceilings') : K2('climate', 'Ceiling lights');
     case 'sPendant': case 'sChandelier': return K2('climate', 'Pendants & chandeliers');
     case 'sLamp': case 'sArcLamp': return K2('climate', 'Floor lamps');
     case 'sFan': return K2('climate', 'Ceiling fans');
@@ -8255,15 +8477,15 @@ function togglePremium(row) {
 function premBar(msg) {
   if (!PREM_ADMIN) return;
   $('premAdmin').hidden = false;
-  $('paN').textContent = msg || (premDirty ? `${premDirty} unsaved change${premDirty === 1 ? '' : 's'}` : `${catPremiumCount()} Premium, saved`);
+  $('paN').textContent = msg || (premDirty ? `${premDirty} unsaved` : `${catPremiumCount()} Premium · saved`);
   $('paSave').disabled = !premDirty;
 }
 $('paSave').onclick = async () => {
   const save = window.GR_PREMIUM_SAVE;
-  if (!save) { premBar('Save works on griharambha.com only'); return; }
+  if (!save) { premBar('Saves on griharambha.com only'); return; }
   $('paSave').disabled = true; premBar('Saving…');
-  try { await save([...PREM_ADD].sort(), [...PREM_REMOVE].sort()); premDirty = 0; premBar(`${catPremiumCount()} Premium, saved for every customer`); }
-  catch (e) { premBar('Not saved: ' + ((e && e.code) || 'error') + '. Try again'); $('paSave').disabled = false; }
+  try { await save([...PREM_ADD].sort(), [...PREM_REMOVE].sort()); premDirty = 0; premBar(`${catPremiumCount()} Premium · saved for all`); }
+  catch (e) { premBar('Not saved (' + ((e && e.code) || 'error') + '), try again'); $('paSave').disabled = false; }
 };
 addEventListener('beforeunload', e => { if (PREM_ADMIN && premDirty) { e.preventDefault(); e.returnValue = ''; } });
 premBar();
